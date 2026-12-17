@@ -2,3 +2,7 @@
   publish = "."
 [functions]
   directory = "netlify/functions"
+[[redirects]]
+  from = "/staff"
+  to = "/staff.html"
+  status = 200

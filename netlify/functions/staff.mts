@@ -1,0 +1,49 @@
+import type { Config } from "@netlify/functions";
+import { getStore } from "@netlify/blobs";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+
+// Staff only: list wins (GET /api/staff) and make spin codes (POST /api/staff {n}).
+// Needs the secret in the WHEEL_ADMIN_KEY setting, sent as header x-staff-key.
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+function authed(req: Request) {
+  const secret = Netlify.env.get("WHEEL_ADMIN_KEY") || "";
+  const got = req.headers.get("x-staff-key") || "";
+  if (!secret || secret.length < 16) return false;
+  const a = createHash("sha256").update(secret).digest();
+  const b = createHash("sha256").update(got).digest();
+  return timingSafeEqual(a, b);
+}
+
+export default async (req: Request) => {
+  if (!authed(req)) return json({ error: "Wrong key." }, 403);
+
+  if (req.method === "GET") {
+    const wins = getStore({ name: "wheel-wins", consistency: "strong" });
+    const { blobs } = await wins.list();
+    const keys = blobs.map((b) => b.key).sort().reverse().slice(0, 300);
+    const rows = (await Promise.all(keys.map((k) => wins.get(k, { type: "json" })))).filter(Boolean);
+    return json({ wins: rows });
+  }
+
+  if (req.method === "POST") {
+    let body: any = {};
+    try { body = await req.json(); } catch {}
+    const n = Math.min(50, Math.max(1, Math.floor(Number(body?.n) || 1)));
+    const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const codes = getStore({ name: "wheel-codes", consistency: "strong" });
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      let s = "";
+      for (let j = 0; j < 12; j++) { s += AL[randomInt(AL.length)]; if (j % 4 === 3 && j < 11) s += "-"; }
+      const hash = createHash("sha256").update(s.replace(/-/g, "")).digest("hex");
+      await codes.setJSON(hash, { at: new Date().toISOString() });
+      out.push(s);
+    }
+    return json({ codes: out });
+  }
+  return json({ error: "Not allowed." }, 405);
+};
+
+export const config: Config = { path: "/api/staff", method: ["GET", "POST"] };

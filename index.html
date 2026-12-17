@@ -263,7 +263,7 @@ main{padding-bottom:96px}
 <nav aria-label="Main navigation"><div class="w"><img class="lo" id="nl" alt=""><b class="lg" id="lg"></b><button type="button" class="btn ghost menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button><div class="nav-links" id="nav-links"><div class="tabs" id="tabs"></div><a class="btn" id="dc" target="_blank" rel="noopener">Discord</a></div></div></nav>
 <header class="hero" id="hero"><div class="w"><div class="hero-art"><img class="hl" id="hl" alt="Cobalt 3x logo"><span class="hero-code" aria-hidden="true">C3X / Field Supply</span></div><div class="hero-copy"><span class="hero-kicker">Rust Console / Official Store</span><h1 id="ht"></h1><p id="hs"></p><div class="cta"><a class="btn" id="hb" href="#">Shop now</a><a class="btn ghost" id="st" target="_blank" rel="noopener">Open full store</a></div></div></div></header>
 <main class="w"><section id="home" class="pg"><h2>Dashboard</h2><p class="wl" id="wl"></p><div class="field-row" style="display:flex;gap:8px;max-width:360px;margin-bottom:12px"><input id="nm" placeholder="Your Discord name (optional)" autocomplete="off"><button class="btn ghost" id="nb">Set</button></div><div class="sg" id="sg"></div><div class="gl" id="gl"><div class="gh"><b id="gn"></b><span id="ga"></span></div><div class="gt" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gb"><div class="gf" id="gf"></div></div><small id="gs"></small></div><div class="sl"><div class="tk" id="tk"></div><div class="dots" id="ds"></div></div></section><div class="how" id="how"></div><div id="app"></div>
-<section id="spin" class="pg"><h2>Spin the wheel</h2><div class="sp"><div class="wb"><div class="pin"></div><canvas id="wh" width="720" height="900" aria-label="Prize wheel"></canvas></div><div class="spin-actions"><p>Spin tokens: <b id="tn" style="color:var(--b);font-size:1.5rem">0</b></p><p class="nt">Each spin uses 1 token. Buy one in the store or win one in a giveaway, then enter your code below.</p><div class="field-row" style="display:flex;gap:8px;max-width:340px"><input id="cin" placeholder="Token code" autocomplete="off"><button class="btn ghost" id="crd">Redeem</button></div><p class="nt" id="cm"></p><button class="btn" id="go">Spin (1 token)</button> <a class="btn ghost" id="bt" target="_blank" rel="noopener">Buy a token</a><p id="res" aria-live="polite">Your prize shows here.</p><p class="nt">Won something? Post a screenshot with your gamertag in Discord to claim it.</p></div></div></section>
+<section id="spin" class="pg"><h2>Spin the wheel</h2><div class="sp"><div class="wb"><div class="pin"></div><canvas id="wh" width="720" height="900" aria-label="Prize wheel"></canvas></div><div class="spin-actions"><p class="nt">One code = one spin. Buy a spin code in the store or win one in a giveaway, then enter your details below.</p><div class="field-row" style="display:grid;gap:8px;max-width:340px"><input id="sn" placeholder="Your Discord name" autocomplete="off" maxlength="32"><input id="cin" placeholder="Spin code (XXXX-XXXX-XXXX)" autocomplete="off" maxlength="24"></div><p class="nt" id="cm"></p><button class="btn" id="go">Spin</button> <a class="btn ghost" id="bt" target="_blank" rel="noopener">Buy a spin code</a><p id="res" aria-live="polite">Your prize shows here.</p><p class="nt">Every spin is recorded with your Discord name, so staff can check your prize. Open a ticket in our Discord to claim it.</p></div></div></section>
 </main><div class="pgr" id="pgr"></div>
 <footer><div class="w"><details><summary>Refund policy and purchase terms</summary><p id="tm"></p></details><br><button class="btn ghost" id="own">Owner login</button>
 <div id="lgn" style="display:none;max-width:260px"><label for="pw">Owner password</label><input id="pw" type="password"><div class="tools"><button class="btn" id="pg">Open</button></div><p class="nt" id="pm"></p></div>
@@ -409,23 +409,31 @@ function draw(a){
 }
 setInterval(function(){if(!busy&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ph=(ph+1)%2;draw(rot)}},650);
 function day(){return new Date().toISOString().slice(0,10)}
-var TK=0,RD=[];try{TK=+localStorage.getItem('c3xtk')||0;RD=JSON.parse(localStorage.getItem('c3xrd')||'[]')}catch(e){}
-function stk(){try{localStorage.setItem('c3xtk',TK)}catch(e){}}
-function tok(){$('tn').textContent=TK;$('go').disabled=TK<1||busy}
-function hx(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')})}
-$('crd').onclick=function(){var c=$('cin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return;hx(c).then(function(h){if(RD.indexOf(h)>-1){$('cm').textContent='That code was already used on this device.'}else if((D.codes||[]).indexOf(h)<0){$('cm').textContent='Code not recognised.'}else{RD.push(h);try{localStorage.setItem('c3xrd',JSON.stringify(RD))}catch(e){}TK++;stk();tok();$('cin').value='';$('cm').textContent='Token added. You can spin now.'}})};
+function tok(){$('go').disabled=busy}
+var LIVE=/(^|\.)(cobalt3x\.netlify\.app|cobaltrce\.(com|co\.uk))$/i.test(location.hostname);
+function runSpin(ix,pz,note){
+ var tot=D.prizes.reduce(function(s,p){return s+(+p.w||0)},0),bf=0,j;for(j=0;j<ix;j++)bf+=+D.prizes[j].w||0;
+ var mid=D.eq?(ix+.5)/D.prizes.length*Math.PI*2:(bf+(+D.prizes[ix].w||0)/2)/tot*Math.PI*2,tg=Math.PI*1.5-mid+Math.PI*2*(6+Math.floor(Math.random()*3)),fr=rot%(Math.PI*2),t0=null,du=matchMedia('(prefers-reduced-motion:reduce)').matches?600:5200;
+ busy=true;tok();$('res').textContent='Spinning…';
+ (function st(ts){if(!t0)t0=ts;var k=Math.min((ts-t0)/du,1);rot=fr+(tg-fr)*(1-Math.pow(1-k,4));ph=Math.floor((ts-t0)/110)%2;draw(rot);
+  if(k<1)requestAnimationFrame(st);else{busy=false;tok();$('res').innerHTML=(pz.r>1?'<span class="rare">RARE WIN!</span> ':'')+'You won: <b>'+esc(pz.t)+'</b>'+(pz.o?' (one-time claim)':'')+'<br><small>'+(note||'Recorded for staff. Open a ticket in our Discord to claim it.')+'</small>';fx(pz.r||0)}})(performance.now());
+}
 $('go').onclick=function(){
  if(busy||!D.prizes.length)return;
- if(TK<1){$('res').textContent='You need a spin token first.';return}
- var tot=D.prizes.reduce(function(s,p){return s+(+p.w||0)},0);if(!tot)return;
- var r=Math.random()*tot,ix=0,ac=0;for(var i=0;i<D.prizes.length;i++){ac+=+D.prizes[i].w||0;if(r<ac){ix=i;break}}
- var bf=0;for(var j=0;j<ix;j++)bf+=+D.prizes[j].w||0;
- var mid=D.eq?(ix+.5)/D.prizes.length*Math.PI*2:(bf+(+D.prizes[ix].w||0)/2)/tot*Math.PI*2,tg=Math.PI*1.5-mid+Math.PI*2*(6+Math.floor(Math.random()*3)),fr=rot%(Math.PI*2),t0=null,du=matchMedia('(prefers-reduced-motion:reduce)').matches?600:5200;
- busy=true;TK--;stk();tok();$('res').textContent='Spinning…';
- (function st(ts){if(!t0)t0=ts;var k=Math.min((ts-t0)/du,1);rot=fr+(tg-fr)*(1-Math.pow(1-k,4));ph=Math.floor((ts-t0)/110)%2;draw(rot);
-  if(k<1)requestAnimationFrame(st);else{busy=false;tok();var pz=D.prizes[ix];$('res').innerHTML=(pz.r>1?'<span class="rare">RARE WIN!</span> ':'')+'You won: <b>'+esc(pz.t)+'</b>'+(pz.o?' (one-time claim)':'')+'<br><small>Open a ticket in our Discord with a screenshot of this to claim it.</small>';fx(pz.r||0)}})(performance.now());
+ var nm=$('sn').value.trim(),cd=$('cin').value.trim();
+ if(nm.length<2){$('cm').textContent='Enter your Discord name first.';return}
+ if(!cd){$('cm').textContent='Enter your spin code.';return}
+ $('cm').textContent='';busy=true;tok();$('res').textContent='Checking your code…';
+ fetch('/api/spin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:nm,code:cd})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,st:r.status,j:j}})}).then(function(x){
+  busy=false;
+  if(x.ok){var ix=-1;D.prizes.forEach(function(p,q){if(p.t===x.j.prize)ix=q});if(ix<0)ix=x.j.ix||0;$('cin').value='';runSpin(ix,D.prizes[ix],null)}
+  else{tok();$('res').textContent='';$('cm').textContent=x.j&&x.j.error?x.j.error:'Could not spin. Try again.'}
+ }).catch(function(){
+  busy=false;
+  if(!LIVE){var tt=D.prizes.reduce(function(s,p){return s+(+p.w||0)},0),r=Math.random()*tt,ix=0,ac=0;for(var i=0;i<D.prizes.length;i++){ac+=+D.prizes[i].w||0;if(r<ac){ix=i;break}}runSpin(ix,D.prizes[ix],'Preview only: nothing is recorded here.')}
+  else{tok();$('res').textContent='';$('cm').textContent='Spinning is unavailable right now. Please try again soon.'}
+ });
 };
-
 /* win effects: confetti, lightning flash and a shake */
 function fx(r){
  var w=document.querySelector('.wb');if(!w||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -452,7 +460,7 @@ function adm(){
  A.innerHTML='<h3>Owner panel</h3><p class="nt">Changes save in this browser only. Tap “Copy settings” and send them to Claude to make them live for everyone.</p>'
  +fld('name','Name')+fld('tag','Tag (blue part)')+fld('sub','Tagline')+fld('discord','Discord link')+fld('store','Tip4Serv store link')+fld('cur','Currency symbol')+fld('terms','Purchase terms','t')+fld('pw','Owner password')
  +'<label>Colours: main, glow, background</label><div class="ed"><input type="color" data-k="th.a" value="'+D.th.a+'"><input type="color" data-k="th.b" value="'+D.th.b+'"><input type="color" data-k="th.bg" value="'+D.th.bg+'"></div>'
- +fld('tokenLink','Spin token product link (Tip4Serv)')+'<h3 style="margin-top:14px">Spin tokens</h3><p class="nt">Make one-time codes to give to winners or send to buyers. Codes are shown only once, so copy them straight away.</p><div class="ed"><input id="ng" type="number" min="1" max="50" value="5" aria-label="How many codes"><button class="btn ghost" id="gc">Generate codes</button></div><textarea id="co" rows="4" readonly placeholder="New codes appear here"></textarea>'
+ +fld('tokenLink','Spin code product link (Tip4Serv)')+'<h3 style="margin-top:14px">Spin codes and wins</h3><p class="nt">Codes and the wins log live on the private staff page: <a href="/staff" target="_blank">open /staff</a>.</p>'
  +fld('welcome','Dashboard welcome text')+'<h3 style="margin-top:14px">Dashboard tiles</h3>'+rows('stats',[['l','text','Label'],['v','text','Value']])+'<button class="btn ghost" data-add="stats">Add tile</button><h3 style="margin-top:14px">Dashboard slides</h3><p class="nt">Pictures you add here only save in your browser. Send them to Claude to put them on the live site.</p>'+rows('slides',[['k','text','Tag'],['h','text','Headline'],['t','text','Text']])+'<button class="btn ghost" data-add="slides">Add slide</button><label>Add a picture: slide number, then choose a photo</label><div class="ed"><input id="pn" type="number" min="1" value="1" aria-label="Slide number"><input id="pf" type="file" accept="image/*"></div>'+'<h3 style="margin-top:14px">Products</h3><p class="nt">Category groups products into sections. Link is the product page on Tip4Serv. Included items are separated by semicolons.</p>'+rows('items',[['n','text','Name'],['c','text','Category'],['p','number','Price'],['pf','text','Price prefix'],['cd','text','Claim timer'],['g','text','Gesture'],['d','text','Description'],['inc','text','Included'],['tag','text','Ribbon'],['l','text','Tip4Serv link'],['i','text','Icon']])+'<button class="btn ghost" data-add="items">Add product</button>'
  +'<h3 style="margin-top:14px">Wheel prizes</h3><p class="nt">Weight sets the odds.</p>'+rows('prizes',[['t','text','Prize'],['w','number','Weight'],['c','color','Colour']])+'<button class="btn ghost" data-add="prizes">Add prize</button>'
  +'<div class="tools"><button class="btn" id="sa">Save</button><button class="btn ghost" id="cs">Copy settings</button><button class="btn ghost" id="rs">Reset</button></div><p class="nt" id="am"></p>';

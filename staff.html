@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Cobalt 3x staff</title>
+<style>
+:root{color-scheme:dark;--a:#2f7bff;--b:#7fd4ff;--bg:#04070f;--pn:#0a1124;--ln:#1d3060;--tx:#e9effc;--mu:#8e9cb8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif;padding:0 16px 60px}
+main{max-width:760px;margin:0 auto}h1{font-size:1.8rem;font-style:italic;margin:24px 0 4px}h1 i{color:var(--a)}h2{font-size:1.1rem;margin:26px 0 8px}
+p{color:var(--mu);margin:4px 0 12px}input,button{font:inherit;border-radius:8px;border:1px solid var(--ln);background:#070c18;color:var(--tx);padding:10px 12px}
+button{background:var(--a);border:0;font-weight:600;cursor:pointer}button.g{background:transparent;border:1px solid var(--ln)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=password],input[type=text]{flex:1;min-width:200px}input[type=number]{width:90px}
+table{width:100%;border-collapse:collapse;margin-top:8px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+td,th{padding:9px 10px;text-align:left;border-bottom:1px solid var(--ln);font-size:.92rem}th{color:var(--mu);font-weight:500}
+.rare{color:#ffd447;font-weight:700}pre{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;white-space:pre-wrap;user-select:all}
+#msg{min-height:1.4em;color:var(--b)}.err{color:#ff7b7b!important}
+</style></head><body><main>
+<h1>Cobalt <i>3x</i> staff</h1><p>Private page. Needs the staff key.</p>
+<div class="row"><input id="k" type="password" placeholder="Staff key" autocomplete="off"><button id="ld">Show wins</button></div>
+<p id="msg" aria-live="polite"></p>
+<h2>Spin wins</h2><div id="w"><p>Enter the key, then tap Show wins.</p></div>
+<h2>Make spin codes</h2><p>Each code gives one spin. Give them to buyers or winners. They are shown only once, so copy them now.</p>
+<div class="row"><input id="n" type="number" min="1" max="50" value="5" aria-label="How many codes"><button id="mk" class="g">Make codes</button></div>
+<pre id="c" hidden></pre>
+</main><script>
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':''}
+function api(m,b){var k=$('k').value.trim();if(!k){say('Enter the staff key first.',1);return Promise.reject()}
+ return fetch('/api/staff',{method:m,headers:{'x-staff-key':k,'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Failed');return j})})}
+$('ld').onclick=function(){say('Loading…');api('GET').then(function(j){say(j.wins.length+' recent spins (newest first).');
+ if(!j.wins.length){$('w').innerHTML='<p>No spins yet.</p>';return}
+ $('w').innerHTML='<table><tr><th>When (UK)</th><th>Discord name</th><th>Prize</th><th>Code</th></tr>'+j.wins.map(function(w){
+  var d=new Date(w.at).toLocaleString('en-GB',{timeZone:'Europe/London',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  return '<tr><td>'+esc(d)+'</td><td>'+esc(w.name)+'</td><td'+(w.oneTime?' class="rare"':'')+'>'+esc(w.prize)+(w.oneTime?' (one time)':'')+'</td><td>…'+esc(w.code)+'</td></tr>'}).join('')+'</table>'}).catch(function(e){if(e&&e.message)say(e.message,1)})};
+$('mk').onclick=function(){say('Making codes…');api('POST',{n:+$('n').value||1}).then(function(j){say(j.codes.length+' codes made. Copy them now.');$('c').hidden=false;$('c').textContent=j.codes.join('\n')}).catch(function(e){if(e&&e.message)say(e.message,1)})};
+</script></body></html>
