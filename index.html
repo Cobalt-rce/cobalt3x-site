@@ -257,13 +257,17 @@ main{padding-bottom:96px}
 @keyframes wsh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .rare{display:inline-block;background:linear-gradient(90deg,#ff8a1f,#ffd447);color:#1a1100;font-weight:800;letter-spacing:.06em;padding:2px 10px;border-radius:6px;margin-right:6px;animation:rp 1s ease-in-out infinite alternate}
 @keyframes rp{to{box-shadow:0 0 18px #ffd447}}
+.buyb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border:1px solid var(--a);border-radius:14px;background:linear-gradient(90deg,rgba(47,123,255,.22),rgba(47,123,255,.06));box-shadow:0 0 28px rgba(47,123,255,.25)}
+.buyb span{font:800 1.25rem 'Barlow Condensed',Barlow,sans-serif;font-style:italic;text-transform:uppercase;letter-spacing:.02em}
+.buyb .btn{animation:bpl 1.6s ease-in-out infinite alternate}@keyframes bpl{to{box-shadow:0 0 20px var(--a)}}
+@media(prefers-reduced-motion:reduce){.buyb .btn{animation:none}}
 </style>
 </head>
 <body>
 <nav aria-label="Main navigation"><div class="w"><img class="lo" id="nl" alt=""><b class="lg" id="lg"></b><button type="button" class="btn ghost menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button><div class="nav-links" id="nav-links"><div class="tabs" id="tabs"></div><a class="btn" id="dc" target="_blank" rel="noopener">Discord</a></div></div></nav>
 <header class="hero" id="hero"><div class="w"><div class="hero-art"><img class="hl" id="hl" alt="Cobalt 3x logo"><span class="hero-code" aria-hidden="true">C3X / Field Supply</span></div><div class="hero-copy"><span class="hero-kicker">Rust Console / Official Store</span><h1 id="ht"></h1><p id="hs"></p><div class="cta"><a class="btn" id="hb" href="#">Shop now</a><a class="btn ghost" id="st" target="_blank" rel="noopener">Open full store</a></div></div></div></header>
 <main class="w"><section id="home" class="pg"><h2>Dashboard</h2><p class="wl" id="wl"></p><div class="field-row" style="display:flex;gap:8px;max-width:360px;margin-bottom:12px"><input id="nm" placeholder="Your Discord name (optional)" autocomplete="off"><button class="btn ghost" id="nb">Set</button></div><div class="sg" id="sg"></div><div class="gl" id="gl"><div class="gh"><b id="gn"></b><span id="ga"></span></div><div class="gt" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gb"><div class="gf" id="gf"></div></div><small id="gs"></small></div><div class="sl"><div class="tk" id="tk"></div><div class="dots" id="ds"></div></div></section><div class="how" id="how"></div><div id="app"></div>
-<section id="spin" class="pg"><h2>Spin the wheel</h2><div class="sp"><div class="wb"><div class="pin"></div><canvas id="wh" width="720" height="900" aria-label="Prize wheel"></canvas></div><div class="spin-actions"><p class="nt">One code = one spin. Buy a spin code in the store or win one in a giveaway, then enter your details below.</p><div class="field-row" style="display:grid;gap:8px;max-width:340px"><input id="sn" placeholder="Your Discord name" autocomplete="off" maxlength="32"><input id="cin" placeholder="Spin code (XXXX-XXXX-XXXX)" autocomplete="off" maxlength="24"></div><p class="nt" id="cm"></p><button class="btn" id="go">Spin</button> <a class="btn ghost" id="bt" target="_blank" rel="noopener">Buy a spin code</a><p id="res" aria-live="polite">Your prize shows here.</p><p class="nt">Every spin is recorded with your Discord name, so staff can check your prize. Open a ticket in our Discord to claim it.</p></div></div></section>
+<section id="spin" class="pg"><h2>Cobalt-Spins</h2><div class="buyb"><span>Want to purchase a Spin-the-wheel token?</span><a class="btn buyhere" id="bt" target="_blank" rel="noopener">Buy here</a></div><div class="sp"><div class="wb"><div class="pin"></div><canvas id="wh" width="720" height="900" aria-label="Prize wheel"></canvas></div><div class="spin-actions"><p class="nt">One code = one spin. Buy a spin code in the store or win one in a giveaway, then enter your details below.</p><div class="field-row" style="display:grid;gap:8px;max-width:340px"><input id="sn" placeholder="Your Discord name" autocomplete="off" maxlength="32"><input id="cin" placeholder="Spin code (XXXX-XXXX-XXXX)" autocomplete="off" maxlength="24"></div><p class="nt" id="cm"></p><button class="btn" id="go">Spin</button><p id="res" aria-live="polite">Your prize shows here.</p><p class="nt">Every spin is recorded with your Discord name, so staff can check your prize. Open a ticket in our Discord to claim it.</p></div></div></section>
 </main><div class="pgr" id="pgr"></div>
 <footer><div class="w"><details><summary>Refund policy and purchase terms</summary><p id="tm"></p></details><br><button class="btn ghost" id="own">Owner login</button>
 <div id="lgn" style="display:none;max-width:260px"><label for="pw">Owner password</label><input id="pw" type="password"><div class="tools"><button class="btn" id="pg">Open</button></div><p class="nt" id="pm"></p></div>
@@ -311,13 +315,13 @@ function paint(){
  $('dc').href=D.discord;$('st').href=D.store;$('tm').textContent=D.terms;
  var cs=[];D.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});
  $('hb').href='#'+slug(cs[0]||'spin');
- $('tabs').innerHTML='<a href="#home">Dashboard</a>'+cs.map(function(c){return '<a href="#'+slug(c)+'">'+esc(c)+'</a>'}).join('')+'<a href="#spin">Spin the wheel</a>';
+ $('tabs').innerHTML='<a href="#home">Dashboard</a>'+cs.map(function(c){return '<a href="#'+slug(c)+'">'+esc(c)+'</a>'}).join('')+'<a href="#spin">Cobalt-Spins</a>';
  $('how').innerHTML=D.steps.map(function(s,i){return '<div class="hw"><i>'+(i+1)+'</i><p><b>'+esc(s[0])+'</b>'+esc(s[1])+'</p></div>'}).join('');
  $('app').innerHTML=cs.map(function(c){return '<section class="pg" id="'+slug(c)+'"><h2>'+esc(c)+'</h2><div class="g">'+D.items.filter(function(t){return t.c===c}).map(card).join('')+'</div></section>'}).join('');
  $('bt').href=D.tokenLink||D.store;tok();dash();
  draw(rot);route();
 }
-function pgs(){var cs=[];D.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});return [['home','Dashboard']].concat(cs.map(function(c){return [slug(c),c]}),[['spin','Spin the wheel']])}
+function pgs(){var cs=[];D.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});return [['home','Dashboard']].concat(cs.map(function(c){return [slug(c),c]}),[['spin','Cobalt-Spins']])}
 var lastPg='';
 function route(){
  var pg=pgs(),h=(location.hash||'#home').slice(1),i=-1;
