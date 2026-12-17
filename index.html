@@ -251,6 +251,12 @@ main{padding-bottom:96px}
 .gl small{color:var(--mu)}
 .gl.done .gf{box-shadow:0 0 22px #7fd4ff}
 @media(prefers-reduced-motion:reduce){.gl .gf::after{animation:none}.gl .gf{transition:none}}
+.wb{position:relative}.wb .cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:none}
+.wb.flash canvas#wh{animation:wfl .9s ease-out}.wb.shk{animation:wsh .5s ease-in-out 2}
+@keyframes wfl{0%{filter:brightness(2.2) drop-shadow(0 0 40px #7fd4ff)}100%{filter:brightness(1)}}
+@keyframes wsh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.rare{display:inline-block;background:linear-gradient(90deg,#ff8a1f,#ffd447);color:#1a1100;font-weight:800;letter-spacing:.06em;padding:2px 10px;border-radius:6px;margin-right:6px;animation:rp 1s ease-in-out infinite alternate}
+@keyframes rp{to{box-shadow:0 0 18px #ffd447}}
 </style>
 </head>
 <body>
@@ -277,10 +283,11 @@ var DEF={name:'Cobalt',tag:'3x',sub:'The official Cobalt 3x store. Built for the
  {n:'Resource Kit V2',c:'Kits',p:15,pf:'',cd:'every 20 hours',g:'I Need Food',d:'The big farm skip with double the materials.',inc:'70,000 Wood;70,000 Stone;1,000 HQM;30,000 Metal Fragments;1,500 Low Grade Fuel;2,000 Cloth',tag:'',l:'https://cobalt3x.tip4serv.com/product/resource-kit-v2',i:'📦',img:'rk2'},
  {n:'Custom Discord Role',c:'Roles',p:5,pf:'',cd:'',g:'',d:'Stand out in the community with your own role.',inc:'Custom role colour of your choice;Custom role name of your choice;Your own exclusive role on our Discord',tag:'',l:'https://cobalt3x.tip4serv.com/product/roles',i:'🎨',img:''},
  {n:'Donations',c:'Donations',p:1,pf:'From',cd:'',g:'',d:'Support the future of Cobalt 3x. Every donation helps us maintain, improve and expand the server.',inc:'',tag:'',l:'https://cobalt3x.tip4serv.com/product/donations',i:'💙',img:'don'}],
- prizes:[{t:'5,000 Wood',w:28,c:'#2f7bff'},{t:'10,000 Stone',w:26,c:'#1b3a78'},{t:'Try again',w:18,c:'#2f7bff'},{t:'20,000 Wood',w:12,c:'#1b3a78'},{t:'5,000 Metal Frags',w:9,c:'#4aa3ff'},{t:'50,000 Stone',w:4,c:'#7fd4ff'}]};
+ prizes:[{t:'3x Thompson Kit',w:40,c:'#2f7bff',r:0},{t:'20K Cobalt Scrap',w:28,c:'#1fa6d8',r:0},{t:'Custom Recycler',w:18,c:'#7a4dff',r:1},{t:'Full AK Kit',w:10,c:'#ff8a1f',r:2,o:1},{t:'Resource Kit V1',w:4,c:'#e8b923',r:2,o:1}],eq:1,pv:2};
 var D;try{D=JSON.parse(localStorage.getItem('c3x3')||'null')}catch(e){D=null}
 if(!D||!D.items)D=JSON.parse(JSON.stringify(DEF));if(!D.stats)D.stats=JSON.parse(JSON.stringify(DEF.stats));if(!D.slides)D.slides=JSON.parse(JSON.stringify(DEF.slides));if(D.welcome==null)D.welcome=DEF.welcome;
 if(D.pw==='cobalt')D.pw=DEF.pw;
+if(D.pv!==2){D.prizes=JSON.parse(JSON.stringify(DEF.prizes));D.eq=1;D.pv=2}
 var $=function(i){return document.getElementById(i)};
 var menuToggle=$('menu-toggle'),navLinks=$('nav-links'),mainNav=menuToggle.closest('nav');
 function closeMenu(){
@@ -370,11 +377,11 @@ function draw(a){
  cx.beginPath();cx.arc(CX,CY,346,0,7);cx.fillStyle=g;cx.fill();cx.lineWidth=5;cx.strokeStyle='#3b5483';cx.stroke();
  cx.beginPath();cx.arc(CX,CY,300,0,7);cx.lineWidth=2;cx.strokeStyle='rgba(127,212,255,.25)';cx.stroke();
  /* segments */
- D.prizes.forEach(function(p){var arc=(+p.w||0)/tot*Math.PI*2;
+ D.prizes.forEach(function(p){var arc=D.eq?Math.PI*2/D.prizes.length:(+p.w||0)/tot*Math.PI*2;
   cx.beginPath();cx.moveTo(CX,CY);cx.arc(CX,CY,SR,s,s+arc);cx.closePath();cx.fillStyle=p.c;cx.fill();cx.strokeStyle='#050914';cx.lineWidth=3;cx.stroke();
   cx.save();cx.translate(CX,CY);cx.rotate(s+arc/2);cx.textAlign='right';cx.textBaseline='middle';cx.font='800 28px "Barlow Condensed",Barlow,sans-serif';var t=p.t.length>24?p.t.slice(0,23)+'…':p.t;
   cx.lineWidth=6;cx.lineJoin='round';cx.strokeStyle='rgba(3,8,24,.75)';cx.strokeText(t,SR-24,0,160);cx.fillStyle='#fff';cx.fillText(t,SR-24,0,160);
-  cx.beginPath();cx.arc(SR-14,0,0,0,0);cx.restore();s+=arc});
+  if(p.o){cx.font='800 17px Barlow,sans-serif';cx.lineWidth=5;cx.strokeStyle='rgba(3,8,24,.8)';cx.strokeText('ONE TIME',SR-24,24,150);cx.fillStyle='#fff7c2';cx.fillText('ONE TIME',SR-24,24,150)}cx.restore();s+=arc});
  /* gloss and inner shadow */
  cx.save();cx.beginPath();cx.arc(CX,CY,SR,0,7);cx.clip();
  g=cx.createLinearGradient(CX-SR,CY-SR,CX+SR,CY+SR);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.25)');cx.fillStyle=g;cx.fillRect(CX-SR,CY-SR,SR*2,SR*2);cx.restore();
@@ -413,11 +420,26 @@ $('go').onclick=function(){
  var tot=D.prizes.reduce(function(s,p){return s+(+p.w||0)},0);if(!tot)return;
  var r=Math.random()*tot,ix=0,ac=0;for(var i=0;i<D.prizes.length;i++){ac+=+D.prizes[i].w||0;if(r<ac){ix=i;break}}
  var bf=0;for(var j=0;j<ix;j++)bf+=+D.prizes[j].w||0;
- var mid=(bf+(+D.prizes[ix].w||0)/2)/tot*Math.PI*2,tg=Math.PI*1.5-mid+Math.PI*2*(6+Math.floor(Math.random()*3)),fr=rot%(Math.PI*2),t0=null,du=matchMedia('(prefers-reduced-motion:reduce)').matches?600:5200;
+ var mid=D.eq?(ix+.5)/D.prizes.length*Math.PI*2:(bf+(+D.prizes[ix].w||0)/2)/tot*Math.PI*2,tg=Math.PI*1.5-mid+Math.PI*2*(6+Math.floor(Math.random()*3)),fr=rot%(Math.PI*2),t0=null,du=matchMedia('(prefers-reduced-motion:reduce)').matches?600:5200;
  busy=true;TK--;stk();tok();$('res').textContent='Spinning…';
  (function st(ts){if(!t0)t0=ts;var k=Math.min((ts-t0)/du,1);rot=fr+(tg-fr)*(1-Math.pow(1-k,4));ph=Math.floor((ts-t0)/110)%2;draw(rot);
-  if(k<1)requestAnimationFrame(st);else{busy=false;tok();$('res').innerHTML='You won: <b>'+esc(D.prizes[ix].t)+'</b>'}})(performance.now());
+  if(k<1)requestAnimationFrame(st);else{busy=false;tok();var pz=D.prizes[ix];$('res').innerHTML=(pz.r>1?'<span class="rare">RARE WIN!</span> ':'')+'You won: <b>'+esc(pz.t)+'</b>'+(pz.o?' (one-time claim)':'')+'<br><small>Open a ticket in our Discord with a screenshot of this to claim it.</small>';fx(pz.r||0)}})(performance.now());
 };
+
+/* win effects: confetti, lightning flash and a shake */
+function fx(r){
+ var w=document.querySelector('.wb');if(!w||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ w.classList.remove('flash','shk');void w.offsetWidth;w.classList.add('flash');if(r>1)w.classList.add('shk');
+ var c=document.createElement('canvas');c.className='cf';c.width=w.clientWidth*2;c.height=w.clientHeight*2;w.appendChild(c);
+ var x=c.getContext('2d'),n=r>1?170:r?110:70,cols=r>1?['#ffd447','#ff8a1f','#fff','#7fd4ff']:['#2f7bff','#7fd4ff','#fff','#4aa3ff'],P=[],i;
+ for(i=0;i<n;i++)P.push({x:c.width/2,y:c.height*.45,vx:(Math.random()-.5)*26,vy:-Math.random()*26-6,s:6+Math.random()*10,c:cols[i%cols.length],a:Math.random()*6,va:(Math.random()-.5)*.5});
+ var t0=performance.now();
+ (function f(t){var k=(t-t0)/2400;x.clearRect(0,0,c.width,c.height);
+  if(k<.18){x.save();x.strokeStyle='rgba(180,225,255,'+(1-k/.18)+')';x.shadowColor='#2f7bff';x.shadowBlur=30;x.lineWidth=7;x.lineJoin='round';
+   [.22,.78].forEach(function(px){x.beginPath();var X=c.width*px,Y=0;x.moveTo(X,Y);for(var q=0;q<7;q++){X+=(Math.random()-.5)*110;Y+=c.height/7;x.lineTo(X,Y)}x.stroke()});x.restore()}
+  P.forEach(function(p){p.vy+=.8;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.globalAlpha=Math.max(0,1-k);x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+  if(k<1)requestAnimationFrame(f);else{c.remove();w.classList.remove('flash','shk')}})(t0);
+}
 /* owner */
 function sv(){try{localStorage.setItem('c3x3',JSON.stringify(D))}catch(e){}}
 $('own').onclick=function(){$('lgn').style.display='block';$('pw').focus()};
