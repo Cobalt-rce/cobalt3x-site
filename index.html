@@ -328,7 +328,8 @@ window.addEventListener('hashchange',function(){closeMenu();route()});
 (function(){var s=document.createElement('script');s.src='https://js.tip4serv.com/tip4serv.min.js?v=1.0.25';s.setAttribute('data-store-id','24463');s.async=true;s.onerror=function(){};document.head.appendChild(s)})();
 document.addEventListener('click',function(e){var qb=e.target.closest&&e.target.closest('.qt button');if(qb){var f=qb.closest('.ft'),n=f.querySelector('.qn'),v=Math.max(1,Math.min(20,(+n.textContent||1)+(+qb.getAttribute('data-q'))));n.textContent=v;f.querySelector('.tp').textContent=((+f.getAttribute('data-p')||0)*v).toFixed(2);return}
  var a=e.target.closest&&e.target.closest('a.buy');if(!a)return;var sl=a.getAttribute('data-slug');
- if(!sl||sl==='donations'||!(window.Tip4Serv&&Tip4Serv.Checkout&&Tip4Serv.Checkout.open))return;
+ /* Kits need the KAOS linked Discord role, so buyers must log in with Discord. Send them to the normal product page so login returns to it (the popup lost the item after login). */
+ if(!sl||sl==='donations'||/^(elitekit1|champion-vip|elite-vip|resource-kit-v1|resource-kit-v2)$/.test(sl)||!(window.Tip4Serv&&Tip4Serv.Checkout&&Tip4Serv.Checkout.open))return;
  try{e.preventDefault();Tip4Serv.Checkout.open({storeId:24463,products:[{product:sl,quantity:(function(){var q=a.closest('.ft').querySelector('.qn');return q?(+q.textContent||1):1})()}]})}catch(x){window.open(a.href,'_blank')}});
 function card(t){
  var inc=t.inc?'<details><summary>What’s included</summary><ul>'+String(t.inc).split(';').map(function(x){return '<li>'+esc(x.trim())+'</li>'}).join('')+'</ul></details>':'';
