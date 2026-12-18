@@ -8,8 +8,8 @@ const month = (d: Date) =>
 
 // Payments already counted in the first manual total (so they are not added twice).
 const SEED_MONTH = "2026-12";
-const SEED_RAISED = 46.25;
-const SEED_IDS = ["1199932", "1196784", "1195585"];
+const SEED_RAISED = 71.6;
+const SEED_IDS = ["1199932", "1196784", "1195585", "1212022", "1212024"];
 
 export default async (req: Request) => {
   const secret = Netlify.env.get("GOAL_HOOK_KEY");
