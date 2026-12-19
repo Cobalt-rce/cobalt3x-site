@@ -5,7 +5,7 @@ import { createHash, randomInt, randomBytes } from "node:crypto";
 // The wheel. The SERVER picks the prize and records it, so wins cannot be faked.
 // Keep this list in the same order as the wheel on the site.
 const PRIZES = [
-  { t: "3x Thompson Kit", w: 40 },
+  { t: "3x Roadsign Kit", w: 40 },
   { t: "20K Cobalt Scrap", w: 28 },
   { t: "Custom Recycler", w: 18 },
   { t: "Full AK Kit", w: 10, o: 1 },
