@@ -7,17 +7,13 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-// SHA-256 fingerprint of the staff key (the key itself is never stored in the code).
-const STAFF_KEY_SHA256 = "68c074ae8710f5b1cd9f83b3c53897be385c1f7b9cbc0d6d5413830f58a4b510";
-
 function authed(req: Request) {
-  const got = req.headers.get("x-staff-key") || "";
-  if (got.length < 16) return false;
-  const b = createHash("sha256").update(got).digest();
-  const ok = (hex: string) => /^[0-9a-f]{64}$/.test(hex) && timingSafeEqual(Buffer.from(hex, "hex"), b);
   const secret = Netlify.env.get("WHEEL_ADMIN_KEY") || "";
-  if (secret.length >= 16 && ok(createHash("sha256").update(secret).digest("hex"))) return true;
-  return ok(STAFF_KEY_SHA256);
+  const got = req.headers.get("x-staff-key") || "";
+  if (!secret || secret.length < 16) return false;
+  const a = createHash("sha256").update(secret).digest();
+  const b = createHash("sha256").update(got).digest();
+  return timingSafeEqual(a, b);
 }
 
 export default async (req: Request) => {
