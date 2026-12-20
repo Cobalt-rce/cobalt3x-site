@@ -262,6 +262,17 @@ main{padding-bottom:96px}
 .buyb .btn{animation:bpl 1.6s ease-in-out infinite alternate}@keyframes bpl{to{box-shadow:0 0 20px var(--a)}}
 @media(prefers-reduced-motion:reduce){.buyb .btn{animation:none}}
 .cta2{margin-top:10px}.cta2 .btn{display:inline-flex;align-items:center;gap:8px}.cta2 .btn b{font-size:1.3rem;line-height:1}
+
+.md[data-zoom]{cursor:zoom-in;position:relative}
+.md .zm{position:absolute;right:10px;bottom:10px;background:rgba(5,9,20,.78);border:1px solid rgba(120,170,255,.45);color:#cfe0ff;font:600 .72rem/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;pointer-events:none;letter-spacing:.02em}
+#lb{position:fixed;inset:0;z-index:99999;background:rgba(3,6,14,.95);display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#lb.on{display:block}
+#lb .lc{min-height:100%;display:flex;padding:64px 12px 40px;box-sizing:border-box}
+#lb img{margin:auto;max-width:100%;max-height:calc(100vh - 120px);width:auto;height:auto;border-radius:12px;box-shadow:0 0 0 1px rgba(120,170,255,.35),0 20px 60px rgba(0,0,0,.6);cursor:zoom-in}
+#lb.z img{max-width:none;max-height:none;width:min(220vw,1500px);cursor:zoom-out}
+#lb .x{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(120,170,255,.5);background:rgba(10,16,34,.9);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer;z-index:2}
+#lb .ct{position:fixed;left:0;right:0;top:0;padding:18px 70px 0 16px;color:#dbe7ff;font:700 1rem system-ui,sans-serif;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000}
+#lb .tip{position:fixed;left:0;right:0;bottom:10px;text-align:center;color:#8fa6cf;font:.75rem system-ui,sans-serif;pointer-events:none}
 </style>
 </head>
 <body>
@@ -353,10 +364,24 @@ document.addEventListener('click',function(e){var qb=e.target.closest&&e.target.
 function card(t){
  var inc=t.inc?'<details><summary>What’s included</summary><ul>'+String(t.inc).split(';').map(function(x){return '<li>'+esc(x.trim())+'</li>'}).join('')+'</ul></details>':'';
  return '<article class="card'+(t.tag?' hot':'')+'">'+(t.tag?'<span class="rib">'+esc(t.tag)+'</span>':'')
- +'<div class="md">'+(t.img&&IMG[t.img]?'<img src="'+IMG[t.img]+'" alt="'+esc(t.n)+' contents" loading="lazy">':'<span>'+esc(t.i||'📦')+'</span>')+'</div>'
+ +(t.img&&IMG[t.img]?'<div class="md" data-zoom="'+esc(t.img)+'" data-name="'+esc(t.n)+'" role="button" tabindex="0" aria-label="Enlarge picture of '+esc(t.n)+'"><img src="'+IMG[t.img]+'" alt="'+esc(t.n)+' contents" loading="lazy"><span class="zm">Tap to zoom</span></div>':'<div class="md"><span>'+esc(t.i||'📦')+'</span></div>')
  +'<div class="bd"><h3>'+esc(t.n)+'</h3>'+(t.cd?'<span class="pill">Claim '+esc(t.cd)+'</span>':'')+(t.g?'<p class="gs">Gesture after buying: “'+esc(t.g)+'”</p>':'')+(t.d?'<p>'+esc(t.d)+'</p>':'')+inc+'</div>'
  +'<div class="ft" data-p="'+(+t.p||0)+'"><span class="pr">'+(t.pf?'<small>'+esc(t.pf)+'</small>':'')+esc(D.cur)+'<span class="tp">'+(+t.p||0).toFixed(2)+'</span></span><span class="rt">'+((t.q||/role/i.test(t.c||''))?'<span class="qt" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Fewer">&minus;</button><span class="qn">1</span><button type="button" data-q="1" aria-label="More">+</button></span>':'')+'<a class="btn buy" data-slug="'+esc(String(t.l||'').split('/product/')[1]||'')+'" target="_blank" rel="noopener" href="'+esc(t.l||D.store)+'">Buy now</a></span></div></article>';
 }
+/* picture zoom */
+var HI={super:'https://cdn.tip4serv.com/shops-img/24463cb608606dbe9513343105ec7f7fc4638.webp',champ:'https://cdn.tip4serv.com/shops-img/244637658a75320d3c89ecb39322913cae393.webp',elite:'https://cdn.tip4serv.com/shops-img/24463a4c0610720734cbd31a32451daa1b107.webp',rk1:'https://cdn.tip4serv.com/shops-img/24463b9a02ae2ead2f7e09dae0b5bda4d2f9c.webp',rk2:'https://cdn.tip4serv.com/shops-img/244634c55eb697f4fca44badc32f2bb6657ee.webp',don:'https://cdn.tip4serv.com/shops-img/24463ec1df26470c46ff3d2f9323229c41db2.webp',elec:'https://cdn.tip4serv.com/shops-img/24463b2f4045b0f4b173f1956cfa469483fe7.webp',comp:'https://cdn.tip4serv.com/shops-img/244632517831eeff7f96c619b4f6fc672a73c.webp',rig:'https://cdn.tip4serv.com/shops-img/24463b49066aabc0d97ab9c8c39cecef074e5.webp',brad:'https://cdn.tip4serv.com/shops-img/244637ab4c8febca76f2944d4bb3cc59541fd.webp',ultra:'https://cdn.tip4serv.com/shops-img/24463fddcafe3838999e4da09a98deb463e66.webp'};
+(function(){
+ var lb=document.createElement('div');lb.id='lb';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label','Picture viewer');
+ lb.innerHTML='<div class="ct"></div><button class="x" type="button" aria-label="Close">&times;</button><div class="lc"><img alt=""></div><div class="tip">Tap the picture to zoom in. Tap again to zoom out.</div>';
+ document.body.appendChild(lb);
+ var im=lb.querySelector('img'),ct=lb.querySelector('.ct'),prevFocus=null;
+ function open(k,name){var base=IMG[k];if(!base)return;prevFocus=document.activeElement;lb.classList.remove('z');im.src=base;im.alt=name+' contents';ct.textContent=name;lb.classList.add('on');document.documentElement.style.overflow='hidden';lb.scrollTop=0;lb.scrollLeft=0;lb.querySelector('.x').focus();
+  if(HI[k]){var h=new Image();h.onload=function(){if(lb.classList.contains('on')&&ct.textContent===name&&h.naturalWidth>im.naturalWidth)im.src=HI[k]};h.src=HI[k]}}
+ function close(){lb.classList.remove('on','z');document.documentElement.style.overflow='';im.removeAttribute('src');if(prevFocus&&prevFocus.focus)try{prevFocus.focus()}catch(e){}}
+ document.addEventListener('click',function(e){var z=e.target.closest&&e.target.closest('.md[data-zoom]');if(z){e.preventDefault();open(z.getAttribute('data-zoom'),z.getAttribute('data-name')||'')}});
+ document.addEventListener('keydown',function(e){if(lb.classList.contains('on')){if(e.key==='Escape')close();return}var z=e.target.closest&&e.target.closest('.md[data-zoom]');if(z&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(z.getAttribute('data-zoom'),z.getAttribute('data-name')||'')}});
+ lb.addEventListener('click',function(e){if(e.target===im){lb.classList.toggle('z');return}if(e.target.classList.contains('x')||e.target.classList.contains('lc')||e.target===lb)close()});
+})();
 /* dashboard */
 var si=0,tm;
 function dash(){
