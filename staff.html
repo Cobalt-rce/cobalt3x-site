@@ -15,6 +15,7 @@ td,th{padding:9px 10px;text-align:left;border-bottom:1px solid var(--ln);font-si
 </style></head><body><main>
 <h1>Cobalt <i>3x</i> staff</h1><p>Private page. Needs the staff key.</p>
 <div class="row"><input id="k" type="password" placeholder="Staff key" autocomplete="off"><button id="ld">Show wins</button></div>
+<p style="margin:6px 0 0"><label style="color:var(--mu);font-size:.9rem"><input id="rm" type="checkbox" style="width:auto;margin-right:6px"> Remember the key on this device</label></p>
 <p id="msg" aria-live="polite"></p>
 <h2>Spin wins</h2><div id="w"><p>Enter the key, then tap Show wins.</p></div>
 <h2>Make spin codes</h2><p>Each code gives one spin. Give them to buyers or winners. They are shown only once, so copy them now.</p>
@@ -26,10 +27,13 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':''}
 function api(m,b){var k=$('k').value.trim();if(!k){say('Enter the staff key first.',1);return Promise.reject()}
  return fetch('/api/staff',{method:m,headers:{'x-staff-key':k,'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Failed');return j})})}
-$('ld').onclick=function(){say('Loading…');api('GET').then(function(j){say(j.wins.length+' recent spins (newest first).');
+try{var sk=localStorage.getItem('c3xsk');if(sk){$('k').value=sk;$('rm').checked=true}}catch(e){}
+function keep(){try{if($('rm').checked)localStorage.setItem('c3xsk',$('k').value.trim());else localStorage.removeItem('c3xsk')}catch(e){}}
+$('rm').onchange=keep;
+$('ld').onclick=function(){keep();say('Loading…');api('GET').then(function(j){say(j.wins.length+' recent spins (newest first).');
  if(!j.wins.length){$('w').innerHTML='<p>No spins yet.</p>';return}
  $('w').innerHTML='<table><tr><th>When (UK)</th><th>Discord name</th><th>Prize</th><th>Code</th></tr>'+j.wins.map(function(w){
   var d=new Date(w.at).toLocaleString('en-GB',{timeZone:'Europe/London',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
   return '<tr><td>'+esc(d)+'</td><td>'+esc(w.name)+'</td><td'+(w.oneTime?' class="rare"':'')+'>'+esc(w.prize)+(w.oneTime?' (one time)':'')+'</td><td>…'+esc(w.code)+'</td></tr>'}).join('')+'</table>'}).catch(function(e){if(e&&e.message)say(e.message,1)})};
-$('mk').onclick=function(){say('Making codes…');api('POST',{n:+$('n').value||1}).then(function(j){say(j.codes.length+' codes made. Copy them now.');$('c').hidden=false;$('c').textContent=j.codes.join('\n')}).catch(function(e){if(e&&e.message)say(e.message,1)})};
+$('mk').onclick=function(){keep();say('Making codes…');api('POST',{n:+$('n').value||1}).then(function(j){say(j.codes.length+' codes made. Copy them now.');$('c').hidden=false;$('c').textContent=j.codes.join('\n')}).catch(function(e){if(e&&e.message)say(e.message,1)})};
 </script></body></html>
