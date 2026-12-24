@@ -38,6 +38,27 @@ export default async (req: Request) => {
     rec.ids.push(id);
     rec.raised = Math.round((rec.raised + amt) * 100) / 100;
     await store.setJSON(m, rec);
+
+    // Top spender leaderboard (Christmas sale). Counts only payments made from the start time below.
+    try {
+      const START = Date.parse("2026-12-24T00:00:00Z");
+      const when = p.created_at ? new Date(p.created_at).getTime() : Date.now();
+      const d = p.data || {};
+      const c = d.customer || d.user || {};
+      const name = String(c.discord_username || c.username || c.name || d.username || d.customer_name ||
+        c.discord_id || c.identifier || d.identifier || "Unknown").slice(0, 40);
+      const key = String(c.discord_id || c.identifier || d.identifier || name).toLowerCase();
+      // Keep the shape (field names only) of the last payload so the name fields can be checked.
+      await store.setJSON("lb-shape", { top: Object.keys(p), data: Object.keys(d), customer: Object.keys(c) });
+      if (when >= START) {
+        const lb: any = (await store.get("lb-2026-christmas", { type: "json" })) || { players: {} };
+        const e = lb.players[key] || { name, total: 0 };
+        e.name = name;
+        e.total = Math.round((e.total + amt) * 100) / 100;
+        lb.players[key] = e;
+        await store.setJSON("lb-2026-christmas", lb);
+      }
+    } catch (_) { /* never break the goal bar */ }
   }
   return new Response("ok", { status: 200 });
 };
