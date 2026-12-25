@@ -28,10 +28,8 @@ html,body{background:transparent;font-family:"Oswald","Arial Narrow",Impact,syst
 <div class="wrap">
   <div class="top"><h1>COBALT <b>3X</b> | VANILLA+ CONSOLE</h1><div class="id">COBALT3X</div></div>
   <div class="sub">3X GATHER, LOOT &amp; STACKS &nbsp;|&nbsp; ZORP &nbsp;|&nbsp; FREE KITS &nbsp;|&nbsp; VIP KITS &nbsp;|&nbsp; STORE AT COBALTRCE.COM</div>
-  <div class="row r3" id="pop" style="display:none">
+  <div class="row r3" id="pop" style="display:none;grid-template-columns:1fr">
     <div class="c"><h3><span class="dot"></span> PLAYERS ONLINE</h3><div class="v"><span id="p_on">0</span> <small>/ <span id="p_max">0</span></small></div></div>
-    <div class="c"><h3>QUEUED</h3><div class="v" id="p_q">0</div></div>
-    <div class="c"><h3>JOINING</h3><div class="v" id="p_j">0</div></div>
   </div>
   <div id="sale" class="sale" style="display:none"></div>
   <div class="row r2">
@@ -57,9 +55,9 @@ function tick(){var now=Date.now(),last=new Date(CFG.lastWipe).getTime(),iv=CFG.
  var s=document.getElementById('sale');if(now<new Date(CFG.saleUntil).getTime()){s.innerHTML=CFG.saleText;s.style.display='block'}else s.style.display='none'}
 tick();setInterval(tick,1000);
 /* POPULATION: set POP_URL to a link that returns JSON like {"online":7,"max":200,"queued":0,"joining":0}. Leave empty to hide the boxes. */
-var POP_URL='';
-function pop(d){document.getElementById('p_on').textContent=d.online;document.getElementById('p_max').textContent=d.max;document.getElementById('p_q').textContent=d.queued||0;document.getElementById('p_j').textContent=d.joining||0;document.getElementById('pop').style.display='grid'}
+var POP_URL='/api/pop';
+function pop(d){if(d.online===null||d.online===undefined)return;document.getElementById('p_on').textContent=d.online;var m=document.getElementById('p_max');if(d.max){m.textContent=d.max;m.parentNode.style.display=''}else{m.parentNode.style.display='none'}document.getElementById('pop').style.display='grid'}
 function loadPop(){if(!POP_URL)return;fetch(POP_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(pop).catch(function(){})}
-if(location.search.indexOf('demo')>-1)pop({online:7,max:200,queued:0,joining:0});else{loadPop();setInterval(loadPop,30000)}
+if(location.search.indexOf('demo')>-1)pop({online:7,max:200,queued:0,joining:0});else{loadPop();setInterval(loadPop,5000)}
 
 </script></body></html>

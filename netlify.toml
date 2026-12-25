@@ -26,3 +26,13 @@
   from = "/competition"
   to = "/competition.html"
   status = 200
+
+[[redirects]]
+  from = "/spins"
+  to = "/spins.html"
+  status = 200
+
+[[redirects]]
+  from = "/corner"
+  to = "/corner.html"
+  status = 200
