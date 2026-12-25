@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cobalt 3X Overlay</title>
+<style>
+/* Stream overlay. Add as a Browser Source in OBS: https://cobaltrce.com/overlay (set width 1100, height 520). Transparent background. */
+:root{--blue:#1f6fff;--deep:#070c1c;--card:#0d1630;--ink:#fff;--mute:#8fa6d9;--acc:#5abeff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;font-family:"Oswald","Arial Narrow",Impact,system-ui,sans-serif;color:var(--ink);text-transform:uppercase}
+.wrap{width:1080px;margin:10px auto;border:2px solid var(--blue);border-radius:14px;background:linear-gradient(180deg,#0a1230,#060b1b);box-shadow:0 0 40px rgba(31,111,255,.45);overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
+.top h1{font-size:44px;letter-spacing:1px}
+.top h1 b{color:var(--acc)}
+.top .id{background:var(--blue);padding:8px 16px;border-radius:6px;font-size:26px;font-weight:700}
+.sub{padding:0 22px 12px;color:var(--mute);font-size:19px;letter-spacing:1px}
+.row{display:grid;gap:12px;padding:0 22px 12px}
+.r2{grid-template-columns:1fr 1fr}
+.r3{grid-template-columns:repeat(3,1fr)}
+.c{background:var(--card);border-radius:10px;padding:12px 14px;text-align:center;border-top:3px solid var(--blue)}
+.c h3{color:var(--acc);font-size:18px;letter-spacing:1px;margin-bottom:6px}
+.c .v{font-size:54px;font-weight:700;line-height:1.05}
+.c .v.sm{font-size:34px}
+.c p{font-size:22px;line-height:1.25}
+.sale{margin:0 22px 12px;padding:10px;border-radius:8px;text-align:center;font-size:24px;font-weight:700;background:linear-gradient(90deg,rgba(255,138,31,.3),rgba(31,111,255,.3));border:1px solid rgba(255,255,255,.2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3ddc84;margin-right:6px}.v small{font-size:28px;color:var(--mute)}
+.join{background:var(--blue);padding:12px;text-align:center;font-size:36px;font-weight:700;letter-spacing:1px}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><h1>COBALT <b>3X</b> | VANILLA+ CONSOLE</h1><div class="id">COBALT3X</div></div>
+  <div class="sub">3X GATHER, LOOT &amp; STACKS &nbsp;|&nbsp; ZORP &nbsp;|&nbsp; FREE KITS &nbsp;|&nbsp; VIP KITS &nbsp;|&nbsp; STORE AT COBALTRCE.COM</div>
+  <div class="row r3" id="pop" style="display:none">
+    <div class="c"><h3><span class="dot"></span> PLAYERS ONLINE</h3><div class="v"><span id="p_on">0</span> <small>/ <span id="p_max">0</span></small></div></div>
+    <div class="c"><h3>QUEUED</h3><div class="v" id="p_q">0</div></div>
+    <div class="c"><h3>JOINING</h3><div class="v" id="p_j">0</div></div>
+  </div>
+  <div id="sale" class="sale" style="display:none"></div>
+  <div class="row r2">
+    <div class="c"><h3>LAST WIPE</h3><div class="v sm" id="last">--</div></div>
+    <div class="c"><h3>NEXT WIPE IN</h3><div class="v sm" id="next">--</div></div>
+  </div>
+  <div class="row r3">
+    <div class="c"><h3>FREE KITS</h3><p>EMOTE "I NEED WOOD"<br>+ "I NEED WATER"</p></div>
+    <div class="c"><h3>VEHICLES</h3><p>EMOTE "LET'S GO!"<br>THEN PICK YOUR VEHICLE</p></div>
+    <div class="c"><h3>STORE</h3><p>VIP KITS &amp; MORE<br>COBALTRCE.COM</p></div>
+  </div>
+  <div class="join">JOIN DISCORD.GG/COBALT3X</div>
+</div>
+<script>
+/* EDIT THESE: lastWipe is when the server last wiped (UK time). intervalDays is how often it wipes. */
+var CFG={lastWipe:'2026-12-24T18:00:00Z',intervalDays:7,saleText:'WIPE SALE: 20% OFF VIP &amp; KITS, 15% OFF SUPER VIP, RESOURCE KIT V1 &amp; ROLES. ENDS SUNDAY!',saleUntil:'2026-12-27T23:59:59Z'};
+function pad(n){return n<10?'0'+n:''+n}
+function dur(ms,ago){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400);s-=d*86400;var h=Math.floor(s/3600);s-=h*3600;var m=Math.floor(s/60);s-=m*60;return d+'d '+h+'h '+m+'m '+pad(s)+'s'+(ago?' ago':'')}
+function tick(){var now=Date.now(),last=new Date(CFG.lastWipe).getTime(),iv=CFG.intervalDays*86400000;
+ var n=Math.floor((now-last)/iv);if(n<0)n=0;var cur=last+n*iv;
+ document.getElementById('last').textContent=dur(now-cur,true);
+ document.getElementById('next').textContent=dur(cur+iv-now,false);
+ var s=document.getElementById('sale');if(now<new Date(CFG.saleUntil).getTime()){s.innerHTML=CFG.saleText;s.style.display='block'}else s.style.display='none'}
+tick();setInterval(tick,1000);
+/* POPULATION: set POP_URL to a link that returns JSON like {"online":7,"max":200,"queued":0,"joining":0}. Leave empty to hide the boxes. */
+var POP_URL='';
+function pop(d){document.getElementById('p_on').textContent=d.online;document.getElementById('p_max').textContent=d.max;document.getElementById('p_q').textContent=d.queued||0;document.getElementById('p_j').textContent=d.joining||0;document.getElementById('pop').style.display='grid'}
+function loadPop(){if(!POP_URL)return;fetch(POP_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(pop).catch(function(){})}
+if(location.search.indexOf('demo')>-1)pop({online:7,max:200,queued:0,joining:0});else{loadPop();setInterval(loadPop,30000)}
+
+</script></body></html>
