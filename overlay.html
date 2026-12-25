@@ -6,8 +6,8 @@
 /* Stream overlay. Add as a Browser Source in OBS: https://cobaltrce.com/overlay (set width 1100, height 520). Transparent background. */
 :root{--blue:#1f6fff;--deep:#070c1c;--card:#0d1630;--ink:#fff;--mute:#8fa6d9;--acc:#5abeff}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:transparent;font-family:"Oswald","Arial Narrow",Impact,system-ui,sans-serif;color:var(--ink);text-transform:uppercase}
-.wrap{width:1080px;margin:10px auto;border:2px solid var(--blue);border-radius:14px;background:linear-gradient(180deg,#0a1230,#060b1b);box-shadow:0 0 40px rgba(31,111,255,.45);overflow:hidden}
+html,body{overflow:hidden;background:transparent;font-family:"Oswald","Arial Narrow",Impact,system-ui,sans-serif;color:var(--ink);text-transform:uppercase}
+.wrap{width:1080px;margin:0;transform-origin:0 0;position:absolute;left:0;top:0;border:2px solid var(--blue);border-radius:14px;background:linear-gradient(180deg,#0a1230,#060b1b);box-shadow:0 0 40px rgba(31,111,255,.45);overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
 .top h1{font-size:44px;letter-spacing:1px}
 .top h1 b{color:var(--acc)}
@@ -60,4 +60,8 @@ function pop(d){if(d.online===null||d.online===undefined)return;document.getElem
 function loadPop(){if(!POP_URL)return;fetch(POP_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(pop).catch(function(){})}
 if(location.search.indexOf('demo')>-1)pop({online:7,max:200,queued:0,joining:0});else{loadPop();setInterval(loadPop,5000)}
 
+
+/* Auto-fit: scales the whole card to whatever size the OBS Browser Source is. */
+function fit(){var w=document.querySelector('.wrap'),k=Math.min(innerWidth/(w.offsetWidth+4),innerHeight/(w.offsetHeight+4));w.style.transform='scale('+k+')';w.style.left=Math.max(0,(innerWidth-(w.offsetWidth+4)*k)/2)+'px';w.style.top='2px'}
+addEventListener('resize',fit);setInterval(fit,1000);fit();
 </script></body></html>
