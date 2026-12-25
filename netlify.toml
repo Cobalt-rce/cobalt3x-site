@@ -29,8 +29,9 @@
 
 [[redirects]]
   from = "/spins"
-  to = "/spins.html"
-  status = 200
+  to = "/#spin"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/corner"

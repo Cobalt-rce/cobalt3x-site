@@ -456,6 +456,24 @@ function runSpin(ix,pz,note){
  (function st(ts){if(!t0)t0=ts;var k=Math.min((ts-t0)/du,1);rot=fr+(tg-fr)*(1-Math.pow(1-k,4));ph=Math.floor((ts-t0)/110)%2;draw(rot);
   if(k<1)requestAnimationFrame(st);else{busy=false;tok();$('res').innerHTML=(pz.r>1?'<span class="rare">RARE WIN!</span> ':'')+'You won: <b>'+esc(pz.t)+'</b>'+(pz.o?' (one-time claim)':'')+'<br><small>'+(note||'Recorded for staff. Open a ticket in our Discord to claim it.')+'</small>';fx(pz.r||0)}})(performance.now());
 }
+
+var PAL=['#2f7bff','#1fa6d8','#7a4dff','#ff8a1f','#e8b923','#3fbf7f','#e0457b'];
+var TIERS=[
+ {n:'Tier 1',pr:2,p:[['10K Cobalt Scrap',35],['15K Cobalt Scrap',25],['20K Cobalt Scrap',18],['Bradley Kit',12],['3x Tommy Kit',6],['AK + Bullets',4]]},
+ {n:'Tier 2',pr:3,p:[['25K Cobalt Scrap',35],['30K Cobalt Scrap',25],['35K Cobalt Scrap',18],['2x Coffee Can Kit',12],['AK + Bullets',6],['Custom Recycler',4]]},
+ {n:'Tier 3',pr:4,p:[['40K Cobalt Scrap',30],['45K Cobalt Scrap',25],['50K Cobalt Scrap',18],['5x Coffee Can Kit',12],['Full AK Kit',7],['Component Kit',4],['Electrical Kit',4]]}];
+var tierBox=document.createElement('div');tierBox.id='tierbox';tierBox.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px';
+var oddsBox=document.createElement('div');oddsBox.className='nt';oddsBox.style.cssText='margin:6px 0 14px;display:grid;gap:4px;max-width:340px';
+function setTier(i){
+ D.prizes=TIERS[i].p.map(function(x,q){return{t:x[0],w:x[1],c:PAL[q%PAL.length],r:0}});D.eq=1;
+ var tot=TIERS[i].p.reduce(function(a,x){return a+x[1]},0);
+ oddsBox.innerHTML='<b>'+TIERS[i].n+' prizes</b>'+TIERS[i].p.map(function(x){return'<span style="display:flex;justify-content:space-between"><span>'+x[0]+'</span><b>'+Math.round(x[1]/tot*100)+'%</b></span>'}).join('');
+ Array.prototype.forEach.call(tierBox.children,function(b,q){b.style.background=q===i?'#2f7bff':'transparent';b.style.color='#fff'});
+ draw(rot);
+}
+TIERS.forEach(function(t,i){var b=document.createElement('button');b.className='btn ghost';b.type='button';b.textContent=t.n+' - \u00a3'+t.pr+'.00';b.onclick=function(){if(!busy)setTier(i)};tierBox.appendChild(b)});
+var spBox=document.querySelector('#spin .sp');if(spBox){spBox.parentNode.insertBefore(tierBox,spBox);var act=document.querySelector('#spin .spin-actions');if(act)act.insertBefore(oddsBox,act.firstChild)}
+setTier(0);
 $('go').onclick=function(){
  if(busy||!D.prizes.length)return;
  var nm=$('sn').value.trim(),cd=$('cin').value.trim();
