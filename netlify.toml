@@ -11,3 +11,18 @@
   from = "/overlay"
   to = "/overlay.html"
   status = 200
+
+[[redirects]]
+  from = "/purchases"
+  to = "/purchases.html"
+  status = 200
+
+[[redirects]]
+  from = "/leaderboards"
+  to = "/leaderboards.html"
+  status = 200
+
+[[redirects]]
+  from = "/competition"
+  to = "/competition.html"
+  status = 200
