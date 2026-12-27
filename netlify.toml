@@ -37,3 +37,18 @@
   from = "/corner"
   to = "/corner.html"
   status = 200
+
+[[redirects]]
+  from = "/servers"
+  to = "/servers.html"
+  status = 200
+
+[[redirects]]
+  from = "/events"
+  to = "/events.html"
+  status = 200
+
+[[redirects]]
+  from = "/support"
+  to = "/support.html"
+  status = 200

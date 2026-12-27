@@ -490,7 +490,7 @@ nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
 </style>
 </head>
 <body>
-<nav class="cn" aria-label="Main navigation"><div class="cn-in"><a class="cn-brand" href="#home" aria-label="Cobalt 3x home"><img id="nl" width="40" height="40" alt=""><b id="lg"></b></a><button type="button" class="cn-burger" id="menu-toggle" aria-expanded="false" aria-controls="nav-links"><span class="cn-bars" aria-hidden="true"></span><span>Menu</span></button><div class="cn-links" id="nav-links"><ul class="cn-tabs" id="tabs"></ul><div class="cn-right"><a class="cn-dc" id="dc" target="_blank" rel="noopener">Discord</a></div></div></div><div class="cn-quick" id="cn-quick"><a href="#home" data-pg="home">Home</a><a href="#vip-kits" data-pg="vip-kits">VIP Kits</a><a href="#kits" data-pg="kits">Kits</a><a href="#roles" data-pg="roles">Roles</a><a href="#donations" data-pg="donations">Donations</a><a href="#spin" data-pg="spin">Spin The Wheel</a><a href="/leaderboards">Top Supporters</a><a href="/competition">Competition</a><a href="/purchases">Live Purchases</a></div></nav><script>
+<nav class="cn" aria-label="Main navigation"><div class="cn-in"><a class="cn-brand" href="#home" aria-label="Cobalt 3x home"><img id="nl" width="40" height="40" alt=""><b id="lg"></b></a><button type="button" class="cn-burger" id="menu-toggle" aria-expanded="false" aria-controls="nav-links"><span class="cn-bars" aria-hidden="true"></span><span>Menu</span></button><div class="cn-links" id="nav-links"><ul class="cn-tabs" id="tabs"></ul><div class="cn-right"><a class="cn-dc" id="dc" target="_blank" rel="noopener">Discord</a></div></div></div><div class="cn-quick" id="cn-quick"><a href="#home" data-pg="home">Home</a><a href="#vip-kits" data-pg="vip-kits">VIP Kits</a><a href="#kits" data-pg="kits">Kits</a><a href="#roles" data-pg="roles">Roles</a><a href="#donations" data-pg="donations">Donations</a><a href="#spin" data-pg="spin">Spin The Wheel</a><a href="/servers">Server</a><a href="/events">Events</a><a href="/support">Support</a><a href="/leaderboards">Top Supporters</a><a href="/competition">Competition</a><a href="/purchases">Live Purchases</a></div></nav><script>
 (function(){
  var s=document.getElementById('cn-strip');if(!s)return;
  var k='c3strip';try{if(sessionStorage.getItem(k))return}catch(e){}
@@ -585,14 +585,18 @@ function slug(c){return c.toLowerCase().replace(/[^a-z0-9]+/g,'-')}
 /* top bar: Store and Leaderboards dropdowns, Spin The Wheel tab */
 var CN_META={'vip-kits':['👑','Super, Champion, Elite and Ultra VIP'],'kits':['🎒','Resource, Electrical, Component, Oil Rig and Bradley'],'roles':['🎨','Your own custom Discord role'],'donations':['💙','Support the future of Cobalt 3x']};
 var CN_LB=[['/leaderboards','🏆','Top Supporters','Daily, monthly and all-time'],['/competition','🥇','Competition','Spend the most, win the prize'],['/purchases','🛒','Live Purchases','Newest purchases, updated live']];
+var CN_SV=[['/servers','🖥️','Server Info','Status, rates and wipe'],['/events','🚁','Events','Heli, cargo, Bradley and oil rigs'],['/support','🎧','Support','Claim guide, tickets and help']];
+var CN_SV=[['/servers','🖥️','Server Info','Status, rates and wipe'],['/events','🚁','Events','Heli, cargo, Bradley and oil rigs'],['/support','🎧','Support','Claim guide, tickets and help']];
 var CN_CHEV='<svg class="cn-chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true" focusable="false"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function cnItem(h,ic,t,s,pg){return '<li><a href="'+h+'"'+(pg?' data-pg="'+pg+'"':'')+'><span class="cn-ic" aria-hidden="true">'+ic+'</span><b>'+t+'</b><small>'+s+'</small></a></li>'}
 function navTabs(cs){
  var st=cs.map(function(c){var s=slug(c),m=CN_META[s]||['📦',D.items.filter(function(t){return t.c===c}).length+' items'];return cnItem('#'+s,m[0],esc(c),esc(m[1]),s)}).join('');
+ var sv=CN_SV.map(function(x){return cnItem(x[0],x[1],x[2],x[3],'')}).join('');
  var lb=CN_LB.map(function(x){return cnItem(x[0],x[1],x[2],x[3],'')}).join('');
  return '<li><a class="cn-a" href="#home" data-pg="home">Home</a></li>'
   +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-store">Store '+CN_CHEV+'</button><ul class="cn-menu" id="dd-store">'+st+'</ul></li>'
   +'<li><a class="cn-a" href="#spin" data-pg="spin">Spin The Wheel</a></li>'
+  +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-sv">Server '+CN_CHEV+'</button><ul class="cn-menu" id="dd-sv">'+sv+'</ul></li>'
   +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-lb">Leaderboards '+CN_CHEV+'</button><ul class="cn-menu" id="dd-lb">'+lb+'</ul></li>';
 }
 function navActive(h){

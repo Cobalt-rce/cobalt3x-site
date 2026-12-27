@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support | Cobalt 3x</title><link rel="icon" href="/cobalt-logo-sm.png" type="image/png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--a:#2f7bff;--b:#7fd4ff;--bg:#050914;--pn:#0a1224;--ln:#1a2a4d;--tx:#e9effc;--mu:#8e9cb8;--gold:#f5c542}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -100px,#12306b66,transparent),var(--bg);color:var(--tx);font:16px/1.5 Barlow,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:0;line-height:1}
+a{color:inherit}.w{max-width:960px;margin:0 auto;padding:0 18px}
+header.pg{padding:34px 0 8px}h1{font-size:clamp(2.4rem,8vw,3.6rem);font-weight:800;font-style:italic}h1 i{color:var(--a)}
+.sub{color:var(--mu);margin:8px 0 20px;max-width:60ch}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--ln)}.row:last-child{border:0}
+.row small{color:var(--mu)}.row .r{text-align:right;white-space:nowrap}
+.tag{color:var(--b);font-weight:600}.money{color:var(--b);font-weight:700}
+.btn{font:600 .95rem Barlow,sans-serif;background:var(--a);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;border:1px solid var(--ln)}.btn:disabled{opacity:.5;cursor:default}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;align-items:end;margin-bottom:16px}
+.pod .p{background:var(--pn);border:1px solid var(--ln);border-radius:14px;text-align:center;padding:18px 8px}
+.pod .p.f{border-color:var(--gold);box-shadow:0 0 30px #f5c54233;padding:26px 8px}
+.pod .av{width:54px;height:54px;border-radius:50%;background:#12306b;display:grid;place-items:center;margin:6px auto;font:800 1.5rem 'Barlow Condensed'}
+.pod .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}.pod .m{font:800 1.5rem 'Barlow Condensed';color:var(--b)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{background:var(--pn);color:var(--mu);border:1px solid var(--ln);border-radius:8px;padding:8px 16px;font:600 .9rem Barlow;cursor:pointer}.tabs button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.empty{color:var(--mu);text-align:center;padding:26px}
+footer{color:var(--mu);text-align:center;padding:30px 0;font-size:.85rem}
+@media(max-width:600px){.pod{grid-template-columns:1fr}.pod .p.f{order:-1}}
+
+/* ===== Cobalt top bar ===== */
+.cn-strip{position:relative;z-index:41;display:flex;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;padding:9px 46px 9px 16px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 45%,#050914),var(--a) 50%,color-mix(in srgb,var(--a) 45%,#050914));border-bottom:1px solid color-mix(in srgb,var(--b) 40%,transparent);color:#fff;font:500 .98rem/1.3 Barlow,system-ui,sans-serif;text-align:center}
+.cn-strip[hidden]{display:none}
+.cn-strip b{font-weight:600}
+.cn-strip a{color:#ffd447;font-weight:600;text-decoration:none;white-space:nowrap;border-bottom:1px solid transparent}
+.cn-strip a:hover,.cn-strip a:focus-visible{border-bottom-color:#ffd447}
+.cn-strip .cn-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer;opacity:.8}
+.cn-strip .cn-x:hover,.cn-strip .cn-x:focus-visible{opacity:1;background:rgba(255,255,255,.14)}
+nav.cn{position:sticky;top:0;z-index:40;background:rgba(5,9,20,.97);border-bottom:1px solid var(--ln);padding-top:env(safe-area-inset-top,0)}
+nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
+.cn-in{max-width:1400px;margin:0 auto;height:68px;display:flex;align-items:stretch;gap:14px;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))}
+.cn-brand{display:flex;align-items:center;gap:10px;color:var(--tx);text-decoration:none;flex:none}
+.cn-brand img{width:40px;height:40px;border-radius:50%;flex:none;display:block}
+.cn-brand b{font:800 1.5rem/1 'Barlow Condensed',Impact,sans-serif;font-style:italic;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.cn-brand b i{color:var(--a)}
+.cn-burger{display:none}
+.cn-links{display:flex;flex:1 1 auto;align-items:stretch;min-width:0}
+.cn-tabs{display:flex;align-items:stretch;gap:clamp(16px,2.6vw,42px);list-style:none;margin:0 auto 0 clamp(18px,3.4vw,56px);padding:0}
+.cn-tabs>li{display:flex;align-items:stretch;position:relative;margin:0}
+.cn-a{position:relative;display:inline-flex;align-items:center;gap:7px;margin:0;padding:0 2px;background:none;border:0;border-radius:0;color:#fff;font:700 1.2rem/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;white-space:nowrap;cursor:pointer;transition:color .15s}
+.cn-a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 0 12px color-mix(in srgb,var(--b) 65%,transparent);transform:scaleX(0);transition:transform .22s ease}
+.cn-a:hover,.cn-dd.open>.cn-a{color:var(--b)}
+.cn-a.on::after,.cn-dd.on>.cn-a::after,.cn-dd.open>.cn-a::after{transform:scaleX(1)}
+.cn-a:focus-visible{outline:2px solid var(--b);outline-offset:6px;border-radius:4px}
+.cn-chev{flex:none;transition:transform .2s ease}
+.cn-dd.open>.cn-a .cn-chev{transform:rotate(180deg)}
+.cn-free{display:inline-block;align-self:center;margin-left:1px;padding:3px 6px 2px;border-radius:5px;background:linear-gradient(90deg,#ffb11f,#ffd447);color:#1b1200;font:700 .64rem/1 Barlow,system-ui,sans-serif;letter-spacing:.09em;transform:translateY(-5px);animation:cnfree 2.2s ease-in-out infinite}
+@keyframes cnfree{0%,100%{box-shadow:0 0 0 0 rgba(255,209,71,0)}50%{box-shadow:0 0 14px 2px rgba(255,209,71,.55)}}
+.cn-menu{position:absolute;left:-16px;top:100%;z-index:5;min-width:300px;margin:0;padding:8px;list-style:none;background:rgba(7,12,24,.985);border:1px solid var(--ln);border-top:2px solid var(--a);border-radius:0 0 14px 14px;box-shadow:0 26px 48px rgba(0,0,0,.6);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+.cn-dd.open>.cn-menu{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.cn-menu li{margin:0}
+.cn-menu a{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;align-items:center;padding:9px 10px;border-radius:10px;color:var(--tx);text-decoration:none}
+.cn-menu a:hover,.cn-menu a:focus-visible{background:color-mix(in srgb,var(--a) 18%,transparent);outline:0}
+.cn-menu a.on{background:color-mix(in srgb,var(--a) 12%,transparent);box-shadow:inset 3px 0 var(--a)}
+.cn-ic{grid-row:1/3;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--a) 16%,#070c18);border:1px solid var(--ln);font-size:1.15rem;line-height:1}
+.cn-menu b{font:700 1.12rem/1.1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.cn-menu a:hover b,.cn-menu a:focus-visible b{color:var(--b)}
+.cn-menu small{display:block;margin-top:2px;color:var(--mu);font:400 .82rem/1.25 Barlow,system-ui,sans-serif}
+.cn-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
+.cn-dc{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 22px;border:0;border-radius:8px;background:var(--a);color:#fff;font:700 1.08rem/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.07em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.cn-dc:hover{filter:brightness(1.15)}
+.cn-dc:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+.cn-snow{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--ln);border-radius:50%;background:transparent;color:var(--tx);cursor:pointer;flex:none}
+.cn-snow svg{width:22px;height:22px;display:block}
+.cn-snow:hover{border-color:var(--b);color:var(--b)}
+.cn-snow:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+.cn-snow[aria-pressed=false]{color:var(--mu)}
+.cn-snow[aria-pressed=false]::after{content:"";position:absolute;width:26px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg)}
+.cn-snow.fl{position:fixed;left:14px;bottom:14px;z-index:45;background:rgba(5,9,20,.85)}
+@media(max-width:960px){
+ .cn-in{height:60px;gap:10px}
+ .cn-burger{display:inline-flex;align-items:center;gap:10px;align-self:center;margin-left:auto;padding:0 14px;min-height:42px;border:1px solid var(--ln);border-radius:8px;background:transparent;color:var(--tx);font:700 1.05rem/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+ .cn-bars,.cn-bars::before,.cn-bars::after{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,top .2s,background .2s}
+ .cn-bars{position:relative}
+ .cn-bars::before,.cn-bars::after{content:"";position:absolute;left:0}
+ .cn-bars::before{top:-6px}.cn-bars::after{top:6px}
+ .cn-burger[aria-expanded=true] .cn-bars{background:transparent}
+ .cn-burger[aria-expanded=true] .cn-bars::before{top:0;transform:rotate(45deg)}
+ .cn-burger[aria-expanded=true] .cn-bars::after{top:0;transform:rotate(-45deg)}
+ .cn-links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;padding:6px max(18px,env(safe-area-inset-right,0px)) 18px max(18px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--ln);box-shadow:0 18px 30px rgba(0,0,0,.55)}
+ .cn-burger[aria-expanded=true]+.cn-links{display:flex}
+ .cn-tabs{flex-direction:column;align-items:stretch;gap:0;margin:0}
+ .cn-tabs>li{display:block;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent)}
+ .cn-a{width:100%;min-height:54px;justify-content:space-between;padding:0 4px;font-size:1.35rem}
+ .cn-a.on{color:var(--b)}
+ .cn-a::after{display:none}
+ .cn-free{transform:none;margin-right:auto;margin-left:8px}
+ .cn-menu{position:static;display:none;min-width:0;margin:0 0 10px 6px;padding:4px 0 4px 8px;background:transparent;border:0;border-left:2px solid var(--a);border-radius:0;box-shadow:none;opacity:1;visibility:visible;transform:none;transition:none}
+ .cn-dd.open>.cn-menu{display:block}
+ .cn-right{margin:16px 0 0;gap:10px}
+ .cn-dc{flex:1;min-height:48px}
+}
+
+.cn-quick{display:none}
+@media(max-width:960px){
+ nav.cn{display:flex;align-items:stretch;height:56px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));gap:6px}
+ .cn-in{display:contents}
+ .cn-brand{order:0;align-self:center}
+ .cn-brand b,.cn-burger,.cn-tabs{display:none!important}
+ .cn-links{display:contents}
+ .cn-quick{order:1;display:flex;flex:1 1 auto;min-width:0;gap:13px;align-items:stretch;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 6px 0 4px;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 18px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 18px),transparent)}
+ .cn-quick::-webkit-scrollbar{display:none}
+ .cn-quick a{position:relative;flex:none;display:inline-flex;align-items:center;padding:0 2px;color:#fff;font:700 .98rem/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+ .cn-quick a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--a),var(--b));transform:scaleX(0);transition:transform .2s}
+ .cn-quick a.on{color:var(--b)}
+ .cn-quick a.on::after{transform:scaleX(1)}
+ .cn-quick a:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
+ .cn-right{order:2;margin:0;align-self:center;gap:6px}
+ .cn-dc{min-height:36px;padding:0 12px;font-size:.98rem;flex:none}
+ .cn-snow{width:36px;height:36px}
+ .cn-snow svg{width:19px;height:19px}
+}
+@media(max-width:620px){.cn-s2{display:none}.cn-strip{font-size:.94rem}}
+@media(prefers-reduced-motion:reduce){.cn-free{animation:none}.cn-a::after,.cn-chev,.cn-menu{transition:none}}
+/* ===== settled snow (only while snow is on; snow.js draws the drift into each .sc) ===== */
+.has-sc{position:relative}
+.sc{display:none}
+.snowy .sc{display:block;position:absolute;left:var(--cap-x,12px);right:var(--cap-x,12px);top:-16px;height:34px;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.45))}
+.snowy .sc.in{top:-7px}
+.sc svg{display:block;width:100%;height:100%;overflow:visible}
+@media(max-width:840px){.snowy .hero-art>.sc{display:none}}
+</style></head><body>
+<nav class="cn" aria-label="Main navigation"><div class="cn-in"><a class="cn-brand" href="/" aria-label="Cobalt 3x home"><img src="/cobalt-logo-sm.png" width="40" height="40" alt=""><b>Cobalt <i>3x</i></b></a><button type="button" class="cn-burger" id="menu-toggle" aria-expanded="false" aria-controls="nav-links"><span class="cn-bars" aria-hidden="true"></span><span>Menu</span></button><div class="cn-links" id="nav-links"><ul class="cn-tabs" id="tabs"><li><a class="cn-a" href="/">Home</a></li><li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-store">Store <svg class="cn-chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true" focusable="false"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="cn-menu" id="dd-store"><li><a href="/#vip-kits"><span class="cn-ic" aria-hidden="true">👑</span><b>VIP Kits</b><small>Super, Champion, Elite and Ultra VIP</small></a></li><li><a href="/#kits"><span class="cn-ic" aria-hidden="true">🎒</span><b>Kits</b><small>Resource, Electrical, Component, Oil Rig and Bradley</small></a></li><li><a href="/#roles"><span class="cn-ic" aria-hidden="true">🎨</span><b>Roles</b><small>Your own custom Discord role</small></a></li><li><a href="/#donations"><span class="cn-ic" aria-hidden="true">💙</span><b>Donations</b><small>Support the future of Cobalt 3x</small></a></li></ul></li><li><a class="cn-a" href="/#spin">Spin The Wheel</a></li><li class="cn-dd on"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-sv">Server <svg class="cn-chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true" focusable="false"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="cn-menu" id="dd-sv"><li><a href="/servers"><span class="cn-ic" aria-hidden="true">🖥️</span><b>Server Info</b><small>Status, rates and wipe</small></a></li><li><a href="/events"><span class="cn-ic" aria-hidden="true">🚁</span><b>Events</b><small>Heli, cargo, Bradley and oil rigs</small></a></li><li><a href="/support" class="on" aria-current="page"><span class="cn-ic" aria-hidden="true">🎧</span><b>Support</b><small>Claim guide, tickets and help</small></a></li></ul></li><li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-lb">Leaderboards <svg class="cn-chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true" focusable="false"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="cn-menu" id="dd-lb"><li><a href="/leaderboards"><span class="cn-ic" aria-hidden="true">🏆</span><b>Top Supporters</b><small>Daily, monthly and all-time</small></a></li><li><a href="/competition"><span class="cn-ic" aria-hidden="true">🥇</span><b>Competition</b><small>Spend the most, win the prize</small></a></li><li><a href="/purchases"><span class="cn-ic" aria-hidden="true">🛒</span><b>Live Purchases</b><small>Newest purchases, updated live</small></a></li></ul></li></ul><div class="cn-right"><a class="cn-dc" id="dc" href="https://discord.gg/cobalt3x" target="_blank" rel="noopener">Discord</a></div></div></div><div class="cn-quick" id="cn-quick"><a href="/#home" data-pg="home">Home</a><a href="/#vip-kits" data-pg="vip-kits">VIP Kits</a><a href="/#kits" data-pg="kits">Kits</a><a href="/#roles" data-pg="roles">Roles</a><a href="/#donations" data-pg="donations">Donations</a><a href="/#spin" data-pg="spin">Spin The Wheel</a><a href="/servers">Server</a><a href="/events">Events</a><a href="/support">Support</a><a href="/leaderboards">Top Supporters</a><a href="/competition">Competition</a><a href="/purchases">Live Purchases</a></div></nav><script>
+(function(){
+ var s=document.getElementById('cn-strip');if(!s)return;
+ var k='c3strip';try{if(sessionStorage.getItem(k))return}catch(e){}
+ s.hidden=false;
+ var x=s.querySelector('.cn-x');
+ if(x)x.addEventListener('click',function(){s.hidden=true;try{sessionStorage.setItem(k,'1')}catch(e){}});
+})();
+
+(function(){
+ var bt=document.getElementById('menu-toggle'),nl=document.getElementById('nav-links');if(!bt||!nl)return;
+ var nav=bt.closest('nav');
+ function close(){if(bt.getAttribute('aria-expanded')!=='true')return;bt.setAttribute('aria-expanded','false')}
+ bt.addEventListener('click',function(){bt.setAttribute('aria-expanded',bt.getAttribute('aria-expanded')==='true'?'false':'true')});
+ nl.addEventListener('click',function(e){if(e.target.closest('a'))close()});
+ document.addEventListener('click',function(e){if(!nav.contains(e.target))close()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+
+(function(){
+ var nav=document.querySelector('nav.cn');if(!nav)return;
+ var hov=window.matchMedia?window.matchMedia('(hover:hover) and (min-width:961px)'):{matches:false};
+ function all(){return [].slice.call(nav.querySelectorAll('.cn-dd'))}
+ function set(d,o){d.classList.toggle('open',o);var b=d.querySelector('.cn-b');if(b)b.setAttribute('aria-expanded',o?'true':'false')}
+ function closeAll(x){all().forEach(function(d){if(d!==x)set(d,false)})}
+ nav.addEventListener('click',function(e){
+  var t=e.target,b=t.closest&&t.closest('.cn-b');
+  if(b){var d=b.parentNode,o=d.classList.contains('open');e.stopPropagation();if(hov.matches&&e.detail>0&&o)return;closeAll(d);set(d,!o);return}
+  if(t.closest&&t.closest('.cn-menu a'))closeAll();
+ });
+ var tm=0;
+ function later(){clearTimeout(tm);tm=setTimeout(function(){if(hov.matches)closeAll()},220)}
+ nav.addEventListener('mouseover',function(e){
+  if(!hov.matches)return;
+  var d=e.target.closest&&e.target.closest('.cn-dd');
+  if(d){clearTimeout(tm);if(!d.classList.contains('open')){closeAll(d);set(d,true)}}else later();
+ });
+ nav.addEventListener('mouseleave',function(){if(hov.matches)later()});
+ var wide=window.matchMedia?window.matchMedia('(min-width:961px)'):{matches:true};
+ nav.addEventListener('focusout',function(e){if(!wide.matches)return;var d=e.target.closest&&e.target.closest('.cn-dd');if(d&&!d.contains(e.relatedTarget))set(d,false)});
+ nav.addEventListener('keydown',function(e){
+  var d=e.target.closest&&e.target.closest('.cn-dd');if(!d)return;
+  var b=d.querySelector('.cn-b'),ls=[].slice.call(d.querySelectorAll('.cn-menu a')),i=ls.indexOf(document.activeElement);
+  if(e.key==='Escape'){if(d.classList.contains('open')){set(d,false);b.focus();e.stopPropagation()}}
+  else if(e.key==='ArrowDown'){e.preventDefault();if(!d.classList.contains('open')){closeAll(d);set(d,true)}(ls[i+1]||ls[0]).focus()}
+  else if(e.key==='ArrowUp'&&ls.length){e.preventDefault();(ls[i-1]||ls[ls.length-1]).focus()}
+ });
+ document.addEventListener('click',function(e){if(!nav.contains(e.target))closeAll()});
+})();
+</script>
+<header class="pg"><div class="w"><h1>Support</h1><p class="sub">Claim your kit, link your account, or get help from staff.</p></div></header>
+<main class="w"><div class="card has-sc"><i class="sc" aria-hidden="true"></i><h3>How to get your kit</h3><ol style="color:var(--mu);padding-left:20px;margin:10px 0 0;line-height:1.7"><li>Join our Discord and link your account (<b>Cobalt Linked</b> role).</li><li>Buy your kit in the store.</li><li>Open the emote wheel in game and use the gesture below. Be online with space in your inventory.</li></ol></div>
+<h3 style="margin:18px 0 10px">Kit gestures</h3><div class="card"><div class="row"><div><b>Super VIP</b><br><small>Gesture: I Need Metal Fragments</small></div><div class="r"><small>every 4 hours</small></div></div><div class="row"><div><b>Champion VIP</b><br><small>Gesture: I Need HQM</small></div><div class="r"><small>every 6 hours</small></div></div><div class="row"><div><b>Elite VIP</b><br><small>Gesture: I Need Scrap</small></div><div class="r"><small>every 8 hours</small></div></div><div class="row"><div><b>Ultra VIP</b><br><small>Gesture: I Have High Quality Metal</small></div><div class="r"><small>every 10 hours</small></div></div><div class="row"><div><b>Resource Kit V1</b><br><small>Gesture: I Need Low Grade</small></div><div class="r"><small>every 12 hours</small></div></div><div class="row"><div><b>Resource Kit V2</b><br><small>Gesture: I Need Food</small></div><div class="r"><small>every 20 hours</small></div></div><div class="row"><div><b>Bradley Kit</b><br><small>Gesture: I Have Hatchet</small></div><div class="r"><small>every 4 hours</small></div></div><div class="row"><div><b>Oil Rig Kit</b><br><small>Gesture: I Have Scrap</small></div><div class="r"><small>every 6 hours</small></div></div><div class="row"><div><b>Component Kit</b><br><small>Gesture: I Have Low Grade</small></div><div class="r"><small>every 24 hours</small></div></div><div class="row"><div><b>Electrical Kit</b><br><small>Gesture: I Have Food</small></div><div class="r"><small>every 48 hours</small></div></div><div class="row"><div><b>Roamer Kit</b><br><small>Gesture: I Have Water</small></div><div class="r"><small>every 4 hours</small></div></div></div>
+<div class="card"><h3>Need help?</h3><p class="sub" style="margin:8px 0 14px">Haven't got your items? Open a ticket in our Discord and staff will sort it. All store purchases are final, see the terms in the store.</p>
+<a class="btn" href="https://discord.gg/cobalt3x" target="_blank" rel="noopener">Open Discord</a> <a class="btn g" href="/#home">Go to the store</a></div></main><footer>Cobalt 3x &middot; Rust Console</footer>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gbp=n=>'\u00a3'+Number(n).toFixed(2);
+const fmt=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+</script><script src="/snow.js" defer></script></body></html>
