@@ -57,3 +57,8 @@
   from = "/connections"
   to = "/connections.html"
   status = 200
+
+[[redirects]]
+  from = "/new"
+  to = "/new.html"
+  status = 200
