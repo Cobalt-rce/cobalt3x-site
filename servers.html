@@ -178,6 +178,7 @@ nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
 <header class="pg"><div class="w"><h1>Server Info</h1><p class="sub">Everything about Cobalt 3x in one place.</p></div></header>
 <main class="w"><div class="card has-sc" id="st"><i class="sc" aria-hidden="true"></i><div class="row"><div><b>Status</b><br><small id="stl">Checking server...</small></div><div class="r"><span class="money" id="pl">-</span><br><small>players online</small></div></div></div>
 <div class="card" id="info"></div>
+<h3 style="margin:18px 0 10px">PvP kills (top 5)</h3><div class="card" id="kl"><div class="empty">No kill data yet.</div></div>
 <div class="card"><h3>Join us</h3><p class="sub" style="margin:8px 0 14px">Find us in the Rust Console server list by searching <b>Cobalt 3x</b>, then jump in our Discord for kits, events and support.</p>
 <button class="btn" id="cp">Copy server name</button> <a class="btn g" href="https://discord.gg/cobalt3x" target="_blank" rel="noopener">Join the Discord</a></div></main><footer>Cobalt 3x &middot; Rust Console</footer>
 <script>
@@ -194,5 +195,7 @@ async function go(){let n=null,t=0;
  if(n===null){try{const p=await (await fetch('/api/pop')).json();if(p&&p.online!=null&&Date.now()-p.ts<20*60*1000){n=p.online;t=p.ts}}catch(e){}}
  if(n===null){$('#stl').textContent='Status unavailable right now';$('#pl').textContent='-'}
  else{$('#stl').textContent='Online';$('#pl').textContent=n}}
-go();setInterval(go,30000);
+async function kills(){try{const r=await (await fetch('/api/rusty?r=kills')).json();
+ if(r&&r.ready&&r.top&&r.top.length)$('#kl').innerHTML=r.top.slice(0,5).map((p,i)=>`<div class="row"><div><b>#${i+1}</b> &nbsp;${esc(p.name)}</div><div class="r money">${p.kills} kills</div></div>`).join('')}catch(e){}}
+go();kills();setInterval(go,30000);setInterval(kills,60000);
 </script><script src="/snow.js" defer></script></body></html>
