@@ -73,8 +73,8 @@ let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
-const PAGES = ["kits", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "suggest", "members", "roles"]);
+const PAGES = ["kits", "builder", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
+const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -162,6 +162,7 @@ const hours = (n) => HOURS.find(([v]) => v === n)?.[1] ?? `${n} hours`;
 
 // ---------- Pages ----------
 const pages = {
+  builder: () => builderPage(), // in builder.js
   async home() {
     const v = await look("home");
     draw(
@@ -384,7 +385,7 @@ async function playerPage(name) {
   const scrap = (how, text) => btn(text, async () => {
     if (amount.value === "") return toast("Type an amount first", true);
     if (how === "set" && !await confirmBox({ title: `Set to ${num(amount.value)}?`, text: `This replaces what ${name} has in their wallet.`, yes: "Set it" })) return;
-    const r = await call("scrap", { name, amount: Number(amount.value), how }); toast(`They now have ${num(r.wallet)} in their wallet`); amount.value = "";
+    const r = await call("scrap", { name, amount: Number(amount.value), how }); toast(`They now have ${num(r.wallet)} in their wallet${r.bank ? ` and ${num(r.bank)} in the bank` : ""}`); amount.value = "";
   });
   const what = h("input", { placeholder: "rifle.ak or a kit name", autocapitalize: "off", "aria-label": "What to give" });
   const many = h("input", { type: "number", min: 1, value: 1, "aria-label": "How many" });
@@ -476,7 +477,7 @@ function commandForm(c) {
 }
 
 // ---------- Moving around ----------
-const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
 let turn = 0, timer = null;
 function every(ms, job) {
   const mine = turn;
@@ -497,6 +498,7 @@ async function go(name) {
   for (const b of $("tabs").children) if (b.dataset.tab === (tab === "player" ? "players" : tab)) { b.setAttribute("aria-current", "page"); b.scrollIntoView({ block: "nearest", inline: "center" }); } else b.removeAttribute("aria-current");
   used = null;
   touched = false;
+  page.classList.toggle("wide", tab === "builder");
   if (!same && !kept.has(tab)) draw(h("p", { cls: "mid" }, "Loading…"));
   if (!same) scrollTo(0, 0);
   // A page that answers late must not draw over the one you've moved on to
