@@ -73,7 +73,7 @@ let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
-const PAGES = ["kits", "builder", "vehicles", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
+const PAGES = ["kits", "builder", "vehicles", "purge", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
 const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
@@ -172,6 +172,7 @@ const pages = {
         h("div", { cls: "stat" }, h("b", null, `${v.locked}/${v.kits}`), h("span", null, "kits locked")),
         h("div", { cls: "stat" }, h("b", null, v.nextWipe ? long(v.nextWipe - Date.now()) : "Not set"), h("span", null, v.nextWipe ? `to wipe, ${date(v.nextWipe)}` : "next wipe")),
         h("div", { cls: "stat" }, h("b", null, num(v.linked)), h("span", null, "linked accounts"))),
+      h("div", { cls: `card${v.purge.on ? " hot" : ""}` }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, v.purge.on ? "The purge is on" : "Purge event"), h("div", { cls: "sub" }, v.purge.on ? `${long(v.purge.until - Date.now())} left, ${num(v.purge.claimed)} kits claimed` : "All zones off, free boom kit for everyone")), h("button", { type: "button", cls: "purge", onclick: () => go("purge") }, v.purge.on ? "Open" : "Purge event"))),
       v.test && h("div", { cls: "card" }, h("p", { cls: "out" }, rich("**Test mode is on.** Only you can use the bot. You can turn it off in Settings when you're ready."))),
       h("div", { cls: "card" }, h("h2", null, "On or off"), h("div", { cls: "rows" }, v.quick.map(([key, label, on]) => h("div", { cls: "row" }, h("span", { cls: "grow" }, label), toggle(on, (value) => call("setting", { key, value }), label))))),
       h("div", { cls: "card" }, h("h2", null, "Say something in game"), sayBox()),
@@ -231,6 +232,40 @@ const pages = {
       h("div", null, btn("Add a vehicle", () => vehicleEdit(null, v), "main")),
       h("div", { cls: "card" }, h("div", { cls: "rows" }, v.list.map((x) => h("div", { cls: "row" }, h("span", { cls: "big" }, x.icon), h("div", { cls: "grow" }, h("b", null, x.label), h("div", { cls: "sub" }, `${x.emote ? emoteName(x.emote).split(": ").slice(1).join(": ") : "Only through /actions"} · ${x.minutes ? `every ${long(x.minutes * 60_000)}` : "no wait"} · ${x.fuel ? "with fuel" : "no fuel"}${x.parts ? " and engine parts" : ""}`)),
         toggle(!x.off, (on) => call("vehicleSave", { ...x, off: !on }).then(() => { x.off = !on; return {}; }), x.label), btn("Edit", () => vehicleEdit(x, v)))))));
+  },
+
+  async purge() {
+    const v = await look("purge");
+    let emote = v.emote;
+    const face = h("b");
+    const show = () => { face.textContent = emote ? emoteName(emote) : "Not picked yet"; };
+    show();
+    const again = () => go("purge");
+    const kit = pick([["", "Pick your boom kit"], ...(v.kit && !v.kits.some(([k]) => k === v.kit) ? [[v.kit, v.kitName]] : []), ...v.kits.map(([k, n]) => [k, n === k ? n : `${n} (${k})`])], v.kit);
+    const times = [30, 60, 90, 120, 180, 240, 360, 720, 1440];
+    const length = pick([...new Set([...times, v.minutes])].sort((a, b) => a - b).map((m) => [m, long(m * 60_000)]), v.minutes);
+    const waits = [[0, "One each"], [15, "Every 15m"], [30, "Every 30m"], [60, "Every 1h"], [120, "Every 2h"]];
+    const wait = pick([...waits, ...(waits.some(([m]) => m === v.wait) ? [] : [[v.wait, `Every ${long(v.wait * 60_000)}`]])], v.wait);
+    const save = () => call("purgeSet", { kit: kit.value, emote, minutes: Number(length.value), wait: Number(wait.value) });
+    draw(h("h1", null, "Purge event"),
+      h("div", { cls: `card${v.on ? " hot" : ""}` }, v.on
+        ? [h("h2", null, "The purge is on"), h("div", { cls: "grid" }, h("div", { cls: "stat" }, h("b", null, long(v.until - Date.now())), h("span", null, `left, ends ${date(v.until, { hour: "2-digit", minute: "2-digit" })}`)), h("div", { cls: "stat" }, h("b", null, num(v.claimed)), h("span", null, `${v.kitName} claimed`))),
+          h("p", { cls: "out" }, rich(`Every zone is open. Players do **${emoteName(v.emote)}** for a free **${v.kitName}**.`)),
+          h("div", null, btn("End the purge", async () => { if (!await confirmBox({ title: "End the purge?", text: "Offline protection comes back on, and the free kit stops.", yes: "End it" })) return; const r = await call("purgeStop"); toast(r.text); await again(); }, "bad"))]
+        : [h("p", { cls: "out" }, "Turns off every offline protection zone, tells the whole server, and lets everyone claim a free boom kit with a gesture. It all goes back to normal by itself when the time's up."),
+          h("p", { cls: "sub out" }, `${v.zones} ${v.zones === 1 ? "zone" : "zones"} up, ${v.closed} protected right now.${v.test ? " Test mode is on, so only you can claim the kit, and the messages only go to you." : ""}`),
+          h("div", null, btn("Start the purge", async () => {
+            await save();
+            if (!kit.value) return toast("Pick your boom kit first", true);
+            if (!emote) return toast("Pick a gesture first", true);
+            if (!await confirmBox({ title: "Start the purge?", text: `Every base can be raided for ${long(Number(length.value) * 60_000)}, even if the owner's offline. ${v.test ? "" : "Everyone on the server gets told."}`, yes: "Start the purge", bad: true })) return;
+            const r = await call("purgeStart"); toast(r.text); await again();
+          }, "purge"))]),
+      !v.on && h("div", { cls: "card" }, h("h2", null, "Set it up"), h("div", { cls: "two" }, field("Boom kit", kit), field("How long", length), field("How often can they claim it", wait)),
+        h("div", { cls: "row" }, h("div", { cls: "grow" }, h("div", { cls: "sub" }, "Gesture in game"), face), h("button", { type: "button", onclick: async () => { const e = await emotePick({ emotes: v.emotes, taken: (x) => v.taken[x] ?? null, none: "No gesture", text: "Players do this during the purge to get the boom kit." }, emote); if (e !== null) { emote = e; show(); } } }, "Change")),
+        h("div", { cls: "bar" }, btn("Save", async () => { await save(); toast("Saved"); }, "main"), kit.value ? btn("Look at the kit", async () => { const r = await call("kitOpen", { kit: kit.value }); await confirmBox({ title: kit.selectedOptions[0].textContent, text: r.items.map((x) => `${num(x.a)} x ${kitInfo(x.c).n}`).join("\n"), yes: "OK" }); }) : null)),
+      h("p", { cls: "sub out" }, "This opens the zones made with this bot. Zones from another bot aren't touched."));
+    if (v.on) every(20_000, async () => { kept.delete("purge"); if (go.now === "purge") await again(); });
   },
 
   async players() {
@@ -517,7 +552,7 @@ function commandForm(c) {
 }
 
 // ---------- Moving around ----------
-const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["purge", "Purge event"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
 let turn = 0, timer = null;
 function every(ms, job) {
   const mine = turn;

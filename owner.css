@@ -113,3 +113,4 @@ body:has(.kb-bar) #toast:not(.show){transform:translate(-50%,-400%)}
 #kb-setup button{white-space:nowrap}
 @media (min-width:1250px){.kb-side{grid-template-columns:minmax(0,640px) minmax(300px,1fr);align-items:start}#kb-setup{position:sticky;top:66px}#kb-setup .two{grid-template-columns:1fr 1fr}}
 .big{font-size:26px;width:34px;text-align:center;flex:none}
+button.purge{background:linear-gradient(180deg,#e8433a,#a81414);border-color:#ff7b6b;color:#fff}.card.hot{border-color:#e8433a;background:linear-gradient(180deg,#2a0f14,var(--pn))}
