@@ -13,7 +13,11 @@ export class OwnerRelay extends DurableObject {
   waiting = new Map<number, (m: string | null) => void>(); // browser requests waiting for the bot's answer
   wake: (() => void) | null = null; // the bot, waiting for something to do
   n = Date.now();
-  heard = Date.now(); // when the bot last asked for something to do
+  heard = Date.now(); // when the bot last asked for something to do. Kept, because Cloudflare forgets quiet relays
+  constructor(ctx: DurableObjectState, e: unknown) {
+    super(ctx, e as any);
+    ctx.blockConcurrencyWhile(async () => { this.heard = (await ctx.storage.get<number>("heard")) ?? this.heard; });
+  }
   async mine(box?: string): Promise<boolean> {
     const b = await this.ctx.storage.get<Box>("box");
     return !!b && b.until > Date.now() && (box === undefined || b.box === (await hash(box)));
@@ -45,6 +49,7 @@ export class OwnerRelay extends DurableObject {
   async pull(box: string): Promise<{ status: number; asks?: Ask[] }> {
     if (!(await this.mine(box))) return { status: 410 };
     this.heard = Date.now();
+    this.ctx.storage.put("heard", this.heard);
     this.wake?.();
     if (!this.asks.length) await new Promise<void>((done) => {
       const end = () => { clearTimeout(timer); if (this.wake === end) this.wake = null; done(); };
