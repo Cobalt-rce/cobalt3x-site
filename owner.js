@@ -72,7 +72,36 @@ const sha = async (...parts) => new Uint8Array(await crypto.subtle.digest("SHA-2
 let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
+// Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
+const PAGES = ["kits", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
+const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "suggest", "members", "roles"]);
+const kept = new Map(); // page -> { text, at }
+let changes = 0, used = null, touched = false;
 async function call(op, a = {}) {
+  if (!LOOKS.has(op)) { changes += 1; kept.clear(); }
+  const before = changes;
+  const v = await ask(op, a);
+  if (!LOOKS.has(op)) { changes += 1; kept.clear(); }
+  else if (PAGES.includes(op) && before === changes) kept.set(op, { text: JSON.stringify(v), at: Date.now() });
+  return v;
+}
+async function look(op) {
+  const k = kept.get(op);
+  if (!k) return call(op);
+  used = { op, ...k };
+  return JSON.parse(k.text);
+}
+async function getAhead() {
+  for (const op of PAGES) if (me && !kept.has(op)) await call(op).catch(() => {});
+}
+async function freshen(mine) {
+  const old = used;
+  if (!old || Date.now() - old.at < 3000) return;
+  const v = await call(old.op).catch(() => null);
+  if (v && mine === turn && !touched && !document.querySelector("dialog[open]") && JSON.stringify(v) !== old.text) go(go.now);
+}
+for (const type of ["input", "click", "focusin"]) page.addEventListener(type, () => { touched = true; });
+async function ask(op, a) {
   const { id, key } = me;
   const r = b64(crypto.getRandomValues(new Uint8Array(16)));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -112,6 +141,7 @@ async function act(button, job, said) {
 const btn = (text, job, cls = "", said) => h("button", { type: "button", cls, onclick: (e) => act(e.currentTarget, () => job(e.currentTarget), said) }, text);
 function over(text = "This link has been used, or it ran out.") {
   me = null;
+  kept.clear();
   try { sessionStorage.removeItem("cobalt-panel"); } catch { /* private mode */ }
   $("tabs").hidden = $("leave").hidden = true;
   state("");
@@ -133,7 +163,7 @@ const hours = (n) => HOURS.find(([v]) => v === n)?.[1] ?? `${n} hours`;
 // ---------- Pages ----------
 const pages = {
   async home() {
-    const v = await call("home");
+    const v = await look("home");
     draw(
       h("h1", null, "Cobalt 3x"),
       h("div", { cls: "grid" },
@@ -151,7 +181,7 @@ const pages = {
   },
 
   async kits() {
-    const v = await call("kits");
+    const v = await look("kits");
     const ticked = new Set();
     const bar = h("div", { cls: "float", hidden: true });
     const again = () => { bar.remove(); return go("kits"); };
@@ -192,7 +222,7 @@ const pages = {
   },
 
   async players() {
-    const v = await call("players");
+    const v = await look("players");
     const find = h("input", { type: "search", placeholder: "Search a gamertag", "aria-label": "Search a gamertag" });
     const sort = pick([["on", "Online first"], ["money", `Most ${v.currency}`], ["kills", "Most kills"], ["time", "Most hours"], ["last", "Last seen"]], "on", { "aria-label": "Sort by" });
     const list = h("div", { cls: "rows" });
@@ -207,7 +237,7 @@ const pages = {
   },
 
   async shop() {
-    const v = await call("shop");
+    const v = await look("shop");
     const cats = [...new Set(v.items.map((x) => x.category))];
     draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`), h("div", null, btn("Add an item", () => shopEdit(null, cats), "main")),
       cats.map((c) => h("div", { cls: "card" }, h("h2", null, c), h("div", { cls: "rows" }, v.items.filter((x) => x.category === c).map((x) => h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, x.name), h("div", { cls: "sub" }, `${num(x.price)} ${v.currency} · ${num(x.amount)} x ${x.code}${x.minutes ? ` · every ${long(x.minutes * 60_000)}` : ""}${x.vip ? " · VIP only" : ""}`)), btn("Edit", () => shopEdit(x, cats))))))),
@@ -215,7 +245,7 @@ const pages = {
   },
 
   async settings() {
-    const v = await call("settings");
+    const v = await look("settings");
     const one = (s) => {
       const change = async (value) => {
         if (s.key === "test_mode" && !value && !await confirmBox({ title: "Open the bot to everyone?", text: "Players will be able to use every player command, kit and game. Everyone in your Discord will see it.", yes: "Open it", type: "open" })) return { value: s.value };
@@ -240,7 +270,7 @@ const pages = {
   },
 
   async channels() {
-    const v = await call("channels");
+    const v = await look("channels");
     const options = [["", "Off"], ...v.channels.map((c) => [c.id, `#${c.name}${c.under ? ` (${c.under})` : ""}`])];
     draw(h("h1", null, "Channels"), h("p", { cls: "sub out" }, `Where the bot posts each thing.${v.test ? " While test mode is on, most player feeds wait." : ""}`),
       h("div", { cls: "card" }, h("div", { cls: "two" }, v.feeds.map((f) => {
@@ -251,7 +281,7 @@ const pages = {
   },
 
   async commands() {
-    const v = await call("commands");
+    const v = await look("commands");
     const find = h("input", { type: "search", placeholder: "Search a command", "aria-label": "Search a command" });
     const cards = v.run.sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
       const d = h("details", { cls: "card" }, h("summary", null, `/${c.name} `, h("span", { cls: "sub" }, c.about)));
@@ -284,7 +314,7 @@ const pages = {
     } }, input, send);
     input.onkeydown = (e) => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); at = Math.min(past.length, Math.max(0, at + (e.key === "ArrowUp" ? -1 : 1))); input.value = past[at] ?? ""; };
     const which = pick([["game", "Server messages"], ["bot", "Bot log"]], "game", { "aria-label": "Which log" });
-    let v = await call("logs");
+    let v = await look("logs");
     const show = () => {
       const end = live.scrollHeight - live.scrollTop - live.clientHeight < 40;
       live.replaceChildren(...v[which.value].map((l) => h("div", { cls: l.bad ? "bad" : "" }, h("i", null, `${date(l.at, { hour: "2-digit", minute: "2-digit", second: "2-digit" })} `), l.text)), v[which.value].length ? "" : "Nothing yet.");
@@ -299,7 +329,7 @@ const pages = {
   },
 
   async data() {
-    const v = await call("data");
+    const v = await look("data");
     const cell = (x) => h("td", null, x && typeof x === "object" ? date(x.t) : x);
     draw(h("h1", null, "Look through"), h("p", { cls: "sub out" }, "Everything the bot remembers."), v.sections.map(([title, heads, rows]) => {
       const body = h("tbody");
@@ -313,7 +343,7 @@ const pages = {
   },
 
   async access() {
-    const v = await call("access");
+    const v = await look("access");
     const box = h("div");
     const chosen = memberPick((m) => act(null, async () => {
       if (!await confirmBox({ title: `Let ${m.name} in?`, text: "They'll be able to use this whole panel: the console, everyone's money, all of it. Only add people you fully trust.", yes: "Let them in" })) return;
@@ -465,14 +495,17 @@ async function go(name) {
   const same = go.now === name;
   go.now = name;
   for (const b of $("tabs").children) if (b.dataset.tab === (tab === "player" ? "players" : tab)) { b.setAttribute("aria-current", "page"); b.scrollIntoView({ block: "nearest", inline: "center" }); } else b.removeAttribute("aria-current");
-  if (!same) { draw(h("p", { cls: "mid" }, "Loading…")); scrollTo(0, 0); }
+  used = null;
+  touched = false;
+  if (!same && !kept.has(tab)) draw(h("p", { cls: "mid" }, "Loading…"));
+  if (!same) scrollTo(0, 0);
   // A page that answers late must not draw over the one you've moved on to
   const real = draw;
   try { await (tab === "player" ? playerPage(rest.join(":")) : pages[tab]()); } catch (err) {
     if (err instanceof Gone) return over();
     if (mine === turn) real(h("div", { cls: "card" }, h("p", { cls: "out" }, err.message), h("div", null, h("button", { type: "button", cls: "main", onclick: () => go(name) }, "Try again"))));
   }
-  if (mine !== turn && me) go(go.now);
+  if (mine !== turn) { if (me) go(go.now); } else freshen(mine);
 }
 async function begin() {
   const token = location.hash.slice(1);
@@ -499,6 +532,7 @@ async function begin() {
   $("tabs").hidden = $("leave").hidden = false;
   $("leave").onclick = () => act($("leave"), async () => { await call("leave"); over("You're logged out."); });
   await go("home");
+  getAhead();
 }
 addEventListener("hashchange", () => { if (location.hash.length > 40) location.reload(); });
 begin();
