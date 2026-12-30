@@ -74,8 +74,12 @@ async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
 let rustFresh = false;
+// Where things spawn. Kept while you move between Entities and Signs
+const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedhackablecrate" };
+const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
+const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "rust", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "rust", "entities", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -341,6 +345,86 @@ const pages = {
       v.items.length ? null : h("p", { cls: "mid" }, "The shop is empty."));
   },
 
+  async entities() {
+    const v = await call("entities");
+    const min = h("input", { type: "number", min: 1, max: 20, value: 1, inputMode: "numeric" }), max = h("input", { type: "number", min: 1, max: 20, value: 1, inputMode: "numeric" }), spread = h("input", { type: "number", min: 0, max: 100, step: "any", value: 2, inputMode: "decimal" });
+    const what = thingPick(v, quick.entity);
+    what.box.addEventListener("input", () => { quick.entity = what.get(); });
+    const point = (p) => h("div", { cls: "row wrap" }, h("div", { cls: "grow" }, h("b", null, p.name), h("div", { cls: "sub" }, `${p.min === p.max ? p.min : `${p.min} to ${p.max}`} x ${thingName(v, p.entity)} at ${p.at.map((n) => Math.round(n)).join(", ")}. ${p.on ? `Every ${p.waitMin === p.waitMax ? long(p.waitMin * 60_000) : `${long(p.waitMin * 60_000)} to ${long(p.waitMax * 60_000)}`}${p.next > Date.now() ? `, next in ${long(p.next - Date.now())}` : ", due now"}` : "By hand only"}`)),
+      h("div", { cls: "bar" }, btn("Spawn now", async () => { const r = await call("pointNow", { id: p.id }); toast(r.text); }), btn("Edit", () => pointEdit(p, v)), btn("Remove", async () => { if (!await confirmBox({ title: `Remove ${p.name}?`, text: "Anything it's already spawned stays in game.", yes: "Remove", bad: true })) return; await call("pointRemove", { id: p.id }); await go("entities"); }, "bad")));
+    draw(h("h1", null, "Entities"), standing(v),
+      h("div", { cls: "card" }, h("h2", null, "⚡ Quick spawn"), h("p", { cls: "sub out" }, "Spawns it once at the position above."), what.box,
+        h("div", { cls: "two" }, field("How many, from", min), field("How many, to", max), field("Spread in metres", spread)),
+        h("div", { cls: "bar" }, btn("Spawn now", async () => {
+          const at = spotAt(); if (!at) return;
+          const many = Number(max.value);
+          if (many > 5 && !await confirmBox({ title: `Spawn up to ${many} x ${thingName(v, what.get())}?`, text: "They all land around the position you picked.", yes: "Spawn them" })) return;
+          const r = await call("spawn", { entity: what.get(), at, min: Number(min.value), max: many, spread: Number(spread.value) });
+          toast(r.text);
+        }, "main"))),
+      h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, `📍 Spawn points (${v.points.length}/25)`)), btn("Add spawn point", () => pointEdit(null, v), "main")),
+        h("p", { cls: "sub out" }, "One thing at one place. Spawn it by hand, or let it spawn by itself on a timer. Timers wait while nobody's on, so stuff doesn't pile up."),
+        v.points.length ? h("div", { cls: "rows" }, v.points.map(point)) : h("p", { cls: "mid nd-none" }, "No spawn points yet.")),
+      h("p", { cls: "sub out" }, "Vehicles, animals and things like recyclers stay until someone gets rid of them, so don't go mad with the amounts."));
+  },
+
+  async signs() {
+    const v = await call("entities");
+    const d = sign;
+    const lines = h("div", { cls: "sg-lines" }), canvas = h("canvas", { cls: "sg-view", role: "img" }), stats = h("div", { cls: "grid" });
+    const add = btn("+ Add a line", () => { d.lines.push({ text: "", entity: d.lines.at(-1)?.entity ?? "stone-ore" }); drawLines(); show(); lines.lastElementChild?.querySelector("input")?.focus(); });
+    const drawLines = () => {
+      lines.replaceChildren(...d.lines.map((l, n) => h("div", { cls: "sg-line" }, h("input", { value: l.text, maxLength: 30, placeholder: "COBALT 3X", "aria-label": `Line ${n + 1}`, autocomplete: "off", spellcheck: false, oninput: (e) => { l.text = e.target.value; show(); } }),
+        thingSelect(v, l.entity, (code) => { l.entity = code; show(); }, `Line ${n + 1} is made of`),
+        d.lines.length > 1 ? h("button", { type: "button", "aria-label": `Remove line ${n + 1}`, onclick: () => { d.lines.splice(n, 1); drawLines(); show(); } }, "✕") : null)));
+      add.hidden = d.lines.length >= 5;
+    };
+    const number = (key, min, max) => h("input", { type: "number", min, max, step: "any", value: d[key], inputMode: "decimal", oninput: (e) => { d[key] = Number(e.target.value); show(); } });
+    let total = 0;
+    const show = () => {
+      const rows = d.lines.filter((l) => l.text.trim()).map((l) => {
+        const out = []; let col = 0;
+        for (const ch of l.text.toUpperCase().trim()) { if (ch === " ") { col += 4; continue; } v.font[ch]?.forEach((bits, row) => { for (let i = 0; i < 5; i++) if (bits & (16 >> i)) out.push([col + i, row]); }); if (v.font[ch]) col += 6; }
+        return { out, wide: Math.max(0, col - 1), color: THING_COLOURS[l.entity] ?? "#7fd4ff" };
+      });
+      const wide = Math.max(1, ...rows.map((r) => r.wide)), tall = Math.max(1, rows.length * 8 - 1);
+      total = rows.reduce((n, r) => n + r.out.length, 0) * d.scale ** 2;
+      const px = Math.max(4, Math.min(16, Math.floor(1400 / (wide + 6))));
+      canvas.width = (wide + 6) * px; canvas.height = (tall + 6) * px;
+      const c = canvas.getContext("2d");
+      rows.forEach((r, n) => {
+        const start = d.align === "left" ? 0 : d.align === "right" ? wide - r.wide : (wide - r.wide) / 2;
+        c.fillStyle = r.color;
+        for (const [col, row] of r.out) { c.beginPath(); c.arc((start + col + 3.5) * px, (n * 8 + row + 3.5) * px, px * 0.46, 0, 7); c.fill(); }
+      });
+      canvas.setAttribute("aria-label", `${d.lines.map((l) => l.text).join(", ")} drawn in dots`);
+      const m = (x) => Math.round((x * d.scale - 1) * d.gap * 10) / 10, secs = Math.ceil(total * 0.13);
+      const stat = (big, small, bad) => h("div", { cls: `stat${bad ? " hot" : ""}` }, h("b", null, big), h("span", null, small));
+      stats.replaceChildren(stat(total ? `${m(wide)} x ${m(tall)}m` : "0m", "sign size"), stat(num(total), total > 1200 ? "too many, 1,200 is the most" : "parts", total > 1200), stat(secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`, "to build, roughly"));
+    };
+    const job = v.job?.on ? h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, "Building your sign"), h("div", { cls: "sub" }, `${v.job.done} of ${v.job.total} parts`)), btn("Stop", async () => { await call("signStop"); toast("Stopped"); await go("signs"); }, "bad"))) : null;
+    const wipe = thingSelect(v, "stone-ore", () => {}, "What to clear");
+    draw(h("h1", null, "Signs"), job, standing(v),
+      h("div", { cls: "sg" },
+        h("div", { cls: "card" }, h("h2", null, "Your sign"), h("p", { cls: "sub out" }, "Each line can be made of something different."), lines, h("div", null, add),
+          h("div", null, h("div", { cls: "sub" }, "Letter size"), seg([[1, "1x"], [2, "2x"], [3, "3x"], [4, "4x"], [5, "5x"]], d.scale, (x) => { d.scale = x; show(); }, "Letter size")),
+          h("div", null, h("div", { cls: "sub" }, "Line up"), seg([["left", "Left"], ["centre", "Centre"], ["right", "Right"]], d.align, (x) => { d.align = x; show(); }, "Line up")),
+          h("div", null, h("div", { cls: "sub" }, "How it goes"), seg([[false, "Standing up"], [true, "Flat on the ground"]], d.flat, (x) => { d.flat = x; show(); }, "How it goes")),
+          h("div", null, h("div", { cls: "sub" }, "Read it from the"), seg([["north", "North"], ["east", "East"], ["south", "South"], ["west", "West"]], d.side, (x) => { d.side = x; }, "Read it from the"), h("p", { cls: "sub out" }, "Stand on that side to read it. It goes straight ahead of your position.")),
+          h("div", { cls: "two" }, field("Metres in front", number("distance", 0, 200)), field("Metres up", number("raise", -20, 500)), field("Gap between parts", number("gap", 0.5, 10)))),
+        h("div", { cls: "bc-side" }, h("div", { cls: "card" }, h("h2", null, "Preview"), canvas, stats,
+          h("div", { cls: "bar" }, btn("🔨 Build sign", async () => {
+            const at = spotAt(); if (!at) return;
+            if (!total) return toast("Type what it should say first", true);
+            if (total > 300 && !await confirmBox({ title: `Build with ${num(total)} parts?`, text: "That's a lot of things on your server at once. Loads of parts close together can make it lag.", yes: "Build it" })) return;
+            const r = await call("signBuild", { ...d, at }); toast(r.text); await go("signs");
+          }, "main")), h("p", { cls: "sub out" }, "Players can mine nodes and loot crates, so it goes once they do, or at wipe. Try something short first.")),
+        h("details", { cls: "card" }, h("summary", null, "🗑️ Clear"), h("div", { cls: "rows gap" }, h("p", { cls: "out" }, rich("This removes **every one** of that thing on the **whole map**, not just your sign. Clear stone nodes and players have no stone nodes until they grow back.")), wipe,
+          h("div", null, btn("Clear them all", async () => { const n = thingName(v, wipe.value); if (!await confirmBox({ title: `Remove every ${n} on the map?`, text: "All of them, everywhere, not just your sign. This can't be undone.", yes: "Remove them all", bad: true, type: "clear" })) return; const r = await call("signClear", { entity: wipe.value }); toast(r.text); }, "bad")))))));
+    drawLines(); show();
+    if (v.job?.on) every(4000, () => { if (go.now === "signs" && !document.querySelector("dialog[open]") && !page.contains(document.activeElement?.closest?.("input,select"))) return go("signs"); });
+  },
+
   async rust() {
     const v = await call("rust", { fresh: rustFresh });
     rustFresh = false;
@@ -577,6 +661,65 @@ function bcDraw(text, colours) {
 }
 // Spawn names that work on Rust Console
 const RIDES = [["testridablehorse", "Horse"], ["rhib", "RHIB"], ["rowboat", "Rowboat"], ["minicopter.entity", "Minicopter"], ["scraptransporthelicopter", "Scrap helicopter"], ["attackhelicopter.entity", "Attack helicopter"], ["2module_car_spawned.entity", "Small car"], ["3module_car_spawned.entity", "Medium car"], ["4module_car_spawned.entity", "Large car"], ["motorbike", "Motorbike"], ["motorbike_sidecar", "Motorbike with sidecar"], ["pedalbike", "Bicycle"], ["pedaltrike", "Trike"], ["kayak", "Kayak"], ["hotairballoon", "Hot air balloon"]];
+const thingName = (v, code) => v.groups.flatMap((g) => g.items).find((i) => i.code === code)?.name ?? code;
+function thingSelect(v, value, change, label) {
+  const known = v.groups.some((g) => g.items.some((i) => i.code === value));
+  const e = h("select", { "aria-label": label }, known || !value ? null : h("option", { value }, value), v.groups.map((g) => { const o = h("optgroup"); o.label = `${g.icon} ${g.name}`; o.append(...g.items.map((i) => h("option", { value: i.code }, i.name))); return o; }));
+  e.value = value;
+  e.onchange = () => change(e.value);
+  return e;
+}
+// The list, plus a box for anything that isn't on it
+function thingPick(v, value) {
+  const known = v.groups.some((g) => g.items.some((i) => i.code === value));
+  const e = thingSelect(v, known ? value : "codelockedhackablecrate", () => { own.value = ""; }, "What to spawn");
+  const own = h("input", { placeholder: "Not on the list? Type its spawn name", "aria-label": "Spawn name", value: known ? "" : value, autocapitalize: "none", autocomplete: "off", spellcheck: false });
+  return { box: h("div", { cls: "two" }, field("What", e), field("Or something else", own)), get: () => own.value.trim() || e.value };
+}
+function seg(options, value, change, label) {
+  const e = h("div", { cls: "seg", role: "group", "aria-label": label });
+  e.append(...options.map(([x, text]) => h("button", { type: "button", "aria-pressed": String(x === value), onclick: (ev) => { for (const b of e.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget)); change(x); } }, text)));
+  return e;
+}
+// Reads X, Y and Z, or says what's missing
+function spotAt() {
+  const at = [spot.x, spot.y, spot.z];
+  if (at.some((n) => String(n).trim() === "" || !Number.isFinite(Number(n)))) { toast("Press Use their position first, or type X, Y and Z", true); return null; }
+  return at.map(Number);
+}
+function standing(v) {
+  if (!v.online.includes(spot.player)) spot.player = v.online.find((n) => n.toLowerCase() === v.me.toLowerCase()) ?? v.online[0] ?? "";
+  const who = pick(v.online.length ? v.online.map((n) => [n, n]) : [["", "Nobody's online"]], spot.player, { "aria-label": "Player", onchange: () => { spot.player = who.value; } });
+  const box = (k) => h("input", { type: "number", step: "any", inputMode: "decimal", value: spot[k], oninput: (e) => { spot[k] = e.target.value; } });
+  const at = { x: box("x"), y: box("y"), z: box("z") };
+  return h("div", { cls: "card" }, h("h2", null, "Where it goes"), h("p", { cls: "sub out" }, "Pick someone in game and press the button, or type X, Y and Z yourself."),
+    h("div", { cls: "bar line" }, who, btn("📍 Use their position", async () => {
+      if (!who.value) return toast("Nobody's on the server right now", true);
+      const r = await call("whereIs", { player: who.value });
+      ["x", "y", "z"].forEach((k, n) => { spot[k] = String(r.at[n]); at[k].value = spot[k]; });
+      toast(`Got ${r.who}'s position`);
+    }, "main")),
+    h("div", { cls: "two" }, field("X (east and west)", at.x), field("Y (height)", at.y), field("Z (north and south)", at.z)));
+}
+function pointEdit(p, v) {
+  const n = (value, min, max, step) => h("input", { type: "number", value, min, max, required: true, step: step ?? 1, inputMode: "decimal" });
+  const at = p?.at ?? [spot.x, spot.y, spot.z];
+  const f = { name: h("input", { value: p?.name ?? "", maxLength: 40, placeholder: "Oil rig crate" }), x: n(at[0], -10000, 10000, "any"), y: n(at[1], -10000, 10000, "any"), z: n(at[2], -10000, 10000, "any"), min: n(p?.min ?? 1, 1, 20), max: n(p?.max ?? 1, 1, 20), spread: n(p?.spread ?? 0, 0, 100, "any"), on: h("input", { type: "checkbox", checked: p?.on ?? false }), waitMin: n(p?.waitMin ?? 30, 5, 10080), waitMax: n(p?.waitMax ?? 60, 5, 10080) };
+  const what = thingPick(v, p?.entity ?? quick.entity);
+  const timer = h("div", { cls: "two" }, field("Minutes, from", f.waitMin), field("Minutes, to", f.waitMax));
+  timer.hidden = !f.on.checked;
+  f.on.onchange = () => { timer.hidden = !f.on.checked; };
+  const box = $("ask"), save = h("button", { cls: "main" }, "Save");
+  box.onclose = null;
+  box.replaceChildren(h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    const num2 = (x) => Number(x.value);
+    if (await act(save, () => call("pointSave", { id: p?.id, name: f.name.value, entity: what.get(), at: [num2(f.x), num2(f.y), num2(f.z)], min: num2(f.min), max: num2(f.max), spread: num2(f.spread), on: f.on.checked, waitMin: num2(f.waitMin), waitMax: num2(f.waitMax) }), "Saved")) { box.close(); go("entities"); }
+  } }, h("h2", null, p ? `Edit ${p.name}` : "Add a spawn point"), field("Name", f.name), what.box,
+  h("div", { cls: "sg-three" }, field("X", f.x), field("Y (height)", f.y), field("Z", f.z)), h("div", { cls: "sg-three" }, field("From", f.min), field("To", f.max), field("Spread (m)", f.spread)),
+  h("label", { cls: "bar" }, f.on, "Spawn by itself on a timer"), timer, h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"))));
+  box.showModal();
+}
 function vehicleEdit(x, v) {
   let emote = x?.emote ?? "";
   const face = h("b");
@@ -671,7 +814,7 @@ function commandForm(c) {
 const TABS = [
   ["Core", [["home", "Home", "🏠"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
-  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"]]],
+  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
   ["Server & community", [["broadcast", "Broadcast", "📢"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
