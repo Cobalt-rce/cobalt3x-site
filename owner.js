@@ -361,10 +361,10 @@ const pages = {
       const check = () => {
         save.hidden = !boxes.some((b) => b.get() !== now[b.cmd]);
         const n = g.items.filter((i) => now[i.cmd] !== i.normal).length;
-        tag.textContent = n ? `${n} changed` : "Normal";
+        tag.textContent = n ? `${n} changed` : "Default";
       };
       const rows = g.items.map((i) => {
-        const about = h("div", { cls: "grow" }, h("b", null, i.label), h("div", { cls: "sub" }, `${i.help} Normal: ${shown(i.normal)}`));
+        const about = h("div", { cls: "grow" }, h("b", null, i.label), h("div", { cls: "sub" }, `${i.help} Rust default: ${shown(i.normal)}`));
         if (typeof i.normal === "boolean") {
           const box = h("input", { type: "checkbox", cls: "switch", checked: i.value, role: "switch", "aria-label": i.label, onchange: () => check() });
           boxes.push({ cmd: i.cmd, normal: i.normal, get: () => box.checked, put: (x) => { box.checked = x; } });
@@ -375,7 +375,7 @@ const pages = {
         return h("div", { cls: "row rs-row" }, about, input);
       });
       const box = h("details", { cls: "card rs" }, h("summary", null, `${g.icon} ${g.name} `, tag), h("div", { cls: "rows" }, rows),
-        h("div", { cls: "bar" }, save, btn("Put back to normal", () => { boxes.forEach((b) => b.put(b.normal)); check(); toast("Press Save to send it"); })));
+        h("div", { cls: "bar" }, save, btn("Use Rust's defaults", () => { boxes.forEach((b) => b.put(b.normal)); check(); toast("Press Save to send it"); })));
       check();
       return box;
     };
