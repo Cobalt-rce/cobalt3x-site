@@ -73,7 +73,7 @@ let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
-const PAGES = ["kits", "builder", "vehicles", "purge", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
+const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
 const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
@@ -271,6 +271,43 @@ const pages = {
     if (v.on) every(20_000, async () => { kept.delete("purge"); if (go.now === "purge") await again(); });
   },
 
+  async broadcast() {
+    const v = await look("broadcasts");
+    const text = h("textarea", { cls: "bc-text", maxLength: 3000, placeholder: "WIPE IS LIVE!", "aria-label": "Message" });
+    text.value = bcDraft.text;
+    const secs = h("input", { type: "number", min: 1, value: bcDraft.n, inputMode: "numeric", "aria-label": "How long" });
+    const unit = pick([[1, "seconds"], [60, "minutes"], [3600, "hours"]], bcDraft.unit, { "aria-label": "Seconds or minutes" });
+    const total = () => Math.round(Number(secs.value) * Number(unit.value));
+    const screen = h("div", { cls: "bc-body" }), clock = h("span");
+    const show = () => {
+      Object.assign(bcDraft, { text: text.value, n: secs.value, unit: unit.value });
+      const s = total();
+      clock.textContent = s >= 3600 ? `${Math.floor(s / 3600)}H ${Math.floor((s % 3600) / 60)}M` : s >= 60 ? `${Math.floor(s / 60)}M ${s % 60}S` : `${s || 0}S`;
+      screen.replaceChildren(...bcDraw(text.value || "Your message", v.colours));
+    };
+    text.oninput = secs.oninput = unit.onchange = show;
+    // Puts a tag around what's picked, or where the cursor is
+    const wrap = (a, b) => { const { selectionStart: x, selectionEnd: y, value } = text; const mid = value.slice(x, y); text.value = value.slice(0, x) + a + mid + b + value.slice(y); text.focus(); text.setSelectionRange(x + a.length, x + a.length + mid.length); show(); };
+    const mini = (label, job, title) => h("button", { type: "button", cls: "mini", title, "aria-label": title, onclick: job }, label);
+    const colours = Object.entries(v.colours).map(([name, c]) => { const b = mini("", () => wrap(`[${name}]`, `[/${name}]`), name); b.classList.add("bc-dot"); b.style.background = c; return b; });
+    const from = h("input", { type: "color", value: "#2f7bff", "aria-label": "Fade from" }), to = h("input", { type: "color", value: "#7fd4ff", "aria-label": "Fade to" });
+    const need = () => { if (!text.value.trim()) { text.focus(); throw new Error("Type a message first."); } return { text: text.value, seconds: total() }; };
+    draw(h("h1", null, "Broadcast"),
+      h("p", { cls: "sub out" }, "A pop-up in the corner of everyone's screen, with a timer. Only one shows at a time, and the newest one wins."),
+      h("div", { cls: "bc" },
+        h("div", { cls: "card" }, h("div", { cls: "bar" }, colours), h("div", { cls: "bar" }, mini("B", () => wrap("[b]", "[/b]"), "Bold"), mini("I", () => wrap("[i]", "[/i]"), "Italic"), mini("Bigger", () => wrap("[size=150]", "[/size]"), "Bigger"), h("span", { cls: "bc-fade" }, from, to, mini("Fade", () => wrap(`{gradient:${from.value.slice(1)}>${to.value.slice(1)}}`, "{/gradient}"), "Fade between the two colours"))),
+          text, h("p", { cls: "sub out" }, "Pick some words, then press a colour."),
+          h("div", { cls: "two" }, field("How long on screen", secs), field("Time", unit)),
+          h("div", { cls: "bar" }, btn("Send to everyone", async () => { await call("broadcastSend", need()); toast("Sent"); }, "main"), btn("Save for later", async () => { await call("broadcastSave", need()); toast("Saved"); await go("broadcast"); }))),
+        h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("div", { cls: "bc-bar" }, "⏱ ", clock), h("b", null, "SERVER BROADCAST"), screen), h("small", null, "How it'll look in game")),
+          h("div", { cls: "card" }, h("p", { cls: "sub out" }, "Sent one and it didn't show up in game? Press this to try the next way of sending it. Once one shows, you're done."), h("div", null, btn("It didn't show", async () => { const r = await call("broadcastOther", need()); toast(`Trying way ${r.way} of ${r.of}. Look at your screen in game.`); }))))),
+      v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
+        btn("Send", async () => { if (await confirmBox({ title: "Send this to everyone?", text: b.text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ""), yes: "Send" })) { await call("broadcastSend", { text: b.text, seconds: b.seconds }); toast("Sent"); } }),
+        btn("Edit", () => { text.value = b.text; secs.value = b.seconds; unit.value = "1"; show(); scrollTo(0, 0); text.focus(); }), btn("Remove", async () => { await call("broadcastRemove", { id: b.id }); await go("broadcast"); }, "bad")))))) : null);
+    show();
+    used = null;
+  },
+
   async players() {
     const v = await look("players");
     const find = h("input", { type: "search", placeholder: "Search a gamertag", "aria-label": "Search a gamertag" });
@@ -462,6 +499,29 @@ function shopEdit(x, cats) {
   h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"), x && btn("Remove", async () => { box.close(); if (await confirmBox({ title: `Remove ${x.name}?`, text: "Players won't be able to buy it any more.", yes: "Remove", bad: true })) { await call("shopRemove", { name: x.name }); toast("Removed"); go("shop"); } }, "bad"))));
   box.showModal();
 }
+// What's being typed in the broadcast box, kept while you look at other pages
+const bcDraft = { text: "", n: 20, unit: 1 };
+// Draws [red]text[/red], [b], [size=150] and fades the way the game does. Only ever makes text and colours
+function bcDraw(text, colours) {
+  const out = [];
+  const now = { colour: [], b: 0, i: 0, u: 0, size: [] };
+  const put = (t, colour) => { if (!t) return; const e = h("span", null, t); e.style.color = colour ?? now.colour.at(-1) ?? "#fff"; if (now.b) e.style.fontWeight = "700"; if (now.i) e.style.fontStyle = "italic"; if (now.u) e.style.textDecoration = "underline"; if (now.size.length) e.style.fontSize = `${Math.min(300, now.size.at(-1))}%`; out.push(e); };
+  const re = /\{gradient:#?([0-9a-f]{6})>#?([0-9a-f]{6})\}([\s\S]*?)\{\/gradient\}|\[(\/?)(color|size|[a-z]+)(?:=#?(\w+))?\]/gi;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    const tag = m[5]?.toLowerCase(), end = m[4] === "/";
+    if (tag && !colours[tag] && !["color", "size", "b", "i", "u"].includes(tag)) continue;
+    put(text.slice(at, m.index));
+    at = m.index + m[0].length;
+    if (m[1]) { const rgb = (c) => [0, 2, 4].map((n) => parseInt(c.slice(n, n + 2), 16)); const [a, b] = [rgb(m[1]), rgb(m[2])], l = [...m[3].replace(/\[[^\]]*\]/g, "")]; l.forEach((ch, n) => put(ch, `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * (l.length > 1 ? n / (l.length - 1) : 0))).join(",")})`)); }
+    else if (tag === "size") { if (end) now.size.pop(); else now.size.push(Number(m[6]) || 100); }
+    else if (["b", "i", "u"].includes(tag)) now[tag] = Math.max(0, now[tag] + (end ? -1 : 1));
+    else if (end) now.colour.pop();
+    else now.colour.push(tag === "color" ? `#${m[6]}` : colours[tag]);
+  }
+  put(text.slice(at));
+  return out;
+}
 // Spawn names that work on Rust Console
 const RIDES = [["testridablehorse", "Horse"], ["rhib", "RHIB"], ["rowboat", "Rowboat"], ["minicopter.entity", "Minicopter"], ["scraptransporthelicopter", "Scrap helicopter"], ["attackhelicopter.entity", "Attack helicopter"], ["2module_car_spawned.entity", "Small car"], ["3module_car_spawned.entity", "Medium car"], ["4module_car_spawned.entity", "Large car"], ["motorbike", "Motorbike"], ["motorbike_sidecar", "Motorbike with sidecar"], ["pedalbike", "Bicycle"], ["pedaltrike", "Trike"], ["kayak", "Kayak"], ["hotairballoon", "Hot air balloon"]];
 function vehicleEdit(x, v) {
@@ -555,7 +615,7 @@ function commandForm(c) {
 }
 
 // ---------- Moving around ----------
-const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["purge", "Purge event"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["purge", "Purge event"], ["broadcast", "Broadcast"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
 let turn = 0, timer = null;
 function every(ms, job) {
   const mine = turn;
@@ -577,7 +637,7 @@ async function go(name) {
   used = null;
   touched = false;
   page.classList.toggle("wide", tab === "builder");
-  if (!same && !kept.has(tab)) draw(h("p", { cls: "mid" }, "Loading…"));
+  if (!same && !kept.has(tab === "broadcast" ? "broadcasts" : tab)) draw(h("p", { cls: "mid" }, "Loading…"));
   if (!same) scrollTo(0, 0);
   // A page that answers late must not draw over the one you've moved on to
   const real = draw;
