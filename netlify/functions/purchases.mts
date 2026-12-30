@@ -31,7 +31,7 @@ export default async () => {
   }
   const now = Date.now(), today = dayKey(now), month = today.slice(0, 7);
   const body = {
-    recent: [...log].sort((a, b) => b.ts - a.ts).slice(0, 30).map(({ uid, ...r }) => r),
+    recent: [...log].sort((a, b) => b.ts - a.ts).slice(0, 30).map(({ uid, id, ...r }) => r),
     day: board(log.filter(r => dayKey(r.ts) === today)),
     month: board(log.filter(r => dayKey(r.ts).slice(0, 7) === month)),
     all: board(log),
