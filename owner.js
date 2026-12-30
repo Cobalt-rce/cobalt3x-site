@@ -292,7 +292,8 @@ const pages = {
     const colours = Object.entries(v.colours).map(([name, c]) => { const b = mini("", () => wrap(`[${name}]`, `[/${name}]`), name); b.classList.add("bc-dot"); b.style.background = c; return b; });
     const from = h("input", { type: "color", value: "#2f7bff", "aria-label": "Fade from" }), to = h("input", { type: "color", value: "#7fd4ff", "aria-label": "Fade to" });
     const need = () => { if (!text.value.trim()) { text.focus(); throw new Error("Type a message first."); } return { text: text.value, seconds: total() }; };
-    const live = v.live && h("div", { cls: "card" }, h("h2", null, "On screen now"), h("p", { cls: "bc-saved" }, v.live.text), h("div", { cls: "bar" }, h("span", { cls: "tag" }, `${long(v.live.left * 1000)} left`), btn("Stop it", async () => { await call("broadcastStop"); toast("Stopped"); await go("broadcast"); }, "bad")));
+    const leftTag = h("span", { cls: "tag" });
+    const live = v.live && h("div", { cls: "card" }, h("h2", null, "On screen now"), h("p", { cls: "bc-saved" }, v.live.text), h("div", { cls: "bar" }, leftTag, btn("Stop it", async () => { await call("broadcastStop"); toast("Stopped"); await go("broadcast"); }, "bad")));
     draw(h("h1", null, "Broadcast"),
       h("p", { cls: "sub out" }, "A pop-up in the corner of everyone's screen, with a timer. Only one shows at a time, and the newest one wins."),
       h("div", { cls: "bc" },
@@ -305,6 +306,12 @@ const pages = {
       v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
         btn("Send", async () => { if (await confirmBox({ title: "Send this to everyone?", text: b.text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ""), yes: "Send" })) { await call("broadcastSend", { text: b.text, seconds: b.seconds }); toast("Sent"); } }),
         btn("Edit", () => { text.value = b.text; secs.value = b.seconds; unit.value = "1"; show(); scrollTo(0, 0); text.focus(); }), btn("Remove", async () => { await call("broadcastRemove", { id: b.id }); await go("broadcast"); }, "bad")))))) : null);
+    if (live) { // counts down by itself and goes when it's over
+      const until = Date.now() + v.live.left * 1000;
+      const count = () => { const left = Math.round((until - Date.now()) / 1000); if (left < 1) live.remove(); if (left < 1 || !live.isConnected) return clearInterval(every); leftTag.textContent = left < 60 ? `${left}s left` : left < 3600 ? `${Math.floor(left / 60)}m ${left % 60}s left` : `${long(left * 1000)} left`; };
+      const every = setInterval(count, 1000);
+      count();
+    }
     show();
     used = null;
   },
