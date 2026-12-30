@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "rust", "entities", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "rust", "entities", "live", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -493,6 +493,29 @@ const pages = {
       : h("div", { cls: "card" }, h("h2", null, g.title), h("div", { cls: "rows" }, g.list.map(one))))));
   },
 
+  async live() {
+    const v = await call("live");
+    const says = { live: "Live now", off: "Not live", wait: "Checking soon", missing: "Can't find this name", error: "Couldn't check" };
+    const named = (list, id) => list.find((x) => x.id === id)?.name;
+    const card = (s) => h("div", { cls: `card lv${s.live ? " hot" : ""}` }, h("div", { cls: "lv-top" }, s.avatar ? h("img", { src: s.avatar, alt: "", width: 52, height: 52 }) : h("span", { cls: "big" }, "👤"),
+      h("div", { cls: "grow" }, h("h2", null, s.name), h("div", { cls: "sub" }, `Posts in #${named(v.channels, s.channel) ?? "a channel that's gone"}${s.ping ? `, pings @${named(v.roles, s.ping) ?? "a role that's gone"}` : ", no ping"}`),
+        s.live ? h("div", { cls: "lv-now" }, `🔴 Live for ${long(Math.max(60_000, Date.now() - s.since))}${s.watching !== null ? `, ${num(s.watching)} watching` : ""}`) : s.last ? h("div", { cls: "sub" }, `Last live ${ago(s.last.at)} for ${s.last.length}${s.last.peak !== null ? `, most watching ${num(s.last.peak)}` : ""}`) : null),
+      toggle(s.on, (on) => call("liveSwitch", { id: s.id, on }), `Announce ${s.name}`)),
+    h("div", { cls: "bar" }, s.accounts.map((a) => h("a", { cls: `lv-acc ${a.platform} ${a.state}`, href: a.link, target: "_blank", rel: "noopener noreferrer", title: a.why || says[a.state] }, h("b", null, LIVE_ON[a.platform]), ` ${a.name} `, h("small", null, s.on ? says[a.state] : "Off")))),
+    h("div", { cls: "bar" }, btn("✏️ Edit", () => liveEdit(s, v)), btn("👀 Show me the card", async () => { toast((await call("liveSample", { id: s.id })).text); }), btn("🗑️ Remove", async () => {
+      if (!await confirmBox({ title: `Remove ${s.name}?`, text: "The bot stops posting when they go live. You can add them again any time.", yes: "Remove", bad: true })) return;
+      await call("liveRemove", { id: s.id }); toast("Removed"); await go("live");
+    }, "bad")));
+    draw(h("h1", null, "Live announcements"),
+      h("div", { cls: "card" }, h("div", { cls: "row" }, h("p", { cls: "out grow" }, "When one of your streamers goes live, the bot posts a card and pings your role. When they stop, the same card changes to Stream ended, with how long they were on and the most people watching."), h("span", { cls: "tag" }, `${v.list.length}/${v.max}`)),
+        h("div", { cls: "bar" }, Object.entries(LIVE_ON).map(([k, name]) => h("span", { cls: `lv-acc ${k}` }, h("b", null, name)))),
+        v.test ? h("p", { cls: "sub out" }, "Test mode is on, so cards only go to your test channel (or your DMs) and nobody gets pinged.") : null,
+        h("div", { cls: "bar" }, btn("➕ Add streamer", () => liveEdit(null, v), "main"), h("span", { cls: "sub" }, v.checked ? `Checked ${ago(v.checked)}. It looks about once a minute.` : "It looks about once a minute."))),
+      v.list.length ? v.list.map(card) : h("div", { cls: "card" }, h("p", { cls: "sub out" }, "Nobody yet. Press Add streamer to put your first one on.")));
+    const was = JSON.stringify([v.list, v.test]);
+    every(30_000, async () => { const n = await call("live"); if (JSON.stringify([n.list, n.test]) !== was && !document.querySelector("dialog[open]")) go("live"); });
+  },
+
   async channels() {
     const v = await look("channels");
     const options = [["", "Off"], ...v.channels.map((c) => [c.id, `#${c.name}${c.under ? ` (${c.under})` : ""}`])];
@@ -720,6 +743,25 @@ function pointEdit(p, v) {
   h("label", { cls: "bar" }, f.on, "Spawn by itself on a timer"), timer, h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"))));
   box.showModal();
 }
+const LIVE_ON = { tiktok: "TikTok", twitch: "Twitch", youtube: "YouTube", kick: "Kick" };
+function liveEdit(s, v) {
+  let user = s?.user ?? "";
+  const like = v.list[0]; // the next one usually goes in the same place
+  const channel = pick([["", "Pick a channel"], ...v.channels.map((c) => [c.id, `#${c.name}${c.under ? ` (${c.under})` : ""}`])], s?.channel ?? like?.channel ?? v.channels.find((c) => /stream|live/i.test(c.name))?.id ?? "");
+  const ping = pick([["", "Don't ping anyone"], ...v.roles.map((r) => [r.id, `@${r.name}`])], s ? s.ping : like?.ping ?? v.roles.find((r) => /(live|stream).*ping/i.test(r.name))?.id ?? "");
+  const boxes = Object.fromEntries(Object.entries(LIVE_ON).map(([k]) => [k, h("input", { value: s?.accounts.find((a) => a.platform === k)?.name ?? "", maxLength: 200, placeholder: "Name or link", autocapitalize: "none", autocomplete: "off", spellcheck: false })]));
+  const box = $("ask"), save = h("button", { cls: "main" }, "Save");
+  box.onclose = null;
+  box.replaceChildren(h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    if (!user) return toast("Pick who it is from the list first", true);
+    const r = await act(save, () => call("liveSave", { id: s?.id, user, channel: channel.value, ping: ping.value, on: s?.on ?? true, accounts: Object.fromEntries(Object.entries(boxes).map(([k, b]) => [k, b.value])) }));
+    if (r) { box.close(); toast(r.warn || "Saved", Boolean(r.warn)); go("live"); }
+  } }, h("h2", null, s ? `Edit ${s.name}` : "Add a streamer"), s ? null : h("div", { cls: "field" }, h("span", null, "Who in your Discord"), memberPick((m) => { user = m.id; })),
+  h("div", { cls: "two" }, Object.entries(boxes).map(([k, b]) => field(LIVE_ON[k], b))), h("p", { cls: "sub out" }, "Fill in the ones they stream on and leave the rest empty."),
+  h("div", { cls: "two" }, field("Post in", channel), field("Ping", ping)), h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"))));
+  box.showModal();
+}
 function vehicleEdit(x, v) {
   let emote = x?.emote ?? "";
   const face = h("b");
@@ -815,7 +857,7 @@ const TABS = [
   ["Core", [["home", "Home", "🏠"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["broadcast", "Broadcast", "📢"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Server & community", [["broadcast", "Broadcast", "📢"], ["live", "Live announcements", "🔴"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {
