@@ -76,12 +76,12 @@ class Gone extends Error {}
 const PAGES = ["kits", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
 const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
-let changes = 0, used = null, touched = false;
+let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
   if (!LOOKS.has(op)) { changes += 1; kept.clear(); }
   const before = changes;
   const v = await ask(op, a);
-  if (!LOOKS.has(op)) { changes += 1; kept.clear(); }
+  if (!LOOKS.has(op)) { changes += 1; kept.clear(); clearTimeout(refill); refill = setTimeout(getAhead, 400); }
   else if (PAGES.includes(op) && before === changes) kept.set(op, { text: JSON.stringify(v), at: Date.now() });
   return v;
 }
