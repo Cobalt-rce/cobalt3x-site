@@ -59,8 +59,8 @@ function confirmBox({ title, text, yes = "Yes", bad = false, type }) {
       h("h2", null, title), h("p", { cls: "out" }, text), input,
       h("div", { cls: "bar" }, h("button", { value: "yes", cls: bad ? "bad" : "main" }, yes), h("button", { value: "no", cls: "plain", formNoValidate: true }, "Cancel"))));
     box.returnValue = "no";
-    box.onclose = () => done(box.returnValue === "yes");
-    box.showModal();
+    box.onclose = () => { if (!box.open) done(box.returnValue === "yes"); }; // a late "closed" from the box before this one doesn't count
+    if (!box.open) box.showModal();
   });
 }
 
@@ -73,7 +73,7 @@ let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
-const PAGES = ["kits", "builder", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
+const PAGES = ["kits", "builder", "vehicles", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
 const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
@@ -220,6 +220,17 @@ const pages = {
       h("div", { cls: "card" }, h("div", { cls: "bar" }, h("h2", null, "Kits"), btn("Tick all", () => { const all = ticked.size < boxes.length; for (const [box, k] of boxes) { box.checked = all; if (all) ticked.add(k.kit); else ticked.delete(k.kit); } count2(); })),
         h("p", { cls: "sub out" }, "Tick the kits you want to change."), h("div", { cls: "rows" }, v.kits.map(row))));
     document.body.append(bar);
+  },
+
+  async vehicles() {
+    const v = await look("vehicles");
+    const fuel = h("input", { type: "number", min: 0, max: 1000, value: v.fuel, inputMode: "numeric", "aria-label": "Low grade given with each vehicle" });
+    draw(h("h1", null, "Vehicles"),
+      h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, "Vehicles in game"), h("div", { cls: "sub" }, "Players do Let's Go, then the gesture for the one they want.")), toggle(v.on, (value) => call("setting", { key: "vehicle_emotes", value }), "Vehicles in game")),
+        h("div", { cls: "row wrap" }, h("div", { cls: "grow" }, h("b", null, "Low grade they get"), h("div", { cls: "sub" }, "Given with every vehicle that has fuel turned on.")), h("div", { cls: "bar slim" }, fuel, btn("Save", async () => { const r = await call("setting", { key: "vehicle_fuel", value: fuel.value }); toast(String(r.value) === fuel.value ? "Saved" : r.text, String(r.value) !== fuel.value); }, "main")))),
+      h("div", null, btn("Add a vehicle", () => vehicleEdit(null, v), "main")),
+      h("div", { cls: "card" }, h("div", { cls: "rows" }, v.list.map((x) => h("div", { cls: "row" }, h("span", { cls: "big" }, x.icon), h("div", { cls: "grow" }, h("b", null, x.label), h("div", { cls: "sub" }, `${x.emote ? emoteName(x.emote).split(": ").slice(1).join(": ") : "Only through /actions"} · ${x.minutes ? `every ${long(x.minutes * 60_000)}` : "no wait"} · ${x.fuel ? "with fuel" : "no fuel"}${x.parts ? " and engine parts" : ""}`)),
+        toggle(!x.off, (on) => call("vehicleSave", { ...x, off: !on }).then(() => { x.off = !on; return {}; }), x.label), btn("Edit", () => vehicleEdit(x, v)))))));
   },
 
   async players() {
@@ -413,6 +424,35 @@ function shopEdit(x, cats) {
   h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"), x && btn("Remove", async () => { box.close(); if (await confirmBox({ title: `Remove ${x.name}?`, text: "Players won't be able to buy it any more.", yes: "Remove", bad: true })) { await call("shopRemove", { name: x.name }); toast("Removed"); go("shop"); } }, "bad"))));
   box.showModal();
 }
+// Spawn names that work on Rust Console
+const RIDES = [["testridablehorse", "Horse"], ["rhib", "RHIB"], ["rowboat", "Rowboat"], ["minicopter.entity", "Minicopter"], ["scraptransporthelicopter", "Scrap helicopter"], ["attackhelicopter.entity", "Attack helicopter"], ["2module_car_spawned.entity", "Small car"], ["3module_car_spawned.entity", "Medium car"], ["4module_car_spawned.entity", "Large car"], ["motorbike", "Motorbike"], ["motorbike_sidecar", "Motorbike with sidecar"], ["pedalbike", "Bicycle"], ["pedaltrike", "Trike"], ["kayak", "Kayak"], ["hotairballoon", "Hot air balloon"]];
+function vehicleEdit(x, v) {
+  let emote = x?.emote ?? "";
+  const face = h("b");
+  const show = () => { face.textContent = emote ? emoteName(emote).split(": ").slice(1).join(": ") : "Only through /actions"; };
+  show();
+  const kind = pick([...(x && !RIDES.some(([e]) => e === x.entity) ? [[x.entity, x.entity]] : []), ...RIDES, ["", "Something else"]], x?.entity ?? "minicopter.entity");
+  const f = { label: h("input", { value: x?.label ?? "", required: true, maxLength: 30 }), icon: h("input", { value: x?.icon ?? "🚗", maxLength: 8 }), entity: h("input", { value: x?.entity ?? "minicopter.entity", required: true, autocapitalize: "off", spellcheck: false }), minutes: h("input", { type: "number", min: 0, value: x?.minutes ?? 60, required: true }), fuel: h("input", { type: "checkbox", checked: x?.fuel ?? true }), parts: h("input", { type: "checkbox", checked: x?.parts ?? false }) };
+  const other = field("Spawn name", f.entity);
+  other.hidden = true;
+  kind.onchange = () => { other.hidden = kind.value !== ""; if (kind.value) { f.entity.value = kind.value; if (!f.label.value) f.label.value = kind.selectedOptions[0].textContent; } };
+  const box = $("ask");
+  const save = h("button", { cls: "main" }, "Save");
+  const form = h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    if (await act(save, () => call("vehicleSave", { key: x?.key, label: f.label.value, icon: f.icon.value.trim(), entity: f.entity.value.trim(), emote, minutes: Number(f.minutes.value), fuel: f.fuel.checked, parts: f.parts.checked, off: x?.off }), "Saved")) { box.close(); go("vehicles"); }
+  } }, h("h2", null, x ? `Edit ${x.label}` : "Add a vehicle"), field("Vehicle", kind), other, h("div", { cls: "two" }, field("Name players see", f.label), field("Emoji", f.icon)),
+  h("div", { cls: "row" }, h("div", { cls: "grow" }, h("div", { cls: "sub" }, "Gesture after Let's Go"), face), h("button", { type: "button", onclick: async () => {
+    const e = await emotePick({ emotes: v.emotes, none: "No gesture", text: "Players do this after Let's Go.", taken: (g) => v.list.find((o) => o.key !== x?.key && o.emote === g)?.label ?? null }, emote);
+    if (e !== null) { emote = e; show(); }
+    box.replaceChildren(form); box.onclose = null; box.showModal();
+  } }, "Change")),
+  field("Minutes between spawns", f.minutes), h("label", { cls: "bar" }, f.fuel, "Give low grade with it"), h("label", { cls: "bar" }, f.parts, "Give engine parts too (for cars)"),
+  h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"), x && btn("Remove", async () => { box.close(); if (await confirmBox({ title: `Remove ${x.label}?`, text: "Players won't be able to spawn it. You can add it again any time.", yes: "Remove", bad: true })) { await call("vehicleRemove", { key: x.key }); toast("Removed"); go("vehicles"); } }, "bad")));
+  box.onclose = null;
+  box.replaceChildren(form);
+  box.showModal();
+}
 let once = 0;
 function memberPick(done, label = "Discord name") {
   const input = h("input", { placeholder: "Start typing their name", autocomplete: "off", "aria-label": label });
@@ -477,7 +517,7 @@ function commandForm(c) {
 }
 
 // ---------- Moving around ----------
-const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
 let turn = 0, timer = null;
 function every(ms, job) {
   const mine = turn;

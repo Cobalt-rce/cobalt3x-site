@@ -112,3 +112,4 @@ body:has(.kb-bar) #toast{bottom:auto;top:calc(66px + env(safe-area-inset-top))}
 body:has(.kb-bar) #toast:not(.show){transform:translate(-50%,-400%)}
 #kb-setup button{white-space:nowrap}
 @media (min-width:1250px){.kb-side{grid-template-columns:minmax(0,640px) minmax(300px,1fr);align-items:start}#kb-setup{position:sticky;top:66px}#kb-setup .two{grid-template-columns:1fr 1fr}}
+.big{font-size:26px;width:34px;text-align:center;flex:none}

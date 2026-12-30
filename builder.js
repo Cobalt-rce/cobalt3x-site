@@ -281,7 +281,7 @@ function setupCard(v, refresh) {
   const price = h("input", { type: "number", min: 0, value: k.price ?? "", placeholder: "Not in the shop", inputMode: "numeric" });
   const to = pick([["", v.online.length ? "Pick someone online" : "Nobody's online"], ...v.online.map((n) => [n, n])], "", { "aria-label": "Who gets it" });
   return h("section", { cls: "card", id: "kb-setup" }, h("div", { cls: "bar" }, h("h2", null, `How players get ${k.name}`), h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? "Locked right now" : "Open right now")),
-    h("div", { cls: "row" }, h("div", { cls: "grow" }, h("div", { cls: "sub" }, "Emote in game"), face), h("button", { type: "button", onclick: async () => { const e = await emotePick(v, k, emote); if (e !== null) { emote = e; showEmote(); } } }, "Change")),
+    h("div", { cls: "row" }, h("div", { cls: "grow" }, h("div", { cls: "sub" }, "Emote in game"), face), h("button", { type: "button", onclick: async () => { const e = await emotePick({ emotes: v.emotes, text: `Players do this in game to claim ${k.name}.`, taken: (e) => (!v.used[e] ? v.busy[e] : v.used[e][0].toLowerCase() === k.kit.toLowerCase() ? null : v.used[e][1]) }, emote); if (e !== null) { emote = e; showEmote(); } } }, "Change")),
     h("div", { cls: "two" }, field("Who can claim it", role), field("Wait between claims", wait), field("Locked after wipe", lock), field(`Shop price in ${v.currency}`, price)),
     h("div", { cls: "bar" }, btn("Save", async () => {
       if (emote && !role.value && k.role && !await confirmBox({ title: "Free for everyone?", text: `Right now you need a role to claim ${k.name}. Anyone will be able to claim it.`, yes: "Make it free", bad: true })) return;
@@ -299,24 +299,24 @@ function setupCard(v, refresh) {
       await call("kitDelete", { kit: k.kit }); kb.kit = null; kitKeep(); await refresh(); toast("Deleted");
     }, "bad")) : null);
 }
-function emotePick(v, k, now) {
+// Pick a gesture. taken(e) says what already uses one, or null if it's free
+function emotePick({ emotes, taken, text, none = "No emote" }, now) {
   return new Promise((done) => {
     const box = $("ask");
     let answer = null, kind = (now || "NEED_").split("_")[0];
     const kinds = h("div", { cls: "bar" }), list = h("div", { cls: "kb-emotes" });
     const show = () => {
       kinds.replaceChildren(...Object.entries(EMOTE_KINDS).map(([key, t]) => h("button", { type: "button", cls: key === kind ? "main" : "", onclick: () => { kind = key; show(); } }, t)));
-      list.replaceChildren(...v.emotes.filter((e) => e.startsWith(`${kind}_`)).map((e) => {
-        const other = v.used[e] && v.used[e][0].toLowerCase() !== k.kit.toLowerCase() ? v.used[e][1] : null;
-        const taken = other ?? (v.used[e] ? null : v.busy[e]);
-        return h("button", { type: "button", cls: e === now ? "main" : "", disabled: Boolean(taken), onclick: () => { answer = e; box.close(); } }, h("span", null, emoteName(e).split(": ").slice(1).join(": ")), taken ? h("small", null, taken) : null);
+      list.replaceChildren(...emotes.filter((e) => e.startsWith(`${kind}_`)).map((e) => {
+        const by = taken(e);
+        return h("button", { type: "button", cls: e === now ? "main" : "", disabled: Boolean(by), onclick: () => { answer = e; box.close(); } }, h("span", null, emoteName(e).split(": ").slice(1).join(": ")), by ? h("small", null, by) : null);
       }));
     };
     show();
-    box.replaceChildren(h("form", { method: "dialog" }, h("h2", null, "Pick an emote"), h("p", { cls: "sub out" }, `Players do this in game to claim ${k.name}. The greyed out ones are already used.`), kinds, list,
-      h("div", { cls: "bar" }, h("button", { type: "button", onclick: () => { answer = ""; box.close(); } }, "No emote"), h("button", { cls: "plain" }, "Cancel"))));
-    box.onclose = () => done(answer);
-    box.showModal();
+    box.replaceChildren(h("form", { method: "dialog" }, h("h2", null, "Pick an emote"), h("p", { cls: "sub out" }, `${text} The greyed out ones are already used.`), kinds, list,
+      h("div", { cls: "bar" }, h("button", { type: "button", onclick: () => { answer = ""; box.close(); } }, none), h("button", { cls: "plain" }, "Cancel"))));
+    box.onclose = () => { if (!box.open) done(answer); };
+    if (!box.open) box.showModal();
   });
 }
 addEventListener("keydown", (e) => {
