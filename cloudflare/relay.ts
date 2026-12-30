@@ -51,7 +51,6 @@ export class OwnerRelay extends DurableObject {
       const timer = setTimeout(end, 25_000);
       this.wake = end;
     });
-    this.heard = Date.now();
     return { status: 200, asks: this.asks.splice(0) };
   }
   async reply(box: string, n: number, m: string) {
