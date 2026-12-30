@@ -1,10 +1,11 @@
 {
-  // Test copy of the site on Cloudflare. cobaltrce.com still runs on Netlify from the main branch.
+  // cobaltrce.com runs from here, through the *cobaltrce.com/* route set in Cloudflare.
   "name": "cobalt3x-test",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  "workers_dev": false,
+  "preview_urls": false,
   "build": { "command": "node cloudflare/build.mjs" },
   "alias": { "@netlify/blobs": "./cloudflare/blobs.ts" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
