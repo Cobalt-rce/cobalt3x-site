@@ -278,7 +278,7 @@ const pages = {
     const secs = h("input", { type: "number", min: 1, value: bcDraft.n, inputMode: "numeric", "aria-label": "How long" });
     const unit = pick([[1, "seconds"], [60, "minutes"], [3600, "hours"]], bcDraft.unit, { "aria-label": "Seconds or minutes" });
     const total = () => Math.round(Number(secs.value) * Number(unit.value));
-    const screen = h("div", { cls: "bc-body" }), clock = h("span");
+    const screen = h("div"), clock = h("span");
     const show = () => {
       Object.assign(bcDraft, { text: text.value, n: secs.value, unit: unit.value });
       const s = total();
@@ -292,23 +292,16 @@ const pages = {
     const colours = Object.entries(v.colours).map(([name, c]) => { const b = mini("", () => wrap(`[${name}]`, `[/${name}]`), name); b.classList.add("bc-dot"); b.style.background = c; return b; });
     const from = h("input", { type: "color", value: "#2f7bff", "aria-label": "Fade from" }), to = h("input", { type: "color", value: "#7fd4ff", "aria-label": "Fade to" });
     const need = () => { if (!text.value.trim()) { text.focus(); throw new Error("Type a message first."); } return { text: text.value, seconds: total() }; };
-    // Nobody wrote down which way of sending it turns on the red countdown bar, so this tries them all with a number on each
-    const finder = h("div", { cls: "card" });
-    const numbers = (r) => finder.replaceChildren(h("h2", null, "Which one had the red bar?"), h("p", { cls: "sub out" }, `TEST 1 to TEST ${r.ways} are popping up in game, one every ${r.gap} seconds. Press the number that had the red bar counting down.`),
-      h("div", { cls: "bar" }, Array.from({ length: r.ways }, (_, n) => btn(String(n + 1), async () => { await call("broadcastPick", { n: n + 1 }); toast("Saved. Every broadcast will have the red bar now."); await go("broadcast"); }))));
-    const start = (label) => h("div", null, btn(label, async () => numbers(await call("broadcastFind"))));
-    if (v.testing) numbers(v);
-    else if (v.picked) finder.replaceChildren(h("p", { cls: "sub out" }, `Red bar: using TEST ${v.picked}.`), start("Find it again"));
-    else finder.replaceChildren(h("h2", null, "No red bar in game?"), h("p", { cls: "sub out" }, `Be in game, then press this. Everyone gets ${v.ways} numbered pop-ups, one every ${v.gap} seconds. Then you press the number that had the red bar.`), start("Find the red bar"));
+    const live = v.live && h("div", { cls: "card" }, h("h2", null, "On screen now"), h("p", { cls: "bc-saved" }, v.live.text), h("div", { cls: "bar" }, h("span", { cls: "tag" }, `${long(v.live.left * 1000)} left`), btn("Stop it", async () => { await call("broadcastStop"); toast("Stopped"); await go("broadcast"); }, "bad")));
     draw(h("h1", null, "Broadcast"),
       h("p", { cls: "sub out" }, "A pop-up in the corner of everyone's screen, with a timer. Only one shows at a time, and the newest one wins."),
       h("div", { cls: "bc" },
         h("div", { cls: "card" }, h("div", { cls: "bar" }, colours), h("div", { cls: "bar" }, mini("B", () => wrap("[b]", "[/b]"), "Bold"), mini("I", () => wrap("[i]", "[/i]"), "Italic"), mini("Bigger", () => wrap("[size=150]", "[/size]"), "Bigger"), h("span", { cls: "bc-fade" }, from, to, mini("Fade", () => wrap(`{gradient:${from.value.slice(1)}>${to.value.slice(1)}}`, "{/gradient}"), "Fade between the two colours"))),
           text, h("p", { cls: "sub out" }, "Pick some words, then press a colour."),
           h("div", { cls: "two" }, field("How long on screen", secs), field("Time", unit)),
-          h("div", { cls: "bar" }, btn("Send to everyone", async () => { await call("broadcastSend", need()); toast("Sent"); }, "main"), btn("Save for later", async () => { await call("broadcastSave", need()); toast("Saved"); await go("broadcast"); }))),
-        h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("div", { cls: "bc-bar" }, "⏱ ", clock), h("b", null, "SERVER BROADCAST"), screen), h("small", null, "How it'll look in game")),
-          finder)),
+          h("div", { cls: "bar" }, btn("Send to everyone", async () => { await call("broadcastSend", need()); toast("Sent"); await go("broadcast"); }, "main"), btn("Save for later", async () => { await call("broadcastSave", need()); toast("Saved"); await go("broadcast"); }))),
+        h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("b", null, "SERVER BROADCAST"), h("div", { cls: "bc-body" }, h("div", { cls: "bc-red" }, clock, " ", "|".repeat(40)), screen)), h("small", null, "How it'll look in game")),
+          live)),
       v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
         btn("Send", async () => { if (await confirmBox({ title: "Send this to everyone?", text: b.text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ""), yes: "Send" })) { await call("broadcastSend", { text: b.text, seconds: b.seconds }); toast("Sent"); } }),
         btn("Edit", () => { text.value = b.text; secs.value = b.seconds; unit.value = "1"; show(); scrollTo(0, 0); text.focus(); }), btn("Remove", async () => { await call("broadcastRemove", { id: b.id }); await go("broadcast"); }, "bad")))))) : null);
