@@ -91,13 +91,15 @@ async function look(op) {
   used = { op, ...k };
   return JSON.parse(k.text);
 }
+// In the background, only a dead link matters
+function gone(err) { if (err instanceof Gone && me) over(err.message || undefined); return null; }
 async function getAhead() {
-  for (const op of PAGES) if (me && !kept.has(op)) await call(op).catch(() => {});
+  for (const op of PAGES) if (me && !kept.has(op)) await call(op).catch(gone);
 }
 async function freshen(mine) {
   const old = used;
   if (!old || Date.now() - old.at < 3000) return;
-  const v = await call(old.op).catch(() => null);
+  const v = await call(old.op).catch(gone);
   if (v && mine === turn && !touched && !document.querySelector("dialog[open]") && JSON.stringify(v) !== old.text) go(go.now);
 }
 for (const type of ["input", "click", "focusin"]) page.addEventListener(type, () => { touched = true; });
@@ -111,7 +113,8 @@ async function ask(op, a) {
     reply = await fetch("/api/relay/ask", { method: "POST", headers: { "content-type": "application/json", "x-relay": id }, body: JSON.stringify({ m: b64(join(iv, sealed)) }), cache: "no-store" });
   } catch { state("No internet", true); throw new Error("Couldn't reach the website. Check your internet."); }
   if (reply.status === 410) throw new Gone();
-  if (reply.status === 504) { state("Bot not answering", true); throw new Error("The bot didn't answer. It might be restarting or your PC might be off."); }
+  if (reply.status === 504) throw new Error("That's taking a long time. Give it a minute, then check if it worked.");
+  if (reply.status === 503) throw new Gone("The bot restarted, or your PC is off. If it's just restarted, give it 20 seconds.");
   if (!reply.ok) throw new Error("The website had a problem. Try again.");
   const { m } = await reply.json();
   if (!m) throw new Gone();
@@ -126,7 +129,7 @@ async function ask(op, a) {
 }
 function state(text, bad = false) { $("state").textContent = text; $("state").className = bad ? "bad" : ""; }
 function failed(err) {
-  if (err instanceof Gone) return over();
+  if (err instanceof Gone) return over(err.message || undefined);
   toast(err.message, true);
 }
 // Runs something from a button, and stops double presses
@@ -558,7 +561,7 @@ function every(ms, job) {
   const mine = turn;
   const next = () => { timer = setTimeout(async () => {
     if (mine !== turn) return;
-    if (!document.hidden) try { await job(); } catch (err) { if (err instanceof Gone) return over(); }
+    if (!document.hidden) try { await job(); } catch (err) { if (err instanceof Gone) return over(err.message || undefined); }
     if (mine === turn && me) next();
   }, ms); };
   next();
@@ -579,7 +582,7 @@ async function go(name) {
   // A page that answers late must not draw over the one you've moved on to
   const real = draw;
   try { await (tab === "player" ? playerPage(rest.join(":")) : pages[tab]()); } catch (err) {
-    if (err instanceof Gone) return over();
+    if (err instanceof Gone) return over(err.message || undefined);
     if (mine === turn) real(h("div", { cls: "card" }, h("p", { cls: "out" }, err.message), h("div", null, h("button", { type: "button", cls: "main", onclick: () => go(name) }, "Try again"))));
   }
   if (mine !== turn) { if (me) go(go.now); } else freshen(mine);
@@ -604,7 +607,7 @@ async function begin() {
       if (!saved) return over("Your control panel opens from a private link.");
       await use(saved.id, unb64(saved.raw));
     }
-  } catch (err) { return err instanceof Gone ? over() : over(err.message); }
+  } catch (err) { return over(err.message || undefined); }
   $("tabs").replaceChildren(...TABS.map(([key, text]) => { const b = h("button", { type: "button", onclick: () => go(key) }, text); b.dataset.tab = key; return b; }));
   $("tabs").hidden = $("leave").hidden = false;
   $("leave").onclick = () => act($("leave"), async () => { await call("leave"); over("You're logged out."); });

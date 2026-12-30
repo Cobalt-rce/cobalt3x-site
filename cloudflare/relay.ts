@@ -13,6 +13,7 @@ export class OwnerRelay extends DurableObject {
   waiting = new Map<number, (m: string | null) => void>(); // browser requests waiting for the bot's answer
   wake: (() => void) | null = null; // the bot, waiting for something to do
   n = Date.now();
+  heard = Date.now(); // when the bot last asked for something to do
   async mine(box?: string): Promise<boolean> {
     const b = await this.ctx.storage.get<Box>("box");
     return !!b && b.until > Date.now() && (box === undefined || b.box === (await hash(box)));
@@ -23,28 +24,34 @@ export class OwnerRelay extends DurableObject {
     await this.ctx.storage.setAlarm(until);
     return true;
   }
+  quiet() { return Date.now() - this.heard > 35_000; } // it normally asks at least every 25 seconds
   async ask(m: string): Promise<{ status: number; m?: string }> {
     if (!(await this.mine())) return { status: 410 };
+    if (this.quiet()) return { status: 503 }; // the bot forgets its links when it restarts, so don't keep anyone waiting
     if (this.waiting.size >= 24) return { status: 429 };
     const n = ++this.n;
     this.asks.push({ n, m });
     this.wake?.();
     const answer = await new Promise<string | null>((done) => {
-      const timer = setTimeout(() => done(null), 55_000);
-      this.waiting.set(n, (x) => { clearTimeout(timer); done(x); });
+      const end = (x: string | null) => { clearTimeout(timer); clearInterval(check); done(x); };
+      const timer = setTimeout(() => end(null), 55_000);
+      const check = setInterval(() => { if (this.quiet()) end(null); }, 2_000);
+      this.waiting.set(n, end);
     });
     this.waiting.delete(n);
     this.asks = this.asks.filter((a) => a.n !== n);
-    return answer === null ? { status: 504 } : { status: 200, m: answer };
+    return answer === null ? { status: this.quiet() ? 503 : 504 } : { status: 200, m: answer };
   }
   async pull(box: string): Promise<{ status: number; asks?: Ask[] }> {
     if (!(await this.mine(box))) return { status: 410 };
+    this.heard = Date.now();
     this.wake?.();
     if (!this.asks.length) await new Promise<void>((done) => {
       const end = () => { clearTimeout(timer); if (this.wake === end) this.wake = null; done(); };
       const timer = setTimeout(end, 25_000);
       this.wake = end;
     });
+    this.heard = Date.now();
     return { status: 200, asks: this.asks.splice(0) };
   }
   async reply(box: string, n: number, m: string) {
