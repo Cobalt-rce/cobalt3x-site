@@ -295,13 +295,13 @@ const pages = {
     const leftTag = h("span", { cls: "tag" });
     const live = v.live && h("div", { cls: "card" }, h("h2", null, "On screen now"), h("p", { cls: "bc-saved" }, v.live.text), h("div", { cls: "bar" }, leftTag, btn("Stop it", async () => { await call("broadcastStop"); toast("Stopped"); await go("broadcast"); }, "bad")));
     draw(h("h1", null, "Broadcast"),
-      h("p", { cls: "sub out" }, "A pop-up in the corner of everyone's screen, with a timer. Only one shows at a time, and the newest one wins."),
+      h("p", { cls: "sub out" }, "A pop-up in the corner of everyone's screen. Only one shows at a time, and the newest one wins."),
       h("div", { cls: "bc" },
         h("div", { cls: "card" }, h("div", { cls: "bar" }, colours), h("div", { cls: "bar" }, mini("B", () => wrap("[b]", "[/b]"), "Bold"), mini("I", () => wrap("[i]", "[/i]"), "Italic"), mini("Bigger", () => wrap("[size=150]", "[/size]"), "Bigger"), h("span", { cls: "bc-fade" }, from, to, mini("Fade", () => wrap(`{gradient:${from.value.slice(1)}>${to.value.slice(1)}}`, "{/gradient}"), "Fade between the two colours"))),
           text, h("p", { cls: "sub out" }, "Pick some words, then press a colour."),
           h("div", { cls: "two" }, field("How long on screen", secs), field("Time", unit)),
           h("div", { cls: "bar" }, btn("Send to everyone", async () => { await call("broadcastSend", need()); toast("Sent"); await go("broadcast"); }, "main"), btn("Save for later", async () => { await call("broadcastSave", need()); toast("Saved"); await go("broadcast"); }))),
-        h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("b", null, "SERVER BROADCAST"), h("div", { cls: "bc-body" }, h("div", { cls: "bc-red" }, "ENDS IN ", clock), screen)), h("small", null, "How it'll look in game")),
+        h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("b", null, "SERVER BROADCAST"), h("div", { cls: "bc-body" }, screen)), h("small", null, "How it'll look in game")),
           live)),
       v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
         btn("Send", async () => { if (await confirmBox({ title: "Send this to everyone?", text: b.text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ""), yes: "Send" })) { await call("broadcastSend", { text: b.text, seconds: b.seconds }); toast("Sent"); } }),
