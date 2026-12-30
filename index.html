@@ -530,7 +530,7 @@ nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
  document.addEventListener('click',function(e){if(!nav.contains(e.target))closeAll()});
 })();
 </script>
-<header class="hero" id="hero"><div class="w"><div class="hero-art has-sc"><i class="sc in" aria-hidden="true"></i><img class="hl" id="hl" alt="Cobalt 3x logo"><span class="hero-code" aria-hidden="true">C3X / Field Supply</span></div><div class="hero-copy"><span class="hero-kicker">Rust Console / Official Store</span><h1 id="ht"></h1><p id="hs"></p><div class="cta"><a class="btn" id="hb" href="#">Shop now</a><a class="btn ghost" id="st" target="_blank" rel="noopener">Open full store</a></div><div class="cta cta2"><a class="btn vk" id="hv" href="#"></a></div></div></div></header>
+<header class="hero" id="hero"><div class="w"><div class="hero-art has-sc"><i class="sc in" aria-hidden="true"></i><img class="hl" id="hl" alt="Cobalt 3x logo"><span class="hero-code" aria-hidden="true">C3X / Field Supply</span></div><div class="hero-copy"><span class="hero-kicker">Rust Console / Official Store</span><h1 id="ht"></h1><p id="hs"></p><a class="livepop" id="livepop" href="/servers" hidden><i></i><b id="lp-n"></b><span id="lp-q"></span></a><div class="cta"><a class="btn" id="hb" href="#">Shop now</a><a class="btn ghost" id="st" target="_blank" rel="noopener">Open full store</a></div><div class="cta cta2"><a class="btn vk" id="hv" href="#"></a></div></div></div></header>
 <main class="w"><section id="home" class="pg"><h2>Dashboard</h2><p class="wl" id="wl"></p><div class="field-row" style="display:flex;gap:8px;max-width:360px;margin-bottom:12px"><input id="nm" placeholder="Your Discord name (optional)" autocomplete="off"><button class="btn ghost" id="nb">Set</button></div><div class="sg" id="sg"></div><div class="gl" id="gl"><div class="gh"><b id="gn"></b><span id="ga"></span></div><div class="gt" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="gb"><div class="gf" id="gf"></div></div><small id="gs"></small></div><div class="sl"><div class="tk" id="tk"></div><div class="dots" id="ds"></div></div></section><div class="how" id="how"></div><div id="sale"></div><div id="app"></div>
 <section id="spin" class="pg"><h2>Spin The Wheel</h2><p class="sw-sub">Win Cobalt Scrap, resources and kits with paid spins from £2.</p><div class="sw-rule"></div><div class="sw" id="sw"><div class="sw-note live" id="sw-note"></div><div class="sw-tiers" id="sw-tiers"></div><div class="sw-chips" id="sw-chips"></div><div class="sw-reel has-sc" id="sw-reel"><i class="sc in" aria-hidden="true"></i><div class="sw-vp" id="sw-vp" role="img" aria-label="Prize reel"><div class="sw-strip" id="sw-strip"></div></div><i class="sw-mk" aria-hidden="true"></i><button type="button" class="sw-ib" id="sw-pause" aria-pressed="false" aria-label="Pause the reel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button><button type="button" class="sw-ib" id="sw-snd" aria-pressed="false" aria-label="Turn sound on"></button><div class="sw-win" id="sw-win" role="status" aria-live="polite"><div class="sw-bx" id="sw-bx"><div class="t">Demo spin result</div><div class="ic" id="sw-wic"></div><div class="p" id="sw-wp"></div><div class="r" id="sw-wr"></div><p class="d">Demo only. Nothing was awarded.</p><button type="button" class="x" id="sw-wx">Close</button></div></div></div><div class="sw-ctl" id="sw-ctl"></div><div class="sw-steps" id="sw-steps" hidden></div><div class="sw-cols"><div class="sw-pn"><h3>Odds by rarity</h3><table class="sw-ot" id="sw-odds"></table></div><div class="sw-pn"><h3 id="sw-pt">Prizes</h3><div class="sw-pg" id="sw-prizes"></div><p class="sw-fine" id="sw-pfine" style="margin-top:12px"></p></div></div></div><div id="old-spin" hidden><div class="buyb" id="spnr" style="border-color:#e8b923"><span><b>Spins are not ready yet.</b> We are still setting up the prizes. Check back soon!</span></div><div class="buyb" id="spbuy" style="display:none"><span>Want to purchase a Spin-the-wheel token?</span><a class="btn buyhere" id="bt" target="_blank" rel="noopener">Buy here</a></div><div class="sp"><div class="wb"><div class="pin"></div><canvas id="wh" width="720" height="900" aria-label="Prize wheel"></canvas></div><div class="spin-actions"><p class="nt">One code = one spin. Buy a spin code in the store or win one in a giveaway, then enter your details below.</p><div class="field-row" style="display:grid;gap:8px;max-width:340px"><input id="sn" placeholder="Your Discord name" autocomplete="off" maxlength="32"><input id="cin" placeholder="Spin code (XXXX-XXXX-XXXX)" autocomplete="off" maxlength="24"></div><p class="nt" id="cm"></p><button class="btn" id="go">Spin</button><p id="res" aria-live="polite">Your prize shows here.</p><p class="nt">Every spin is recorded with your Discord name, so staff can check your prize. Open a ticket in our Discord to claim it.</p></div></div></div></section>
 </main><div class="pgr" id="pgr"></div>
@@ -941,6 +941,25 @@ window.addEventListener('resize',function(){clearTimeout(rsz);rsz=setTimeout(fun
 setPause(paused);
 render();
 }catch(err){if(window.console)console.error('reel',err)}
+})();
+</script><style>
+.livepop{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:10px 16px;min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--pn);color:var(--tx);text-decoration:none;font-size:1.05rem}
+.livepop[hidden]{display:none}.livepop:hover{border-color:var(--a)}.livepop b{font-weight:700}.livepop span{color:var(--mu)}
+.livepop i{width:10px;height:10px;border-radius:50%;background:#35d07f;animation:lp 2s infinite}
+@keyframes lp{0%{box-shadow:0 0 0 0 rgba(53,208,127,.6)}70%,100%{box-shadow:0 0 0 9px rgba(53,208,127,0)}}
+@media (prefers-reduced-motion:reduce){.livepop i{animation:none}}
+</style><script>
+/* Live player count, sent by the Cobalt bot. Stays hidden if there is no fresh number. */
+(function(){
+var box=document.getElementById('livepop'),fresh=6*60*1000;
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null})}
+function show(n,max,queue){box.hidden=false;
+document.getElementById('lp-n').textContent=n+(max?' / '+max:'')+(n===1&&!max?' player':' players')+' online';
+document.getElementById('lp-q').textContent=typeof queue==='number'?(queue?queue+' in the queue':'No queue'):''}
+function go(){if(document.hidden)return;get('/api/rusty?r=status').then(function(s){
+if(s&&s.ready&&typeof s.players==='number'&&Date.now()-s.ts<fresh)return show(s.players,s.max,s.queue);
+return get('/api/pop').then(function(p){if(p&&typeof p.online==='number'&&Date.now()-p.ts<fresh)show(p.online);else box.hidden=true})})}
+go();setInterval(go,60000);document.addEventListener('visibilitychange',go);
 })();
 </script><script src="/snow.js" defer></script></body>
 </html>

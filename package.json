@@ -1,1 +1,1 @@
-{"name":"cobalt3x-site","private":true,"type":"module","dependencies":{"@netlify/blobs":"^11.1.13","@netlify/functions":"^2.8.2"}}
+{"name":"cobalt3x-site","private":true,"type":"module","dependencies":{"@netlify/blobs":"^11.1.13","@netlify/functions":"^2.8.2"},"devDependencies":{"wrangler":"^4.177.0"}}

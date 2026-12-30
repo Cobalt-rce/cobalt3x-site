@@ -1,0 +1,13 @@
+{
+  // Test copy of the site on Cloudflare. cobaltrce.com still runs on Netlify from the main branch.
+  "name": "cobalt3x-test",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "build": { "command": "node cloudflare/build.mjs" },
+  "alias": { "@netlify/blobs": "./cloudflare/blobs.ts" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "SiteStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SiteStore"] }]
+}
