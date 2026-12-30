@@ -1,0 +1,504 @@
+// The owner control panel. The bot sends everything here sealed, with a key made from the /cblt link.
+"use strict";
+const $ = (id) => document.getElementById(id);
+const page = $("page");
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+// ---------- Drawing. Text is always added as text, never as code ----------
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v === undefined || v === null) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "cls") e.className = v;
+    else if (k in e && k !== "list") e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false).map((x) => (x instanceof Node ? x : String(x))));
+  return e;
+}
+const draw = (...kids) => page.replaceChildren(...kids.flat().filter(Boolean));
+let toastTimer;
+function toast(text, bad = false) {
+  const t = $("toast");
+  t.textContent = String(text).replace(/\*\*/g, "").slice(0, 300);
+  t.className = `show${bad ? " bad" : ""}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = bad ? "bad" : ""; }, bad ? 6000 : 3000);
+}
+const num = (n) => Number(n).toLocaleString("en-GB");
+const date = (ms, o = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) => new Date(ms).toLocaleString("en-GB", { timeZone: "Europe/London", ...o });
+function long(ms) {
+  const m = Math.max(0, Math.round(ms / 60_000)), d = Math.floor(m / 1440), hrs = Math.floor((m % 1440) / 60);
+  return d ? `${d}d${hrs ? ` ${hrs}h` : ""}` : hrs ? `${hrs}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
+}
+const ago = (ms) => (!ms ? "never" : Date.now() - ms < 60_000 ? "just now" : ms > Date.now() ? `in ${long(ms - Date.now())}` : `${long(Date.now() - ms)} ago`);
+// Discord's **bold**, `code` and <t:123:R> times
+function rich(text) {
+  const out = [];
+  const re = /\*\*(.+?)\*\*|__(.+?)__|```(?:\w*\n)?([\s\S]+?)```|`([^`]+)`|<t:(\d+)(?::(\w))?>|<a?(:\w+:)\d+>|\\([*_~`|>\\])/g;
+  let at = 0;
+  for (const m of String(text ?? "").matchAll(re)) {
+    out.push(text.slice(at, m.index));
+    if (m[1] ?? m[2]) out.push(h("b", null, rich(m[1] ?? m[2])));
+    else if (m[3] ?? m[4]) out.push(h("code", null, m[3] ?? m[4]));
+    else if (m[5]) out.push(m[6] === "R" ? ago(m[5] * 1000) : date(m[5] * 1000));
+    else out.push(m[7] ?? m[8]);
+    at = m.index + m[0].length;
+  }
+  out.push(String(text ?? "").slice(at));
+  return out;
+}
+const answer = (r) => h("div", { cls: "fields" }, r.text ? h("p", { cls: "out" }, rich(r.text)) : null,
+  (r.boxes ?? []).map((b) => [b.title && h("h2", null, b.title), b.text && h("p", { cls: "out" }, rich(b.text)), ...(b.fields ?? []).map(([t, v]) => h("div", null, h("b", null, t), h("p", { cls: "out sub" }, rich(v))))]));
+function confirmBox({ title, text, yes = "Yes", bad = false, type }) {
+  return new Promise((done) => {
+    const box = $("ask");
+    const input = type && h("input", { placeholder: `Type ${type}`, autocomplete: "off", "aria-label": `Type ${type} to confirm` });
+    box.replaceChildren(h("form", { method: "dialog", onsubmit: (e) => { if (e.submitter?.value === "yes" && type && input.value.trim().toLowerCase() !== type) { e.preventDefault(); input.focus(); } } },
+      h("h2", null, title), h("p", { cls: "out" }, text), input,
+      h("div", { cls: "bar" }, h("button", { value: "yes", cls: bad ? "bad" : "main" }, yes), h("button", { value: "no", cls: "plain", formNoValidate: true }, "Cancel"))));
+    box.returnValue = "no";
+    box.onclose = () => done(box.returnValue === "yes");
+    box.showModal();
+  });
+}
+
+// ---------- Talking to the bot ----------
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const join = (...parts) => { const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; } return all; };
+const sha = async (...parts) => new Uint8Array(await crypto.subtle.digest("SHA-256", join(...parts)));
+let me = null; // { id, raw, key }
+async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
+class Gone extends Error {}
+async function call(op, a = {}) {
+  const { id, key } = me;
+  const r = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`ask|${id}`) }, key, enc.encode(JSON.stringify({ op, a, r }))));
+  let reply;
+  try {
+    reply = await fetch("/api/relay/ask", { method: "POST", headers: { "content-type": "application/json", "x-relay": id }, body: JSON.stringify({ m: b64(join(iv, sealed)) }), cache: "no-store" });
+  } catch { state("No internet", true); throw new Error("Couldn't reach the website. Check your internet."); }
+  if (reply.status === 410) throw new Gone();
+  if (reply.status === 504) { state("Bot not answering", true); throw new Error("The bot didn't answer. It might be restarting or your PC might be off."); }
+  if (!reply.ok) throw new Error("The website had a problem. Try again.");
+  const { m } = await reply.json();
+  if (!m) throw new Gone();
+  let v;
+  try {
+    const raw = unb64(m);
+    v = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.subarray(0, 12), additionalData: enc.encode(`reply|${id}|${r}`) }, key, raw.subarray(12))));
+  } catch { throw new Gone(); }
+  state("Connected");
+  if (!v.ok) throw new Error(v.text || "That didn't work.");
+  return v.v ?? {};
+}
+function state(text, bad = false) { $("state").textContent = text; $("state").className = bad ? "bad" : ""; }
+function failed(err) {
+  if (err instanceof Gone) return over();
+  toast(err.message, true);
+}
+// Runs something from a button, and stops double presses
+async function act(button, job, said) {
+  if (button) button.disabled = true;
+  try {
+    const r = await job();
+    if (said) toast(said === true ? r?.text || "Done" : said);
+    return r ?? {};
+  } catch (err) { failed(err); return null; } finally { if (button) button.disabled = false; }
+}
+const btn = (text, job, cls = "", said) => h("button", { type: "button", cls, onclick: (e) => act(e.currentTarget, () => job(e.currentTarget), said) }, text);
+function over(text = "This link has been used, or it ran out.") {
+  me = null;
+  try { sessionStorage.removeItem("cobalt-panel"); } catch { /* private mode */ }
+  $("tabs").hidden = $("leave").hidden = true;
+  state("");
+  document.querySelector(".float")?.remove();
+  draw(h("div", { cls: "card" }, h("h1", null, "Get a new link"), h("p", { cls: "out" }, text), h("p", { cls: "out" }, rich("Type **/cblt** in Discord and open the link it gives you. Only owners can do it."))));
+}
+
+// ---------- Small parts ----------
+const field = (label, input, help) => h("label", { cls: "field" }, label, input, help ? h("span", null, help) : null);
+const pick = (options, value, props) => { const s = h("select", props, options.map(([v, t]) => h("option", { value: v }, t))); s.value = value ?? ""; return s; };
+const toggle = (value, change, label) => {
+  const box = h("input", { type: "checkbox", cls: "switch", checked: value, role: "switch", "aria-label": label });
+  box.onchange = async () => { const want = box.checked; const r = await act(box, () => change(want)); if (r === null || r.value === !want) box.checked = !want; };
+  return box;
+};
+const HOURS = [[0, "Not locked"], [1, "1 hour"], [2, "2 hours"], [3, "3 hours"], [4, "4 hours"], [6, "6 hours"], [8, "8 hours"], [12, "12 hours"], [24, "1 day"], [48, "2 days"], [72, "3 days"], [168, "7 days"]];
+const hours = (n) => HOURS.find(([v]) => v === n)?.[1] ?? `${n} hours`;
+
+// ---------- Pages ----------
+const pages = {
+  async home() {
+    const v = await call("home");
+    draw(
+      h("h1", null, "Cobalt 3x"),
+      h("div", { cls: "grid" },
+        h("div", { cls: "stat" }, h("b", null, v.server ? `${v.server.players}/${v.server.max}` : "Offline"), h("span", null, v.server ? `players${v.server.queue ? `, ${v.server.queue} in queue` : ""}` : "server isn't connected")),
+        h("div", { cls: "stat" }, h("b", null, `${v.locked}/${v.kits}`), h("span", null, "kits locked")),
+        h("div", { cls: "stat" }, h("b", null, v.nextWipe ? long(v.nextWipe - Date.now()) : "Not set"), h("span", null, v.nextWipe ? `to wipe, ${date(v.nextWipe)}` : "next wipe")),
+        h("div", { cls: "stat" }, h("b", null, num(v.linked)), h("span", null, "linked accounts"))),
+      v.test && h("div", { cls: "card" }, h("p", { cls: "out" }, rich("**Test mode is on.** Only you can use the bot. You can turn it off in Settings when you're ready."))),
+      h("div", { cls: "card" }, h("h2", null, "On or off"), h("div", { cls: "rows" }, v.quick.map(([key, label, on]) => h("div", { cls: "row" }, h("span", { cls: "grow" }, label), toggle(on, (value) => call("setting", { key, value }), label))))),
+      h("div", { cls: "card" }, h("h2", null, "Say something in game"), sayBox()),
+      h("div", { cls: "card" }, h("h2", null, `Online now (${v.online.length})`), v.online.length ? h("div", { cls: "bar" }, v.online.map((n) => h("button", { type: "button", onclick: () => openPlayer(n) }, n))) : h("p", { cls: "sub out" }, "Nobody's on.")),
+      h("div", { cls: "bar" }, btn("Restart the bot", async () => {
+        if (await confirmBox({ title: "Restart the bot?", text: "It takes about 20 seconds. You'll need a new /cblt link after. The Rust server isn't touched.", yes: "Restart" })) { await call("run", { name: "restart-bot" }); over("The bot is restarting. Wait about 20 seconds."); }
+      })));
+  },
+
+  async kits() {
+    const v = await call("kits");
+    const ticked = new Set();
+    const bar = h("div", { cls: "float", hidden: true });
+    const again = () => { bar.remove(); return go("kits"); };
+    const on = (job, said) => btn(said, async () => { await job([...ticked]); toast("Saved"); await again(); });
+    const open = pick(HOURS, 2, { "aria-label": "Hours after wipe" });
+    const now = pick([[0, "until I unlock it"], ...HOURS.slice(1).map(([a, b]) => [a, `for ${b}`])], 0, { "aria-label": "How long to lock for" });
+    const count = h("b");
+    bar.append(count, h("div", { cls: "bar" }, h("span", { cls: "sub" }, "Every wipe, lock for"), open, on((list) => call("wipeSet", { list, hours: Number(open.value) }), "Save")),
+      h("div", { cls: "bar" }, h("span", { cls: "sub" }, "Right now"), now, on((list) => call("lock", { list, on: true, hours: Number(now.value) }), "Lock"), on((list) => call("lock", { list, on: false }), "Unlock")));
+    for (const s of [open, now]) s.classList.add("short");
+    const count2 = () => { bar.hidden = !ticked.size; count.textContent = `${ticked.size} kit${ticked.size === 1 ? "" : "s"} picked`; };
+    const boxes = [];
+    const row = (k) => {
+      const box = h("input", { type: "checkbox", "aria-label": k.name, onchange: () => { if (box.checked) ticked.add(k.kit); else ticked.delete(k.kit); count2(); } });
+      boxes.push([box, k]);
+      return h("div", { cls: "row" }, box, h("div", { cls: "grow" }, h("b", null, k.name), h("div", { cls: "sub" }, [k.name === k.kit ? "" : k.kit, k.emote && (k.free ? "free for everyone" : `needs ${k.roleName || "a role"}`), k.minutes !== null && `every ${long(k.minutes * 60_000)}`].filter(Boolean).join(" · ")),
+        h("div", { cls: "bar" }, h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? (k.until ? `Locked, opens in ${long(k.until - Date.now())}` : "Locked until you unlock it") : "Open"), h("span", { cls: "tag" }, k.hours ? `Opens ${hours(k.hours)} after wipe` : "Not locked at wipe"))),
+        btn("More", () => kitMore(k)));
+    };
+    const next = h("input", { type: "datetime-local", value: v.wipe.next });
+    const every = pick([[0, "Just once"], [7, "Every week"], [14, "Every 2 weeks"], [28, "Every 4 weeks"]], v.wipe.every);
+    const reset = h("input", { type: "checkbox", checked: v.wipe.resetCooldowns });
+    draw(
+      h("h1", null, "Kits and wipe"),
+      h("div", { cls: "card" }, h("h2", null, "Wipe day"),
+        h("p", { cls: "sub out" }, v.wipe.at ? `Next wipe: ${date(v.wipe.at)} UK time. Kits lock by themselves then.` : "Set when wipe is and the kits lock by themselves. Or press Start wipe when it happens."),
+        h("div", { cls: "two" }, field("Next wipe (UK time)", next), field("Repeat", every)),
+        h("label", { cls: "bar" }, reset, "Reset everyone's kit cooldowns at wipe"),
+        h("div", { cls: "bar" }, btn("Save", async () => { await call("wipeSet", { next: next.value, every: Number(every.value), resetCooldowns: reset.checked }); toast("Saved"); await again(); }, "main"),
+          btn("Start wipe now", async () => {
+            const n = v.kits.filter((k) => k.hours).length;
+            if (!await confirmBox({ title: "Start wipe now?", text: n ? `${n} kits will lock now and open by themselves after their own time.` : "No kit has a wipe timer yet, so nothing would lock. Pick some kits below first.", yes: "Start wipe" })) return;
+            const r = await call("wipeStart"); toast(r.text); await again();
+          }))),
+      h("div", { cls: "card" }, h("div", { cls: "bar" }, h("h2", null, "Kits"), btn("Tick all", () => { const all = ticked.size < boxes.length; for (const [box, k] of boxes) { box.checked = all; if (all) ticked.add(k.kit); else ticked.delete(k.kit); } count2(); })),
+        h("p", { cls: "sub out" }, "Tick the kits you want to change."), h("div", { cls: "rows" }, v.kits.map(row))));
+    document.body.append(bar);
+  },
+
+  async players() {
+    const v = await call("players");
+    const find = h("input", { type: "search", placeholder: "Search a gamertag", "aria-label": "Search a gamertag" });
+    const sort = pick([["on", "Online first"], ["money", `Most ${v.currency}`], ["kills", "Most kills"], ["time", "Most hours"], ["last", "Last seen"]], "on", { "aria-label": "Sort by" });
+    const list = h("div", { cls: "rows" });
+    const show = () => {
+      const by = { on: (p) => p[1] * 1e15 + p[6], money: (p) => p[2], kills: (p) => p[3], time: (p) => p[5], last: (p) => p[6] }[sort.value];
+      const found = v.players.filter((p) => p[0].toLowerCase().includes(find.value.trim().toLowerCase())).sort((a, b) => by(b) - by(a));
+      list.replaceChildren(...found.slice(0, 80).map((p) => h("button", { type: "button", cls: "pick row", onclick: () => openPlayer(p[0]) }, h("span", { cls: "grow" }, h("b", null, p[0]), h("div", { cls: "sub" }, `${num(p[2])} ${v.currency} · ${num(p[3])} kills · ${Math.round(p[5] / 60)}h${p[7] ? " · linked" : ""}`)), h("span", { cls: `tag ${p[1] ? "on" : ""}` }, p[1] ? "Online" : ago(p[6])))), found.length > 80 ? h("p", { cls: "sub out" }, `${num(found.length - 80)} more. Search to find them.`) : "", found.length ? "" : h("p", { cls: "sub out" }, "Nobody found."));
+    };
+    find.oninput = sort.onchange = show;
+    show();
+    draw(h("h1", null, `Players (${num(v.players.length)})`), h("div", { cls: "card" }, h("div", { cls: "two" }, find, sort), list));
+  },
+
+  async shop() {
+    const v = await call("shop");
+    const cats = [...new Set(v.items.map((x) => x.category))];
+    draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`), h("div", null, btn("Add an item", () => shopEdit(null, cats), "main")),
+      cats.map((c) => h("div", { cls: "card" }, h("h2", null, c), h("div", { cls: "rows" }, v.items.filter((x) => x.category === c).map((x) => h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, x.name), h("div", { cls: "sub" }, `${num(x.price)} ${v.currency} · ${num(x.amount)} x ${x.code}${x.minutes ? ` · every ${long(x.minutes * 60_000)}` : ""}${x.vip ? " · VIP only" : ""}`)), btn("Edit", () => shopEdit(x, cats))))))),
+      v.items.length ? null : h("p", { cls: "mid" }, "The shop is empty."));
+  },
+
+  async settings() {
+    const v = await call("settings");
+    const one = (s) => {
+      const change = async (value) => {
+        if (s.key === "test_mode" && !value && !await confirmBox({ title: "Open the bot to everyone?", text: "Players will be able to use every player command, kit and game. Everyone in your Discord will see it.", yes: "Open it", type: "open" })) return { value: s.value };
+        if (s.key === "site_url" && !await confirmBox({ title: "Change the website address?", text: "This panel will stop working if it's wrong. You can put it back with /set in Discord.", yes: "Change it", bad: true })) return { value: s.value };
+        const r = await call("setting", { key: s.key, value });
+        const saved = String(r.value) === String(value);
+        toast(saved ? "Saved" : r.text, !saved);
+        s.value = r.value;
+        return r;
+      };
+      const about = h("div", { cls: "grow" }, h("b", null, s.label), s.help ? h("div", { cls: "sub" }, s.help) : null);
+      if (typeof s.normal === "boolean") return h("div", { cls: "row" }, about, toggle(s.value, change, s.label));
+      const input = h("input", { value: String(s.value), "aria-label": s.label, ...(typeof s.normal === "number" ? { type: "number", min: 0, step: "any", inputMode: "decimal" } : {}) });
+      const save = btn("Save", async () => { const r = await change(input.value.trim()); input.value = String(r.value); save.hidden = true; }, "main");
+      save.hidden = true;
+      input.oninput = () => { save.hidden = input.value.trim() === String(s.value); };
+      return h("div", { cls: "row wrap" }, about, h("div", { cls: "bar slim" }, input, save));
+    };
+    draw(h("h1", null, "Settings"), v.groups.map((g) => (g.title === "Advanced" || g.title === "Other"
+      ? h("details", { cls: "card" }, h("summary", null, g.title), h("div", { cls: "rows" }, g.list.map(one)))
+      : h("div", { cls: "card" }, h("h2", null, g.title), h("div", { cls: "rows" }, g.list.map(one))))));
+  },
+
+  async channels() {
+    const v = await call("channels");
+    const options = [["", "Off"], ...v.channels.map((c) => [c.id, `#${c.name}${c.under ? ` (${c.under})` : ""}`])];
+    draw(h("h1", null, "Channels"), h("p", { cls: "sub out" }, `Where the bot posts each thing.${v.test ? " While test mode is on, most player feeds wait." : ""}`),
+      h("div", { cls: "card" }, h("div", { cls: "two" }, v.feeds.map((f) => {
+        const s = pick(options, f.id);
+        s.onchange = async () => { if (await act(s, () => call("channelSet", { feed: f.key, id: s.value }), "Saved") === null) s.value = f.id; else f.id = s.value; };
+        return field(f.label, s);
+      }))));
+  },
+
+  async commands() {
+    const v = await call("commands");
+    const find = h("input", { type: "search", placeholder: "Search a command", "aria-label": "Search a command" });
+    const cards = v.run.sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
+      const d = h("details", { cls: "card" }, h("summary", null, `/${c.name} `, h("span", { cls: "sub" }, c.about)));
+      d.addEventListener("toggle", () => { if (d.open && d.children.length === 1) d.append(commandForm(c)); });
+      return [d, `${c.name} ${c.about}`.toLowerCase()];
+    });
+    const rows = v.all.sort((a, b) => a[0].localeCompare(b[0])).map(([name, about, level, on]) => [h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, `/${name}`), h("div", { cls: "sub" }, about)), h("span", { cls: "tag" }, { user: "players", mod: "mods", admin: "admins" }[level] ?? level), name === "cblt" ? h("span", { cls: "tag" }, "always on") : toggle(on, (value) => call("commandSwitch", { name, on: value }), `/${name}`)), `${name} ${about}`.toLowerCase()]);
+    find.oninput = () => { const t = find.value.trim().toLowerCase().replace(/^\//, ""); for (const [e, words] of [...cards, ...rows]) e.hidden = !words.includes(t); };
+    draw(h("h1", null, "Commands"), find, h("h2", null, "Use one"), cards.map(([d]) => d), h("div", { cls: "card" }, h("h2", null, "Turn them on or off"), h("p", { cls: "sub out" }, "A command that's off says so to anyone who tries it. You can always use them."), h("div", { cls: "rows" }, rows.map(([r]) => r))));
+  },
+
+  async console() {
+    const out = h("div", { cls: "log", role: "log", tabIndex: 0 });
+    const live = h("div", { cls: "log", tabIndex: 0 });
+    const input = h("input", { placeholder: "serverinfo", autocomplete: "off", autocapitalize: "off", spellcheck: false, "aria-label": "Server command" });
+    const past = [];
+    let at = 0;
+    const send = h("button", { cls: "main" }, "Send");
+    const form = h("form", { cls: "bar line", onsubmit: async (e) => {
+      e.preventDefault();
+      const command = input.value.trim();
+      if (!command || send.disabled) return;
+      if (/^(quit|restart|global\.(quit|restart)|server\.stop|kill|wipe|global\.kick(all)|ban|global\.ban)/i.test(command) && !await confirmBox({ title: "Send this?", text: command, yes: "Send", bad: true })) return;
+      past.push(command); at = past.length;
+      out.append(h("div", { cls: "me" }, `> ${command}`));
+      const r = await act(send, () => call("console", { command }));
+      if (r) { out.append(h("div", null, r.text || "(the server didn't say anything back)")); input.value = ""; }
+      out.scrollTop = out.scrollHeight;
+      input.focus();
+    } }, input, send);
+    input.onkeydown = (e) => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); at = Math.min(past.length, Math.max(0, at + (e.key === "ArrowUp" ? -1 : 1))); input.value = past[at] ?? ""; };
+    const which = pick([["game", "Server messages"], ["bot", "Bot log"]], "game", { "aria-label": "Which log" });
+    let v = await call("logs");
+    const show = () => {
+      const end = live.scrollHeight - live.scrollTop - live.clientHeight < 40;
+      live.replaceChildren(...v[which.value].map((l) => h("div", { cls: l.bad ? "bad" : "" }, h("i", null, `${date(l.at, { hour: "2-digit", minute: "2-digit", second: "2-digit" })} `), l.text)), v[which.value].length ? "" : "Nothing yet.");
+      if (end) live.scrollTop = live.scrollHeight;
+    };
+    which.onchange = () => { show(); live.scrollTop = live.scrollHeight; };
+    draw(h("h1", null, "Console"), h("div", { cls: "card" }, h("p", { cls: "sub out" }, v.connected ? "Type any server command. It runs straight away on your real server." : "The Rust server isn't connected right now."), out, form),
+      h("div", { cls: "card" }, h("div", { cls: "two" }, h("h2", null, "Live"), which), live));
+    show();
+    live.scrollTop = live.scrollHeight;
+    every(6000, async () => { v = await call("logs"); show(); });
+  },
+
+  async data() {
+    const v = await call("data");
+    const cell = (x) => h("td", null, x && typeof x === "object" ? date(x.t) : x);
+    draw(h("h1", null, "Look through"), h("p", { cls: "sub out" }, "Everything the bot remembers."), v.sections.map(([title, heads, rows]) => {
+      const body = h("tbody");
+      const find = h("input", { type: "search", placeholder: "Search", "aria-label": `Search ${title}` });
+      const fill = () => { const t = find.value.trim().toLowerCase(); body.replaceChildren(...rows.filter((r) => !t || r.some((x) => typeof x !== "object" && String(x).toLowerCase().includes(t))).slice(0, 300).map((r) => h("tr", null, r.map(cell)))); };
+      const d = h("details", { cls: "card" }, h("summary", null, `${title} `, h("span", { cls: "tag" }, num(rows.length))));
+      d.addEventListener("toggle", () => { if (!d.open || d.children.length > 1) return; if (!rows.length) return d.append(h("p", { cls: "sub out" }, "Nothing here.")); fill(); d.append(find, h("div", { cls: "scroll" }, h("table", null, h("thead", null, h("tr", null, heads.map((x) => h("th", null, x)))), body))); });
+      find.oninput = fill;
+      return d;
+    }));
+  },
+
+  async access() {
+    const v = await call("access");
+    const box = h("div");
+    const chosen = memberPick((m) => act(null, async () => {
+      if (!await confirmBox({ title: `Let ${m.name} in?`, text: "They'll be able to use this whole panel: the console, everyone's money, all of it. Only add people you fully trust.", yes: "Let them in" })) return;
+      await call("accessAdd", { id: m.id }); toast("Added"); await go("access");
+    }));
+    if (v.mine) box.append(h("p", { cls: "sub out" }, "Add another owner by their Discord name."), chosen);
+    draw(h("h1", null, "Who can get in"),
+      h("div", { cls: "card" }, h("div", { cls: "rows" }, h("div", { cls: "row" }, h("b", { cls: "grow" }, v.owner.name), h("span", { cls: "tag on" }, "Owner")),
+        v.others.map((p) => h("div", { cls: "row" }, h("b", { cls: "grow" }, p.name), v.mine ? btn("Remove", async () => { await call("accessRemove", { id: p.id }); toast("Removed"); await go("access"); }, "bad") : null))), box),
+      h("div", { cls: "card" }, h("h2", null, "Open right now"), h("div", { cls: "rows" }, v.open.map((s) => h("div", { cls: "row" }, h("span", { cls: "grow" }, `${s.me ? "This device" : "Another device"}, opened ${ago(s.since)}`), h("span", { cls: "tag" }, `used ${ago(s.last)}`)))),
+        h("p", { cls: "sub out" }, "Each link works once. You're logged out after 2 hours of not using it, or 12 hours at most."),
+        h("div", null, btn("Log out all my devices", async () => { await call("leave", { all: true }); over("You're logged out everywhere."); }, "bad"))));
+  },
+};
+
+function sayBox() {
+  const input = h("input", { placeholder: "Everyone in game sees this", maxLength: 200, "aria-label": "Message to send in game" });
+  const send = h("button", { cls: "main" }, "Send");
+  return h("form", { cls: "bar line", onsubmit: async (e) => { e.preventDefault(); if (!input.value.trim() || send.disabled) return; const r = await act(send, () => call("run", { name: "say", given: { message: input.value.trim() } })); if (r) { toast("Sent"); input.value = ""; } } }, input, send);
+}
+async function kitMore(k) {
+  const v = await call("kitItems", { kit: k.kit });
+  const mins = h("input", { type: "number", min: 0, value: k.minutes ?? 0 });
+  $("ask").onclose = null;
+  $("ask").replaceChildren(h("form", { method: "dialog" }, h("h2", null, k.name),
+    v.items ? h("p", { cls: "out" }, v.items.map(([i, n]) => `${num(n)} x ${i}`).join("\n") || "This kit is empty.") : h("p", { cls: "out sub" }, "Couldn't read what's inside."),
+    k.emote ? field("Minutes between claims", mins) : null,
+    h("div", { cls: "bar" }, k.emote ? btn("Save", async () => { await call("kitMinutes", { emote: k.emote, minutes: Number(mins.value) }); $("ask").close(); toast("Saved"); await go("kits"); }, "main") : null, h("button", { cls: "plain" }, "Close"))));
+  $("ask").showModal();
+}
+async function openPlayer(name) {
+  await go(`player:${name}`);
+}
+async function playerPage(name) {
+  const v = await call("player", { name });
+  const again = () => go(`player:${name}`);
+  const amount = h("input", { type: "number", min: 0, placeholder: "Amount", "aria-label": "Amount" });
+  const scrap = (how, text) => btn(text, async () => {
+    if (amount.value === "") return toast("Type an amount first", true);
+    if (how === "set" && !await confirmBox({ title: `Set to ${num(amount.value)}?`, text: `This replaces what ${name} has in their wallet.`, yes: "Set it" })) return;
+    const r = await call("scrap", { name, amount: Number(amount.value), how }); toast(`They now have ${num(r.wallet)} in their wallet`); amount.value = "";
+  });
+  const what = h("input", { placeholder: "rifle.ak or a kit name", autocapitalize: "off", "aria-label": "What to give" });
+  const many = h("input", { type: "number", min: 1, value: 1, "aria-label": "How many" });
+  const type = pick([["item", "Item"], ["kit", "Kit"]], "item", { "aria-label": "Item or kit" });
+  const why = h("input", { placeholder: "Why", "aria-label": "Why" });
+  const time = pick([[1, "1 hour"], [6, "6 hours"], [24, "1 day"], [72, "3 days"], [168, "7 days"], [720, "30 days"]], 24, { "aria-label": "How long" });
+  const runs = (n, given) => async () => { const r = await call("run", { name: n, given }); toast(r.text || "Done"); };
+  draw(h("div", { cls: "bar" }, h("button", { type: "button", onclick: () => go("players") }, "Back")), h("h1", null, name),
+    h("div", { cls: "card" }, answer({ ...v, boxes: v.boxes?.map((b) => ({ ...b, title: "" })) })),
+    h("div", { cls: "card" }, h("h2", null, "Money"), h("div", { cls: "bar line" }, amount, scrap("give", "Give"), scrap("take", "Take"), scrap("set", "Set"))),
+    h("div", { cls: "card" }, h("h2", null, "Give in game"), h("div", { cls: "two" }, type, what, many), h("div", null, btn("Give", () => (what.value.trim() ? runs("give", { player: name, type: type.value, what: what.value.trim(), amount: Number(many.value) })() : toast("Type what to give first", true)), "main"))),
+    h("div", { cls: "card" }, h("h2", null, "Ban"), h("div", { cls: "two" }, time, why), h("div", { cls: "bar" }, btn("Ban", async () => { if (await confirmBox({ title: `Ban ${name}?`, text: `For ${time.selectedOptions[0].textContent}. They get kicked straight away.`, yes: "Ban", bad: true })) { await runs("temp-ban", { player: name, hours: Number(time.value), reason: why.value.trim() || "No reason given" })(); await again(); } }, "bad"), btn("Unban", async () => { await runs("unban", { player: name })(); await again(); }))));
+}
+function shopEdit(x, cats) {
+  const f = { name: h("input", { value: x?.name ?? "", required: true, maxLength: 80 }), price: h("input", { type: "number", min: 0, value: x?.price ?? "", required: true }), type: pick([["item", "Item"], ["kit", "Kit"]], x?.type ?? "item"), code: h("input", { value: x?.code ?? "", required: true, autocapitalize: "off", placeholder: "rifle.ak" }), amount: h("input", { type: "number", min: 1, value: x?.amount ?? 1, required: true }), category: h("input", { value: x?.category ?? "", placeholder: "General", list: "cats" }), minutes: h("input", { type: "number", min: 0, value: x?.minutes ?? 0 }), vip: h("input", { type: "checkbox", checked: x?.vip === true }) };
+  f.category.setAttribute("list", "cats");
+  const box = $("ask");
+  const save = h("button", { cls: "main" }, "Save");
+  box.onclose = null;
+  box.replaceChildren(h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    const n = (k) => Number(f[k].value);
+    if (await act(save, () => call("shopSave", { was: x?.name, name: f.name.value, price: n("price"), type: f.type.value, code: f.code.value.trim(), amount: n("amount"), category: f.category.value.trim(), minutes: n("minutes"), vip: f.vip.checked }), "Saved")) { box.close(); go("shop"); }
+  } }, h("h2", null, x ? "Edit item" : "Add an item"), field("Name", f.name), h("div", { cls: "two" }, field("Price", f.price), field("Type", f.type), field("Item code or kit name", f.code), field("How many", f.amount), field("Category", f.category), field("Minutes between buys", f.minutes)), h("datalist", { id: "cats" }, cats.map((c) => h("option", { value: c }))), h("label", { cls: "bar" }, f.vip, "VIP only"),
+  h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => box.close() }, "Cancel"), x && btn("Remove", async () => { box.close(); if (await confirmBox({ title: `Remove ${x.name}?`, text: "Players won't be able to buy it any more.", yes: "Remove", bad: true })) { await call("shopRemove", { name: x.name }); toast("Removed"); go("shop"); } }, "bad"))));
+  box.showModal();
+}
+let once = 0;
+function memberPick(done, label = "Discord name") {
+  const input = h("input", { placeholder: "Start typing their name", autocomplete: "off", "aria-label": label });
+  const list = h("div", { cls: "rows" });
+  let timer;
+  input.oninput = () => {
+    clearTimeout(timer);
+    const mine = ++once;
+    timer = setTimeout(async () => {
+      if (input.value.trim().length < 2) return list.replaceChildren();
+      const r = await act(null, () => call("members", { text: input.value.trim() }));
+      if (!r || mine !== once) return;
+      list.replaceChildren(...r.list.map((m) => h("button", { type: "button", cls: "pick row", onclick: () => { list.replaceChildren(); input.value = m.name; done(m); } }, h("b", { cls: "grow" }, m.name), h("span", { cls: "sub" }, m.user))), r.list.length ? "" : h("p", { cls: "sub out" }, "Nobody found."));
+    }, 400);
+  };
+  return h("div", null, input, list);
+}
+// Any bot command, as a form
+function commandForm(c) {
+  const wrap = h("div", { cls: "rows gap" });
+  const out = h("div");
+  const build = (sub) => {
+    const values = {};
+    const options = sub ? sub.options : c.options;
+    const inputs = options.map((o) => {
+      const name = `${o.name.replaceAll("-", " ")}${o.required ? "" : " (optional)"}`;
+      const set = (v) => { values[o.name] = v; };
+      if (o.type === "member") return h("div", null, field(name, h("span"), o.about), memberPick((m) => set(m.id), o.name));
+      let input;
+      if (o.choices) { input = pick([["", "Pick one"], ...o.choices.map(([t, v]) => [v, t])], ""); input.onchange = () => set(input.value); }
+      else if (o.type === "yesno") { input = pick([["", "Not set"], ["true", "Yes"], ["false", "No"]], ""); input.onchange = () => set(input.value); }
+      else if (o.type === "channel" || o.type === "role") {
+        input = pick([["", "Loading…"]], "");
+        input.onchange = () => set(input.value);
+        call(o.type === "channel" ? "channels" : "roles").then((r) => input.replaceChildren(h("option", { value: "" }, "None"), ...(r.channels ?? r.list).map((x) => h("option", { value: x.id }, x.name)))).catch(failed);
+      } else {
+        input = h("input", o.type === "number" ? { type: "number", min: o.min, max: o.max } : { autocomplete: "off" });
+        const hints = o.suggest && h("datalist", { id: `d${++once}` });
+        if (hints) { input.setAttribute("list", hints.id); input.after(hints); }
+        let timer;
+        const hint = () => { if (!hints) return; clearTimeout(timer); timer = setTimeout(() => call("suggest", { command: c.name, sub: sub?.name, option: o.name, text: input.value }).then((r) => hints.replaceChildren(...r.list.map((x) => h("option", { value: x })))).catch(() => {}), 250); };
+        input.oninput = () => { set(input.value); hint(); };
+        input.onfocus = hint;
+        return h("div", null, field(name, input, o.about), hints || null);
+      }
+      return field(name, input, o.about);
+    });
+    let post = null;
+    if (c.post) { post = pick([["", "Loading…"]], ""); call("channels").then((r) => post.replaceChildren(h("option", { value: "" }, "Pick a channel"), ...r.channels.map((x) => h("option", { value: x.id }, `#${x.name}`)))).catch(failed); }
+    const risky = /^(wipe-|clear-|banboom|temp-ban|restart|timedrestart|admin-embed|admin-spin|nuke|trigger|del-|console|unlink)/.test(c.name) || /^(clear|delete|remove)$/.test(sub?.name ?? "");
+    wrap.replaceChildren(...[subs, sub && h("p", { cls: "sub out" }, sub.about), h("div", { cls: "two" }, inputs, post && field("Post it in", post)),
+      h("div", null, btn("Run", async () => {
+        if (risky && !await confirmBox({ title: `Run /${c.name}${sub ? ` ${sub.name}` : ""}?`, text: sub?.about ?? c.about, yes: "Run it", bad: true })) return;
+        out.replaceChildren(h("p", { cls: "sub out" }, "Working…"));
+        try { out.replaceChildren(answer(await call("run", { name: c.name, sub: sub?.name, given: values, post: post?.value }))); } catch (err) { out.replaceChildren(); throw err; }
+      }, "main")), out].filter(Boolean));
+  };
+  const subs = c.subs.length ? pick(c.subs.map((s) => [s.name, `${s.name}: ${s.about}`]), c.subs[0].name, { "aria-label": "What to do" }) : null;
+  if (subs) subs.onchange = () => { out.replaceChildren(); build(c.subs.find((s) => s.name === subs.value)); };
+  build(c.subs[0]);
+  return wrap;
+}
+
+// ---------- Moving around ----------
+const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+let turn = 0, timer = null;
+function every(ms, job) {
+  const mine = turn;
+  const next = () => { timer = setTimeout(async () => {
+    if (mine !== turn) return;
+    if (!document.hidden) try { await job(); } catch (err) { if (err instanceof Gone) return over(); }
+    if (mine === turn && me) next();
+  }, ms); };
+  next();
+}
+async function go(name) {
+  const mine = ++turn;
+  clearTimeout(timer);
+  document.querySelector(".float")?.remove();
+  const [tab, ...rest] = name.split(":");
+  const same = go.now === name;
+  go.now = name;
+  for (const b of $("tabs").children) if (b.dataset.tab === (tab === "player" ? "players" : tab)) { b.setAttribute("aria-current", "page"); b.scrollIntoView({ block: "nearest", inline: "center" }); } else b.removeAttribute("aria-current");
+  if (!same) { draw(h("p", { cls: "mid" }, "Loading…")); scrollTo(0, 0); }
+  // A page that answers late must not draw over the one you've moved on to
+  const real = draw;
+  try { await (tab === "player" ? playerPage(rest.join(":")) : pages[tab]()); } catch (err) {
+    if (err instanceof Gone) return over();
+    if (mine === turn) real(h("div", { cls: "card" }, h("p", { cls: "out" }, err.message), h("div", null, h("button", { type: "button", cls: "main", onclick: () => go(name) }, "Try again"))));
+  }
+  if (mine !== turn && me) go(go.now);
+}
+async function begin() {
+  const token = location.hash.slice(1);
+  history.replaceState(null, "", "/owner"); // so the link isn't left in the address bar
+  if (!window.crypto?.subtle) return over("This browser is too old for the control panel.");
+  try {
+    if (/^[\w-]{43}$/.test(token)) {
+      const raw = unb64(token);
+      const link = await sha(enc.encode("cobalt-panel-key|"), raw);
+      const id = [...await sha(enc.encode("cobalt-panel-id|"), raw)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const secret = crypto.getRandomValues(new Uint8Array(32));
+      await use(id, link);
+      await call("hello", { secret: b64(secret) });
+      await use(id, await sha(link, secret)); // the link is dead from here: only this tab has the new key
+      try { sessionStorage.setItem("cobalt-panel", JSON.stringify({ id, raw: b64(me.raw) })); } catch { /* private mode: works until the tab closes */ }
+    } else {
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem("cobalt-panel")); } catch { /* nothing saved */ }
+      if (!saved) return over("Your control panel opens from a private link.");
+      await use(saved.id, unb64(saved.raw));
+    }
+  } catch (err) { return err instanceof Gone ? over() : over(err.message); }
+  $("tabs").replaceChildren(...TABS.map(([key, text]) => { const b = h("button", { type: "button", onclick: () => go(key) }, text); b.dataset.tab = key; return b; }));
+  $("tabs").hidden = $("leave").hidden = false;
+  $("leave").onclick = () => act($("leave"), async () => { await call("leave"); over("You're logged out."); });
+  await go("home");
+}
+addEventListener("hashchange", () => { if (location.hash.length > 40) location.reload(); });
+begin();

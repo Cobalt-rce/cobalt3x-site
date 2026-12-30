@@ -9,6 +9,6 @@
   "build": { "command": "node cloudflare/build.mjs" },
   "alias": { "@netlify/blobs": "./cloudflare/blobs.ts" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "SiteStore" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SiteStore"] }]
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "SiteStore" }, { "name": "RELAY", "class_name": "OwnerRelay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SiteStore"] }, { "tag": "v2", "new_sqlite_classes": ["OwnerRelay"] }]
 }
