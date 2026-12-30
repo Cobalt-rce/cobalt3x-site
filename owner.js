@@ -73,8 +73,9 @@ let me = null; // { id, raw, key }
 async function use(id, raw) { me = { id, raw, key: await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]) }; }
 class Gone extends Error {}
 // Pages are fetched ahead of time and kept, so they open straight away. Then they're checked for anything new.
+let rustFresh = false;
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "rust", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -146,7 +147,8 @@ function over(text = "This link has been used, or it ran out.") {
   me = null;
   kept.clear();
   try { sessionStorage.removeItem("cobalt-panel"); } catch { /* private mode */ }
-  $("tabs").hidden = $("leave").hidden = true;
+  $("tabs").hidden = $("menu").hidden = $("leave").hidden = $("shade").hidden = true;
+  document.body.classList.remove("in");
   state("");
   document.querySelector(".float")?.remove();
   draw(h("div", { cls: "card" }, h("h1", null, "Get a new link"), h("p", { cls: "out" }, text), h("p", { cls: "out" }, rich("Type **/cblt** in Discord and open the link it gives you. Only owners can do it."))));
@@ -176,7 +178,7 @@ const pages = {
         h("div", { cls: "stat" }, h("b", null, v.nextWipe ? long(v.nextWipe - Date.now()) : "Not set"), h("span", null, v.nextWipe ? `to wipe, ${date(v.nextWipe)}` : "next wipe")),
         h("div", { cls: "stat" }, h("b", null, num(v.linked)), h("span", null, "linked accounts"))),
       h("div", { cls: `card${v.purge.on ? " hot" : ""}` }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, v.purge.on ? "The purge is on" : "Purge event"), h("div", { cls: "sub" }, v.purge.on ? `${long(v.purge.until - Date.now())} left, ${num(v.purge.claimed)} kits claimed` : "All zones off, free boom kit for everyone")), h("button", { type: "button", cls: "purge", onclick: () => go("purge") }, v.purge.on ? "Open" : "Purge event"))),
-      v.test && h("div", { cls: "card" }, h("p", { cls: "out" }, rich("**Test mode is on.** Only you can use the bot. You can turn it off in Settings when you're ready."))),
+      v.test && h("div", { cls: "card" }, h("p", { cls: "out" }, rich("**Test mode is on.** Only you can use the bot. You can turn it off in Bot settings when you're ready."))),
       h("div", { cls: "card" }, h("h2", null, "On or off"), h("div", { cls: "rows" }, v.quick.map(([key, label, on]) => h("div", { cls: "row" }, h("span", { cls: "grow" }, label), toggle(on, (value) => call("setting", { key, value }), label))))),
       h("div", { cls: "card" }, h("h2", null, "Say something in game"), sayBox()),
       h("div", { cls: "card" }, h("h2", null, `Online now (${v.online.length})`), v.online.length ? h("div", { cls: "bar" }, v.online.map((n) => h("button", { type: "button", onclick: () => openPlayer(n) }, n))) : h("p", { cls: "sub out" }, "Nobody's on.")),
@@ -339,6 +341,49 @@ const pages = {
       v.items.length ? null : h("p", { cls: "mid" }, "The shop is empty."));
   },
 
+  async rust() {
+    const v = await call("rust", { fresh: rustFresh });
+    rustFresh = false;
+    if (!v.connected) return draw(h("h1", null, "Server settings"), h("div", { cls: "card" }, h("p", { cls: "out" }, "The Rust server isn't connected right now.")));
+    const shown = (x) => (typeof x === "boolean" ? (x ? "on" : "off") : String(x));
+    const group = (g) => {
+      const now = Object.fromEntries(g.items.map((i) => [i.cmd, i.value])), boxes = [];
+      const tag = h("span", { cls: "tag" });
+      const save = btn("Save", async () => {
+        const values = Object.fromEntries(boxes.map((b) => [b.cmd, b.get()]).filter(([cmd, x]) => x !== now[cmd]));
+        if (Object.values(values).some((x) => Number.isNaN(x))) return toast("One of those isn't a number", true);
+        const r = await call("rustSet", { values });
+        Object.assign(now, r.values);
+        boxes.forEach((b) => { if (Object.hasOwn(r.values, b.cmd)) b.put(r.values[b.cmd]); });
+        check();
+        toast(r.failed.length ? `Your server wouldn't change: ${r.failed.join(", ")}` : "Saved on your server", r.failed.length > 0);
+      }, "main");
+      const check = () => {
+        save.hidden = !boxes.some((b) => b.get() !== now[b.cmd]);
+        const n = g.items.filter((i) => now[i.cmd] !== i.normal).length;
+        tag.textContent = n ? `${n} changed` : "Normal";
+      };
+      const rows = g.items.map((i) => {
+        const about = h("div", { cls: "grow" }, h("b", null, i.label), h("div", { cls: "sub" }, `${i.help} Normal: ${shown(i.normal)}`));
+        if (typeof i.normal === "boolean") {
+          const box = h("input", { type: "checkbox", cls: "switch", checked: i.value, role: "switch", "aria-label": i.label, onchange: () => check() });
+          boxes.push({ cmd: i.cmd, normal: i.normal, get: () => box.checked, put: (x) => { box.checked = x; } });
+          return h("div", { cls: "row" }, about, box);
+        }
+        const input = h("input", { type: "number", min: i.min, max: i.max, step: "any", inputMode: "decimal", value: String(i.value), "aria-label": i.label, oninput: () => check() });
+        boxes.push({ cmd: i.cmd, normal: i.normal, get: () => (input.value.trim() === "" ? NaN : Number(input.value)), put: (x) => { input.value = String(x); } });
+        return h("div", { cls: "row rs-row" }, about, input);
+      });
+      const box = h("details", { cls: "card rs" }, h("summary", null, `${g.icon} ${g.name} `, tag), h("div", { cls: "rows" }, rows),
+        h("div", { cls: "bar" }, save, btn("Put back to normal", () => { boxes.forEach((b) => b.put(b.normal)); check(); toast("Press Save to send it"); })));
+      check();
+      return box;
+    };
+    draw(h("h1", null, "Server settings"),
+      h("p", { cls: "sub out" }, "These change your Rust server for everyone, straight away. If your server restarts, the bot puts them back."),
+      v.groups.length ? v.groups.map(group) : h("div", { cls: "card" }, h("p", { cls: "out" }, "Your server didn't send its settings. Try again in a minute.")),
+      h("div", null, btn("Read them from the server again", () => { rustFresh = true; return go("rust"); })));
+  },
   async settings() {
     const v = await look("settings");
     const one = (s) => {
@@ -359,7 +404,7 @@ const pages = {
       input.oninput = () => { save.hidden = input.value.trim() === String(s.value); };
       return h("div", { cls: "row wrap" }, about, h("div", { cls: "bar slim" }, input, save));
     };
-    draw(h("h1", null, "Settings"), v.groups.map((g) => (g.title === "Advanced" || g.title === "Other"
+    draw(h("h1", null, "Bot settings"), v.groups.map((g) => (g.title === "Advanced" || g.title === "Other"
       ? h("details", { cls: "card" }, h("summary", null, g.title), h("div", { cls: "rows" }, g.list.map(one)))
       : h("div", { cls: "card" }, h("h2", null, g.title), h("div", { cls: "rows" }, g.list.map(one))))));
   },
@@ -623,7 +668,22 @@ function commandForm(c) {
 }
 
 // ---------- Moving around ----------
-const TABS = [["home", "Home"], ["kits", "Kits and wipe"], ["builder", "Kit builder"], ["vehicles", "Vehicles"], ["purge", "Purge event"], ["broadcast", "Broadcast"], ["players", "Players"], ["console", "Console"], ["settings", "Settings"], ["commands", "Commands"], ["shop", "Shop"], ["channels", "Channels"], ["data", "Look through"], ["access", "Access"]];
+const TABS = [
+  ["Core", [["home", "Home", "🏠"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
+  ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
+  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"]]],
+  ["Server & community", [["broadcast", "Broadcast", "📢"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+];
+// On a phone the menu slides in from the left
+function menu(open) {
+  $("tabs").classList.toggle("open", open);
+  $("shade").hidden = !open;
+  $("menu").setAttribute("aria-expanded", String(open));
+  if (open) $("tabs").querySelector("[aria-current]")?.focus();
+}
+$("menu").onclick = () => menu(!$("tabs").classList.contains("open"));
+$("shade").onclick = () => menu(false);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("tabs").classList.contains("open")) { menu(false); $("menu").focus(); } });
 let turn = 0, timer = null;
 function every(ms, job) {
   const mine = turn;
@@ -641,7 +701,7 @@ async function go(name) {
   const [tab, ...rest] = name.split(":");
   const same = go.now === name;
   go.now = name;
-  for (const b of $("tabs").children) if (b.dataset.tab === (tab === "player" ? "players" : tab)) { b.setAttribute("aria-current", "page"); b.scrollIntoView({ block: "nearest", inline: "center" }); } else b.removeAttribute("aria-current");
+  for (const b of $("tabs").querySelectorAll("button")) if (b.dataset.tab === (tab === "player" ? "players" : tab)) { b.setAttribute("aria-current", "page"); b.scrollIntoView({ block: "nearest" }); } else b.removeAttribute("aria-current");
   used = null;
   touched = false;
   page.classList.toggle("wide", tab === "builder");
@@ -676,8 +736,10 @@ async function begin() {
       await use(saved.id, unb64(saved.raw));
     }
   } catch (err) { return over(err.message || undefined); }
-  $("tabs").replaceChildren(...TABS.map(([key, text]) => { const b = h("button", { type: "button", onclick: () => go(key) }, text); b.dataset.tab = key; return b; }));
-  $("tabs").hidden = $("leave").hidden = false;
+  $("tabs").replaceChildren(h("div", { cls: "brand" }, h("img", { src: "/cobalt-logo-sm.png", alt: "", width: 40, height: 40 }), h("div", null, h("b", null, "Cobalt 3x"), h("span", null, "Control panel"))),
+    h("div", { cls: "links" }, TABS.map(([title, list]) => [h("h3", null, title), list.map(([key, text, icon]) => { const b = h("button", { type: "button", onclick: () => { menu(false); go(key); } }, text); b.dataset.tab = key; b.dataset.icon = icon; return b; })])));
+  document.body.classList.add("in");
+  $("tabs").hidden = $("menu").hidden = $("leave").hidden = false;
   $("leave").onclick = () => act($("leave"), async () => { await call("leave"); over("You're logged out."); });
   await go("home");
   getAhead();

@@ -10,8 +10,9 @@
 <link rel="stylesheet" href="/owner.css">
 </head>
 <body>
-<header id="top"><img src="/cobalt-logo-sm.png" alt="" width="34" height="34"><b>Control panel</b><span id="state"></span><button id="leave" class="plain" hidden>Log out</button></header>
+<header id="top"><button id="menu" class="plain" aria-label="Menu" aria-controls="tabs" aria-expanded="false" hidden>☰</button><img src="/cobalt-logo-sm.png" alt="" width="34" height="34"><b>Control panel</b><span id="state"></span><button id="leave" class="plain" hidden>Log out</button></header>
 <nav id="tabs" aria-label="Pages" hidden></nav>
+<div id="shade" hidden></div>
 <main id="page"><p class="mid">Opening…</p></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="ask"></dialog>
