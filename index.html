@@ -638,7 +638,7 @@ window.addEventListener('hashchange',function(){closeMenu();route()});
 (function(){var s=document.createElement('script');s.src='https://js.tip4serv.com/tip4serv.min.js?v=1.0.25';s.setAttribute('data-store-id','24463');s.async=true;s.onerror=function(){};document.head.appendChild(s)})();
 document.addEventListener('click',function(e){var qb=e.target.closest&&e.target.closest('.qt button');if(qb){var f=qb.closest('.ft'),n=f.querySelector('.qn'),v=Math.max(1,Math.min(20,(+n.textContent||1)+(+qb.getAttribute('data-q'))));n.textContent=v;f.querySelector('.tp').textContent=((+f.getAttribute('data-p')||0)*v).toFixed(2);return}
  var a=e.target.closest&&e.target.closest('a.buy');if(!a)return;var sl=a.getAttribute('data-slug');
- /* Kits need the KAOS linked Discord role, so buyers must log in with Discord. Send them to the normal product page so login returns to it (the popup lost the item after login). */
+ /* Kits need the linked Discord role, so buyers must log in with Discord. Send them to the normal product page so login returns to it (the popup lost the item after login). */
  if(!sl||sl==='donations'||/^(elitekit1|champion-vip|elite-vip|resource-kit-v1|resource-kit-v2|ultra-vip|electrical-kit|component-kit|oil-rig-kit|bradley-kit)$/.test(sl)||!(window.Tip4Serv&&Tip4Serv.Checkout&&Tip4Serv.Checkout.open))return;
  try{e.preventDefault();Tip4Serv.Checkout.open({storeId:24463,products:[{product:sl,quantity:(function(){var q=a.closest('.ft').querySelector('.qn');return q?(+q.textContent||1):1})()}]})}catch(x){window.open(a.href,'_blank')}});
 function card(t){
@@ -883,7 +883,7 @@ function render(){
  L.forEach(function(p){tot+=p.w;g[p.rk]=(g[p.rk]||0)+p.w});
  $('sw-tiers').innerHTML=POOLS.map(function(t,i){return '<button type="button" class="sw-t" data-i="'+i+'" aria-pressed="'+(i===cur?'true':'false')+'"><span class="n">'+esc(t.n)+'</span><span class="g">'+esc(t.tag)+'</span><span class="p">'+esc(t.price)+' <small>'+esc(t.per)+'</small></span><span class="tp">Top prizes: <b>'+esc(t.top.join(' \u00b7 '))+'</b></span></button>'}).join('');
  var n=$('sw-note');n.className='sw-note'+(P.live?' live':'');
- n.innerHTML=P.live?'<b>Live now:</b> one free spin every 24 hours in our Discord. You need the KAOS linked role and the Cobalt server tag.':'<b>Paid spins are not ready yet.</b> We are still setting up the prizes. You can try a free demo spin below.';
+ n.innerHTML=P.live?'<b>Live now:</b> one free spin every 24 hours in our Discord. You need to be linked and the Cobalt server tag.':'<b>Paid spins are not ready yet.</b> We are still setting up the prizes. You can try a free demo spin below.';
  $('sw-chips').innerHTML='<span class="sw-chip">Prizes <b>'+L.length+'</b></span>'+(P.live?'<span class="sw-chip">Cooldown <b>24 hours</b></span>':'<span class="sw-chip">Cost <b>'+esc(P.price)+'</b> per spin</span>')+'<span class="sw-chip">Odds <b>shown below</b></span>';
  $('sw-vp').setAttribute('aria-label','Prize reel for '+P.n+': '+L.map(function(p){return p.t}).join(', '));
  $('sw-ctl').innerHTML=(P.live?'<span class="sw-lbl">One spin every 24 hours</span><a class="btn sw-go" href="'+CH+'" target="_blank" rel="noopener">Open #spin-the-wheel</a>':'<span class="sw-lbl">Choose a tier, then spin</span><button type="button" class="btn sw-go" disabled>Not ready yet</button>')
