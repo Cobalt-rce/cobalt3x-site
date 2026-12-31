@@ -23,4 +23,3 @@ ol{display:grid;gap:10px;margin:0;padding:0;list-style:none}li{display:flex;alig
 .time{display:flex;align-items:center;gap:10px;color:var(--mu)}.time::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--ok);animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
 .big{font-size:3.6rem;line-height:1;text-align:center}.mid h2{color:var(--tx);margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-button small{font:600 1rem Barlow,sans-serif;text-transform:none;opacity:.85}.or{text-align:center;color:var(--mu)}.second{background:#0b1838;border-color:var(--ln);box-shadow:none}.tag{padding:14px 16px;border-radius:13px;background:#050a1c;border:1.5px solid var(--ln);font:600 1.4rem Barlow,sans-serif;text-align:center;overflow-wrap:anywhere}

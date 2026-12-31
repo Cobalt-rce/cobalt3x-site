@@ -19,7 +19,7 @@ export async function link(req: Request): Promise<Response> {
   const mark = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${id}|${req.headers.get("cf-connecting-ip") || ""}`)));
   const ip = [...mark.slice(0, 8)].map((x) => x.toString(16).padStart(2, "0")).join("");
   const ns = (env as any).RELAY;
-  const r = await ns.get(ns.idFromName(id)).ask(JSON.stringify({ op: b.op, token: b.token, gamertag: typeof b.gamertag === "string" ? b.gamertag : "", sure: b.sure === true, ip }));
+  const r = await ns.get(ns.idFromName(id)).ask(JSON.stringify({ op: b.op, token: b.token, gamertag: typeof b.gamertag === "string" ? b.gamertag : "", ip }));
   if (r.status !== 200 || !r.m) return say(503, { error: away });
   try { return say(200, JSON.parse(r.m)); } catch { return say(503, { error: away }); }
 }
