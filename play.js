@@ -33,7 +33,7 @@
   }
 
   // ---------- Pieces ----------
-  const hero = (pic, title, ...text) => h("div", { cls: "hero" }, h("img", { src: `/play-${pic}.webp`, alt: "", width: 1600, height: 1100, decoding: "async" }), h("div", null, h("h1", null, title), ...text));
+  const hero = (pic, title, ...text) => h("div", { cls: `hero${pic ? " pic" : ""}` }, pic && h("img", { src: `/play-${pic}.webp`, alt: "", decoding: "async" }), h("div", null, h("h1", null, title), ...text));
   const row = (ic, title, sub, right, cls) => h("li", null, ic && h("span", { cls: "ic" }, icon(ic)), h("div", { cls: "t" }, h("b", null, title), sub && h("span", null, sub)), right && h("em", { cls: cls || "" }, right));
   const none = (text) => h("p", { cls: "none" }, text);
   const soon = "This opens when our new bot goes live. Join our Discord to hear when.";
@@ -47,10 +47,10 @@
     return box;
   }
   const BOARDS = { kills: ["Kills", (r) => num(r[1]), (r) => `${(r[1] / Math.max(1, r[2])).toFixed(2)} K/D`], hours: ["Hours", (r) => hours(r[1]), null], scrap: ["Scrap", (r) => num(r[1]), null] };
-  const small = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}m` : n >= 1e4 ? `${Math.floor(n / 1000)}k` : num(n));
-  function podium(which) {
-    const list = P().boards?.[which] ?? [];
-    return h("div", { cls: "pod" }, h("img", { src: "/play-boards.webp", alt: "", width: 1600, height: 1100 }), [0, 1, 2].map((i) => list[i] && h("div", { cls: `p${i + 1}` }, h("b", null, which === "hours" ? hours(list[i][1]) : small(list[i][1])), h("span", null, list[i][0]))));
+  function topThree(which) {
+    const [one, ...rest] = (P().boards?.[which] ?? []).slice(0, 3), [, big, sub] = BOARDS[which];
+    return [h("div", { cls: "first" }, h("i", null, "1"), h("div", null, h("b", null, one[0]), sub && h("span", null, sub(one))), h("em", null, big(one))),
+      rest.length ? h("ul", { cls: "rows" }, rest.map((r, i) => h("li", { cls: `r${i + 2}` }, h("span", { cls: "n" }, String(i + 2)), h("div", { cls: "t" }, h("b", null, r[0]), sub && h("span", null, sub(r))), h("em", { cls: "big" }, big(r))))) : null];
   }
   const kitRow = (k) => {
     const ready = k.own && !k.locked && k.ready <= now();
@@ -65,20 +65,20 @@
     home: () => [hero("home", "Player portal", status()), h("div", { cls: "wrap" },
       h("section", null, h("h2", null, "Next wipe"), h("p", null, "Every Thursday at 6pm, UK time."), clock()),
       mine ? h("section", null, h("h2", null, "You"), card()) : h("section", null, h("h2", null, "See your own stats"), h("p", null, "Link your gamertag once and your scrap, kills, hours and kits show up here."), h("a", { cls: "btn", href: "#me" }, "Link my account")),
-      h("section", null, h("h2", null, "Top killers"), P().boards?.kills?.length ? [podium("kills"), h("a", { cls: "btn soft wide", href: "#boards" }, "Full leaderboards")] : open() ? none("Nobody's on the board yet. First kill takes it.") : waiting()),
+      h("section", null, h("h2", null, "Top killers"), P().boards?.kills?.length ? [topThree("kills"), h("a", { cls: "btn soft wide", href: "#boards" }, "Full leaderboards")] : open() ? none("Nobody's on the board yet. First kill takes it.") : waiting()),
       h("section", null, h("h2", null, "More"), h("ul", { cls: "rows" }, [["bounties", "aim", "Bounties", P().bounties?.length ? `${P().bounties.length} on the server right now` : "Kill streaks put a price on your head"], ["guide", "book", "How to play", "Gestures, base protection and wipe info"]].map(([to, ic, a, b]) => h("li", null, h("span", { cls: "ic" }, icon(ic)), h("a", { cls: "t", href: `#${to}` }, h("b", null, a), h("span", null, b)))))))],
 
     boards: () => {
       const list = P().boards?.[board] ?? [], [, big, sub] = BOARDS[board], me = mine?.tag?.toLowerCase(), rank = mine?.rank?.[board];
       const line = (r, i) => h("li", { cls: r[0].toLowerCase() === me ? "mine" : "" }, h("span", { cls: "n" }, String(i + 1)), h("div", { cls: "t" }, h("b", null, r[0]), sub && h("span", null, sub(r))), h("em", { cls: "big" }, big(r)));
-      return [h("div", { cls: "wrap" }, h("section", null, h("h1", null, "Leaderboards"), h("div", { cls: "pick", role: "group", "aria-label": "Which leaderboard", style: "margin-top:20px" }, Object.entries(BOARDS).map(([k, [n]]) => h("button", { type: "button", "aria-pressed": String(k === board), onclick: () => { board = k; draw(true); } }, n))),
-        !open() ? waiting() : !list.length ? none("Nobody's on this board yet.") : [podium(board), h("ul", { cls: "rows" }, list.slice(3).map((r, i) => line(r, i + 3)), rank > list.length && line([mine.tag, ...({ kills: [mine.kills, mine.deaths], hours: [mine.minutes], scrap: [mine.wallet + mine.bank] })[board]], rank - 1))]))];
+      return [hero("", "Leaderboards"), h("div", { cls: "wrap" }, h("section", null, h("div", { cls: "pick", role: "group", "aria-label": "Which leaderboard" }, Object.entries(BOARDS).map(([k, [n]]) => h("button", { type: "button", "aria-pressed": String(k === board), onclick: () => { board = k; draw(true); } }, n))),
+        !open() ? waiting() : !list.length ? none("Nobody's on this board yet.") : [topThree(board), h("ul", { cls: "rows" }, list.slice(3).map((r, i) => line(r, i + 3)), rank > list.length && line([mine.tag, ...({ kills: [mine.kills, mine.deaths], hours: [mine.minutes], scrap: [mine.wallet + mine.bank] })[board]], rank - 1))]))];
     },
 
     bounties: () => { const b = P().bounty; return [hero("bounty", "Bounties", h("p", null, b ? `Get ${b.streak} kills without dying and there's a price on your head. Whoever kills you gets paid.` : "Kill streaks put a price on your head.")), h("div", { cls: "wrap" }, h("section", null, h("h2", null, "Wanted now"),
       !open() ? waiting() : P().bounties?.length ? h("ul", { cls: "rows" }, P().bounties.map(([n, r]) => row("aim", n, "Kill them to claim it", num(r), "gold"))) : none("Nobody's wanted right now.")), b && h("section", null, h("h2", null, "How it pays"), h("ul", { cls: "rows" }, row("star", "Claim a bounty", "Paid as soon as you get the kill", num(b.reward), "gold"), row("aim", "Every kill", "No streak needed", num(P().pay?.kill), "gold"))))]; },
 
-    rewards: () => { const p = P().pay, n = P().nuke; return [hero("rewards", "Free rewards", h("p", null, `Everything here is free. It's paid in ${money()} you spend in our Discord shop.`)), h("div", { cls: "wrap" },
+    rewards: () => { const p = P().pay, n = P().nuke; return [hero("", "Free rewards", h("p", null, `Everything here is free. It's paid in ${money()} you spend in our Discord shop.`)), h("div", { cls: "wrap" },
       n && n.expires > now() && h("section", null, h("h2", null, "Nuke dropped"), h("p", null, `Claim ${num(n.reward)} ${money()} in our Discord before it runs out in ${long(n.expires - now())}.`), ext(INVITE, "btn", "Claim in Discord")),
       h("div", { cls: "two" }, h("section", null, h("h2", null, "Every day"), !open() ? waiting() : h("ul", { cls: "rows" }, row("gift", "Daily reward", ["Type ", h("code", null, "/daily"), ` for ${num(p?.daily)}`], ...(mine?.daily !== undefined ? when(mine.daily) : [num(p?.daily), "gold"])), row("star", "Daily spin", ["Type ", h("code", null, "/spin"), " while you wear our server tag"], ...(mine?.spin !== undefined ? when(mine.spin) : ["Free", "go"])))),
         h("section", null, h("h2", null, "Just by playing"), !open() ? waiting() : h("ul", { cls: "rows" }, row("aim", "Every kill", null, num(p?.kill), "gold"), row("day", `Every ${p?.playtime} minutes`, "While you're on the server", num(p?.minutes), "gold"), row("star", "Every bounty", null, num(P().bounty?.reward), "gold")))),
@@ -93,14 +93,14 @@
         h("section", null, h("h2", null, "Scrap shop"), h("p", null, `Costs ${money()}. Type `, h("code", null, "/shop"), " in our Discord to buy."), !list.length ? waiting() : [h("input", { cls: "find", type: "search", value: find, placeholder: "Search the scrap shop", "aria-label": "Search the scrap shop", oninput: (e) => { find = e.target.value; const s = find.trim().toLowerCase(); fill(list.filter((x) => !s || x[0].toLowerCase().includes(s))); } }), box]))];
     },
 
-    guide: () => [hero("guide", "How to play", h("p", null, "3x gather, teams of up to 5, and a fresh wipe every Thursday at 6pm UK time.")), h("div", { cls: "wrap" },
+    guide: () => [hero("", "How to play", h("p", null, "3x gather, teams of up to 5, and a fresh wipe every Thursday at 6pm UK time.")), h("div", { cls: "wrap" },
       h("section", null, h("h2", null, "Start here"), h("ol", { cls: "steps" }, [["Join the server", "Search “Cobalt 3x” in the community servers list."], ["Link your account", ["Type ", h("code", null, "/link"), " in our Discord with your gamertag, then do the two quick chats it gives you in game."]], ["Use quick chat for everything", "Kits, vehicles and base protection all work with gestures. No typing."]].map(([a, b]) => h("li", null, h("b", null, a), h("span", null, b)))), h("p", { style: "margin-top:24px" }, ext(INVITE, "btn", "Open our Discord"))),
       h("section", { cls: "zones" }, h("h2", null, "Base protection"), h("p", null, "Stand at your base. Team leader does ", h("b", null, "Can I Build Around Here?"), " then ", h("b", null, "Yes"), ". Use ", h("b", null, "Goodbye"), " instead of Yes to remove it."), h("ul", { cls: "rows" }, [["#4be39f", "Green", "Someone in your team is online. You can be raided."], ["#5a94ff", "Blue", "You all just logged off. 5 minutes until it's protected, and you can still be raided."], ["#ff6b66", "Red", "Protected. Nobody can damage your base."]].map(([c, a, b]) => h("li", null, h("em", { style: `background:${c}` }), h("div", { cls: "t" }, h("b", null, a), h("span", null, b)))))),
       h("div", { cls: "two" }, h("section", null, h("h2", null, "Kit gestures"), !open() ? waiting() : h("ul", { cls: "rows" }, (P().kits ?? []).map((k) => row("hand", k.gesture, k.name, `Every ${every(k.minutes)}`)))),
         h("section", null, h("h2", null, "Vehicles"), h("p", null, "Do ", h("b", null, "Let's Go"), " first, then the gesture."), !open() ? waiting() : h("ul", { cls: "rows" }, (P().vehicles ?? []).map((v) => row("ride", v.name, `Gesture: ${v.gesture}`, `Every ${every(v.minutes)}`))))))],
 
     me: () => {
-      if (!login) return [hero("me", "Link your account", h("p", null, "Do it once, then your scrap, stats and kits are always here.")), h("div", { cls: "wrap" }, h("section", null, why && h("p", { cls: "err", role: "alert", style: "margin-bottom:24px" }, why), h("ol", { cls: "steps" }, [["Join our Discord", ["Type ", h("code", null, "/link"), " with your gamertag."]], ["Hop in game", "Do the two quick chats the bot gives you."], ["Press Open my page", "It's in the message the bot sends you. You'll stay logged in on this device."]].map(([a, b]) => h("li", null, h("b", null, a), h("span", null, b)))), h("p", { style: "margin-top:26px" }, ext(INVITE, "btn", "Open our Discord")), h("p", { style: "margin-top:18px;color:var(--mu)" }, "Already linked? Type /link with your gamertag again for a new link.")))];
+      if (!login) return [hero("", "Link your account", h("p", null, "Do it once, then your scrap, stats and kits are always here.")), h("div", { cls: "wrap" }, h("section", null, why && h("p", { cls: "err", role: "alert", style: "margin-bottom:24px" }, why), h("ol", { cls: "steps" }, [["Join our Discord", ["Type ", h("code", null, "/link"), " with your gamertag."]], ["Hop in game", "Do the two quick chats the bot gives you."], ["Press Open my page", "It's in the message the bot sends you. You'll stay logged in on this device."]].map(([a, b]) => h("li", null, h("b", null, a), h("span", null, b)))), h("p", { style: "margin-top:26px" }, ext(INVITE, "btn", "Open our Discord")), h("p", { style: "margin-top:18px;color:var(--mu)" }, "Already linked? Type /link with your gamertag again for a new link.")))];
       if (!mine) return [h("div", { cls: "wrap" }, h("section", null, why ? [h("p", { cls: "err", role: "alert" }, why), h("p", { style: "margin-top:16px" }, h("button", { type: "button", cls: "btn", onclick: () => { why = ""; draw(true); load(); } }, "Try again"))] : none("Loading your page…")))];
       const r = mine.rank ?? {}, order = (k) => (!k.own ? 3 : k.locked ? 2 : k.ready > now() ? 1 : 0);
       return [h("div", { cls: "wrap" }, h("section", { cls: "me" }, h("div", { cls: "who" }, face(mine), h("div", null, h("h1", null, mine.tag), h("p", { cls: `live${mine.online ? " on" : ""}` }, h("i"), mine.online ? "In game now" : "Not in game"))), nums()),
