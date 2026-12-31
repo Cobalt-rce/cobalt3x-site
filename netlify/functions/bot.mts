@@ -7,6 +7,9 @@ import { BOT_PUBLIC_KEY } from "../bot-key.ts";
 const no = (why: string, status = 400) => new Response(why, { status });
 const num = (v: any, max: number) => (Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v) : 0);
 const txt = (v: any) => String(v ?? "").slice(0, 60);
+// Only plain text, numbers, lists and simple objects, and not too many of them
+const tidy = (v: any, deep = 0): any => (typeof v === "string" ? txt(v) : typeof v === "number" ? (Number.isFinite(v) ? v : 0) : typeof v === "boolean" ? v : deep > 4 || !v ? null
+  : Array.isArray(v) ? v.slice(0, 200).map((x) => tidy(x, deep + 1)) : Object.fromEntries(Object.entries(v).slice(0, 30).map(([k, x]) => [txt(k), tidy(x, deep + 1)])));
 
 export default async (req: Request) => {
   const text = await req.text();
@@ -27,6 +30,7 @@ export default async (req: Request) => {
   if (b.status) await store.setJSON("status", { ts, online: true, players: num(b.status.players, 1000), max: num(b.status.max, 1000), queue: num(b.status.queue, 1000) });
   if (Array.isArray(b.events)) await store.setJSON("events", { ts, events: b.events.slice(0, 6).map((e: any) => ({ name: txt(e.name), status: txt(e.status), at: num(e.at, 1e14) })) });
   if (Array.isArray(b.kills)) await store.setJSON("kills", { ts, top: b.kills.slice(0, 10).map((p: any) => ({ name: txt(p.name), kills: num(p.kills, 1e6), deaths: num(p.deaths, 1e6) })) });
+  if (b.portal && typeof b.portal === "object") await store.setJSON("portal", { ts, v: tidy(b.portal) }); // the player portal, /play
   // Store orders, read by the purchases, top buyers and goal pages. Each order is kept once, by its id.
   if (Array.isArray(b.orders)) {
     const buys = getStore({ name: "purchases", consistency: "strong" });

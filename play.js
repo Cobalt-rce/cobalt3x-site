@@ -1,0 +1,159 @@
+// The player portal, /play. Boards, bounties and gestures come from /api/play. A player's own page comes from /api/me, after /link in Discord.
+"use strict";
+(() => {
+  const page = document.getElementById("page"), INVITE = "https://discord.gg/cobalt3x", $all = (s) => document.querySelectorAll(s);
+  const keep = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode: works until the tab closes */ } } };
+  let login = "", mine = null, why = "", play = null, kits = null, late = 0, board = "kills", find = "", shown = "";
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props ?? {})) k === "cls" ? (e.className = v) : k in e ? (e[k] = v) : e.setAttribute(k, v);
+    e.append(...kids.flat(3).filter((x) => x !== null && x !== undefined && x !== false));
+    return e;
+  }
+  const ICONS = {
+    home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6", shop: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M9 20v-6h6v6",
+    gift: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C7 7 7 2.500 9.500 3S12 7 12 7s0-4.500 2.500-4S17 7 12 7", cup: "M7 4h10v6a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v4M8 20h8",
+    you: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7", aim: "M12 20a8 8 0 100-16 8 8 0 000 16zM12 1v6M12 17v6M1 12h6M17 12h6", book: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14",
+    hand: "M8 12V5a1.700 1.700 0 013.400 0v6M11.400 11V4a1.700 1.700 0 013.400 0v7M14.800 11V6a1.700 1.700 0 013.400 0v9c0 4-2.500 6-6 6-4 0-5-2-8-7-.8-1.500 1-2.800 2.300-1.500L8 14", day: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 3", star: "M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300 7.600 14 3 9.600l6.300-.8z", ride: "M3 16v-3l3-5h9l4 5h2v3h-2M8 16h7M5.500 19a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17.500 19a2.500 2.500 0 100-5 2.500 2.500 0 000 5z",
+  };
+  function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICONS[name]); s.append(p); return s; }
+  const num = (n) => Number(n || 0).toLocaleString("en-GB"), now = () => Date.now() + late;
+  const long = (ms) => { const m = Math.max(1, Math.ceil(ms / 60_000)), d = Math.floor(m / 1440), hr = Math.floor((m % 1440) / 60); return d ? `${d}d ${hr}h` : hr ? `${hr}h ${m % 60}m` : `${m}m`; };
+  const every = (m) => (m >= 1440 && m % 1440 === 0 ? (m === 1440 ? "24 hours" : `${m / 1440} days`) : m >= 60 && m % 60 === 0 ? (m === 60 ? "hour" : `${m / 60} hours`) : `${m} minutes`);
+  const hours = (m) => (m < 60 ? `${Math.round(m)}m` : `${num(Math.floor(m / 60))}h`);
+  const money = () => play?.portal?.currency || mine?.currency || "Cobalt Scrap", P = () => play?.portal ?? {}, open = () => Boolean(play?.portal && !play.portal.soon);
+  const ext = (href, cls, ...kids) => h("a", { href, cls, target: "_blank", rel: "noopener" }, ...kids);
+
+  // Next Thursday 6pm in the UK, whatever the time zone or clocks
+  function wipe() {
+    const uk = (t) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(t).map((x) => [x.type, x.value])); return p; };
+    const t = new Date(now()); t.setUTCMinutes(0, 0, 0);
+    for (let i = 1; i <= 8 * 24; i += 1) { const at = t.getTime() + i * 3_600_000, p = uk(at); if (p.weekday === "Thu" && p.hour === "18") return at; }
+    return 0;
+  }
+
+  // ---------- Pieces ----------
+  const hero = (pic, title, ...text) => h("div", { cls: "hero" }, h("img", { src: `/play-${pic}.webp`, alt: "", width: 1600, height: 1100, decoding: "async" }), h("div", null, h("h1", null, title), ...text));
+  const row = (ic, title, sub, right, cls) => h("li", null, ic && h("span", { cls: "ic" }, icon(ic)), h("div", { cls: "t" }, h("b", null, title), sub && h("span", null, sub)), right && h("em", { cls: cls || "" }, right));
+  const none = (text) => h("p", { cls: "none" }, text);
+  const soon = "This opens when our new bot goes live. Join our Discord to hear when.";
+  const waiting = () => none(play ? (play.portal ? soon : "The numbers aren't loading right now. Try again in a minute.") : "Loading…");
+  const face = (v) => (v.avatar ? h("img", { src: v.avatar, alt: "", width: 64, height: 64 }) : h("span", { cls: "face", "aria-hidden": "true" }, v.tag[0]));
+  const status = () => { const s = play?.status, on = s && now() - s.ts < 300_000; return h("p", { cls: `live${on ? " on" : ""}` }, h("i"), on ? `${s.players} of ${s.max} online${s.queue ? `, ${s.queue} in the queue` : ""}` : "Search “Cobalt 3x” in game to join"); };
+  function clock() {
+    const box = h("div", { cls: "clock", role: "timer", "aria-label": "Time until the next wipe" }), at = wipe();
+    const tick = () => { const s = Math.max(0, Math.floor((at - now()) / 1000)), v = [["days", Math.floor(s / 86400)], ["hours", Math.floor(s / 3600) % 24], ["mins", Math.floor(s / 60) % 60], ["secs", s % 60]]; if (!box.firstChild) box.append(...v.map(([n]) => h("div", null, h("b"), h("span", null, n)))); v.forEach(([, x], i) => { box.children[i].firstChild.textContent = String(x).padStart(2, "0"); }); };
+    tick(); const id = setInterval(() => (box.isConnected ? tick() : clearInterval(id)), 1000);
+    return box;
+  }
+  const BOARDS = { kills: ["Kills", (r) => num(r[1]), (r) => `${(r[1] / Math.max(1, r[2])).toFixed(2)} K/D`], hours: ["Hours", (r) => hours(r[1]), null], scrap: ["Scrap", (r) => num(r[1]), null] };
+  const small = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}m` : n >= 1e4 ? `${Math.floor(n / 1000)}k` : num(n));
+  function podium(which) {
+    const list = P().boards?.[which] ?? [];
+    return h("div", { cls: "pod" }, h("img", { src: "/play-boards.webp", alt: "", width: 1600, height: 1100 }), [0, 1, 2].map((i) => list[i] && h("div", { cls: `p${i + 1}` }, h("b", null, which === "hours" ? hours(list[i][1]) : small(list[i][1])), h("span", null, list[i][0]))));
+  }
+  const kitRow = (k) => {
+    const ready = k.own && !k.locked && k.ready <= now();
+    return row("hand", k.name, k.own ? `Gesture: ${k.gesture}` : "You don't have this one", k.own ? (k.locked ? (k.opens ? `Opens in ${long(k.opens - now())}` : "Locked") : ready ? "Ready" : long(k.ready - now())) : null, ready ? "go" : "");
+  };
+  const when = (at) => [at <= now() ? "Ready" : long(at - now()), at <= now() ? "go" : ""];
+
+  // ---------- Pages ----------
+  const card = () => h("a", { href: "#me", cls: "me", style: "color:inherit;text-decoration:none" }, h("div", { cls: "who" }, face(mine), h("div", null, h("h2", null, mine.tag), h("p", { cls: `live${mine.online ? " on" : ""}` }, h("i"), mine.online ? "In game now" : "Not in game"))), nums());
+  const nums = () => h("div", { cls: "nums" }, h("div", { cls: "gold" }, h("b", null, num(mine.wallet + mine.bank)), h("span", null, mine.currency)), [[num(mine.kills), "kills"], [(mine.kills / Math.max(1, mine.deaths)).toFixed(2), "K/D"], [hours(mine.minutes), "played"]].map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b))));
+  const PAGES = {
+    home: () => [hero("home", "Player portal", status()), h("div", { cls: "wrap" },
+      h("section", null, h("h2", null, "Next wipe"), h("p", null, "Every Thursday at 6pm, UK time."), clock()),
+      mine ? h("section", null, h("h2", null, "You"), card()) : h("section", null, h("h2", null, "See your own stats"), h("p", null, "Link your gamertag once and your scrap, kills, hours and kits show up here."), h("a", { cls: "btn", href: "#me" }, "Link my account")),
+      h("section", null, h("h2", null, "Top killers"), P().boards?.kills?.length ? [podium("kills"), h("a", { cls: "btn soft wide", href: "#boards" }, "Full leaderboards")] : open() ? none("Nobody's on the board yet. First kill takes it.") : waiting()),
+      h("section", null, h("h2", null, "More"), h("ul", { cls: "rows" }, [["bounties", "aim", "Bounties", P().bounties?.length ? `${P().bounties.length} on the server right now` : "Kill streaks put a price on your head"], ["guide", "book", "How to play", "Gestures, base protection and wipe info"]].map(([to, ic, a, b]) => h("li", null, h("span", { cls: "ic" }, icon(ic)), h("a", { cls: "t", href: `#${to}` }, h("b", null, a), h("span", null, b)))))))],
+
+    boards: () => {
+      const list = P().boards?.[board] ?? [], [, big, sub] = BOARDS[board], me = mine?.tag?.toLowerCase(), rank = mine?.rank?.[board];
+      const line = (r, i) => h("li", { cls: r[0].toLowerCase() === me ? "mine" : "" }, h("span", { cls: "n" }, String(i + 1)), h("div", { cls: "t" }, h("b", null, r[0]), sub && h("span", null, sub(r))), h("em", { cls: "big" }, big(r)));
+      return [h("div", { cls: "wrap" }, h("section", null, h("h1", null, "Leaderboards"), h("div", { cls: "pick", role: "group", "aria-label": "Which leaderboard", style: "margin-top:20px" }, Object.entries(BOARDS).map(([k, [n]]) => h("button", { type: "button", "aria-pressed": String(k === board), onclick: () => { board = k; draw(true); } }, n))),
+        !open() ? waiting() : !list.length ? none("Nobody's on this board yet.") : [podium(board), h("ul", { cls: "rows" }, list.slice(3).map((r, i) => line(r, i + 3)), rank > list.length && line([mine.tag, ...({ kills: [mine.kills, mine.deaths], hours: [mine.minutes], scrap: [mine.wallet + mine.bank] })[board]], rank - 1))]))];
+    },
+
+    bounties: () => { const b = P().bounty; return [hero("bounty", "Bounties", h("p", null, b ? `Get ${b.streak} kills without dying and there's a price on your head. Whoever kills you gets paid.` : "Kill streaks put a price on your head.")), h("div", { cls: "wrap" }, h("section", null, h("h2", null, "Wanted now"),
+      !open() ? waiting() : P().bounties?.length ? h("ul", { cls: "rows" }, P().bounties.map(([n, r]) => row("aim", n, "Kill them to claim it", num(r), "gold"))) : none("Nobody's wanted right now.")), b && h("section", null, h("h2", null, "How it pays"), h("ul", { cls: "rows" }, row("star", "Claim a bounty", "Paid as soon as you get the kill", num(b.reward), "gold"), row("aim", "Every kill", "No streak needed", num(P().pay?.kill), "gold"))))]; },
+
+    rewards: () => { const p = P().pay, n = P().nuke; return [hero("rewards", "Free rewards", h("p", null, `Everything here is free. It's paid in ${money()} you spend in our Discord shop.`)), h("div", { cls: "wrap" },
+      n && n.expires > now() && h("section", null, h("h2", null, "Nuke dropped"), h("p", null, `Claim ${num(n.reward)} ${money()} in our Discord before it runs out in ${long(n.expires - now())}.`), ext(INVITE, "btn", "Claim in Discord")),
+      h("div", { cls: "two" }, h("section", null, h("h2", null, "Every day"), !open() ? waiting() : h("ul", { cls: "rows" }, row("gift", "Daily reward", ["Type ", h("code", null, "/daily"), ` for ${num(p?.daily)}`], ...(mine?.daily !== undefined ? when(mine.daily) : [num(p?.daily), "gold"])), row("star", "Daily spin", ["Type ", h("code", null, "/spin"), " while you wear our server tag"], ...(mine?.spin !== undefined ? when(mine.spin) : ["Free", "go"])))),
+        h("section", null, h("h2", null, "Just by playing"), !open() ? waiting() : h("ul", { cls: "rows" }, row("aim", "Every kill", null, num(p?.kill), "gold"), row("day", `Every ${p?.playtime} minutes`, "While you're on the server", num(p?.minutes), "gold"), row("star", "Every bounty", null, num(P().bounty?.reward), "gold")))),
+      h("section", null, h("h2", null, "Free kits"), !open() ? waiting() : P().kits?.some((k) => k.free) ? h("ul", { cls: "rows" }, P().kits.filter((k) => k.free).map((k) => row("hand", k.name, `Gesture: ${k.gesture}`, k.locked ? "Locked" : `Every ${every(k.minutes)}`))) : none("No free kits right now.")))]; },
+
+    shop: () => {
+      const list = P().shop ?? [], q = find.trim().toLowerCase(), hits = list.filter((s) => !q || s[0].toLowerCase().includes(q)), box = h("div");
+      const fill = (rows) => { const cats = new Map(); for (const s of rows) cats.set(s[3], [...(cats.get(s[3]) ?? []), s]); box.replaceChildren(...(rows.length ? [...cats].flatMap(([c, l]) => [h("h3", { cls: "cat" }, c), h("ul", { cls: "rows" }, l.map((s) => h("li", null, h("div", { cls: "t" }, h("b", null, s[0]), s[2] > 1 && h("span", null, `${num(s[2])} at a time`)), h("em", { cls: "gold" }, num(s[1])))))]) : [none("Nothing with that name.")])); };
+      fill(hits);
+      return [hero("shop", "Shop", h("p", null, "Buy kits in our store, or spend the scrap you've earned.")), h("div", { cls: "wrap" },
+        h("section", null, h("h2", null, "Kits"), h("p", null, "One payment. Claim it again and again with a gesture in game."), h("div", { cls: "kits" }, (kits ?? []).map((k) => h("article", { cls: "kit" }, k.img ? h("img", { src: k.img, alt: "", loading: "lazy", width: 460, height: 440 }) : h("span"), h("div", null, h("h3", null, k.name), h("p", null, `${k.text} Claim it ${k.every}.`)), ext(k.link, "btn", `Get it for £${Number(k.price).toFixed(2)}`))))),
+        h("section", null, h("h2", null, "Scrap shop"), h("p", null, `Costs ${money()}. Type `, h("code", null, "/shop"), " in our Discord to buy."), !list.length ? waiting() : [h("input", { cls: "find", type: "search", value: find, placeholder: "Search the scrap shop", "aria-label": "Search the scrap shop", oninput: (e) => { find = e.target.value; const s = find.trim().toLowerCase(); fill(list.filter((x) => !s || x[0].toLowerCase().includes(s))); } }), box]))];
+    },
+
+    guide: () => [hero("guide", "How to play", h("p", null, "3x gather, teams of up to 5, and a fresh wipe every Thursday at 6pm UK time.")), h("div", { cls: "wrap" },
+      h("section", null, h("h2", null, "Start here"), h("ol", { cls: "steps" }, [["Join the server", "Search “Cobalt 3x” in the community servers list."], ["Link your account", ["Type ", h("code", null, "/link"), " in our Discord with your gamertag, then do the two quick chats it gives you in game."]], ["Use quick chat for everything", "Kits, vehicles and base protection all work with gestures. No typing."]].map(([a, b]) => h("li", null, h("b", null, a), h("span", null, b)))), h("p", { style: "margin-top:24px" }, ext(INVITE, "btn", "Open our Discord"))),
+      h("section", { cls: "zones" }, h("h2", null, "Base protection"), h("p", null, "Stand at your base. Team leader does ", h("b", null, "Can I Build Around Here?"), " then ", h("b", null, "Yes"), ". Use ", h("b", null, "Goodbye"), " instead of Yes to remove it."), h("ul", { cls: "rows" }, [["#4be39f", "Green", "Someone in your team is online. You can be raided."], ["#5a94ff", "Blue", "You all just logged off. 5 minutes until it's protected, and you can still be raided."], ["#ff6b66", "Red", "Protected. Nobody can damage your base."]].map(([c, a, b]) => h("li", null, h("em", { style: `background:${c}` }), h("div", { cls: "t" }, h("b", null, a), h("span", null, b)))))),
+      h("div", { cls: "two" }, h("section", null, h("h2", null, "Kit gestures"), !open() ? waiting() : h("ul", { cls: "rows" }, (P().kits ?? []).map((k) => row("hand", k.gesture, k.name, `Every ${every(k.minutes)}`)))),
+        h("section", null, h("h2", null, "Vehicles"), h("p", null, "Do ", h("b", null, "Let's Go"), " first, then the gesture."), !open() ? waiting() : h("ul", { cls: "rows" }, (P().vehicles ?? []).map((v) => row("ride", v.name, `Gesture: ${v.gesture}`, `Every ${every(v.minutes)}`))))))],
+
+    me: () => {
+      if (!login) return [hero("me", "Link your account", h("p", null, "Do it once, then your scrap, stats and kits are always here.")), h("div", { cls: "wrap" }, h("section", null, why && h("p", { cls: "err", role: "alert", style: "margin-bottom:24px" }, why), h("ol", { cls: "steps" }, [["Join our Discord", ["Type ", h("code", null, "/link"), " with your gamertag."]], ["Hop in game", "Do the two quick chats the bot gives you."], ["Press Open my page", "It's in the message the bot sends you. You'll stay logged in on this device."]].map(([a, b]) => h("li", null, h("b", null, a), h("span", null, b)))), h("p", { style: "margin-top:26px" }, ext(INVITE, "btn", "Open our Discord")), h("p", { style: "margin-top:18px;color:var(--mu)" }, "Already linked? Type /link with your gamertag again for a new link.")))];
+      if (!mine) return [h("div", { cls: "wrap" }, h("section", null, why ? [h("p", { cls: "err", role: "alert" }, why), h("p", { style: "margin-top:16px" }, h("button", { type: "button", cls: "btn", onclick: () => { why = ""; draw(true); load(); } }, "Try again"))] : none("Loading your page…")))];
+      const r = mine.rank ?? {}, order = (k) => (!k.own ? 3 : k.locked ? 2 : k.ready > now() ? 1 : 0);
+      return [h("div", { cls: "wrap" }, h("section", { cls: "me" }, h("div", { cls: "who" }, face(mine), h("div", null, h("h1", null, mine.tag), h("p", { cls: `live${mine.online ? " on" : ""}` }, h("i"), mine.online ? "In game now" : "Not in game"))), nums()),
+        mine.waiting ? h("p", { cls: "note" }, `You've got ${mine.waiting === 1 ? "something" : `${mine.waiting} things`} waiting from the store. Join the server and type /claim in Discord.`) : null,
+        mine.bounty ? h("p", { cls: "note" }, `You're wanted. There's ${num(mine.bounty)} ${mine.currency} on your head.`) : null,
+        h("div", { cls: "two" }, h("section", null, h("h2", null, "Your numbers"), h("ul", { cls: "rows" }, row("cup", "Kills rank", null, r.kills ? `#${num(r.kills)}` : "Not yet", "big"), row("day", "Hours rank", null, r.hours ? `#${num(r.hours)}` : "Not yet", "big"), row("aim", "Deaths", null, num(mine.deaths), "big"), row("star", "Kill streak", "Right now", num(mine.streak), "big"), mine.clan && row("you", "Clan", null, mine.clan), row("shop", "In the bank", null, num(mine.bank), "gold"))),
+          h("section", null, h("h2", null, "Ready for you"), h("ul", { cls: "rows" }, mine.daily !== undefined && row("gift", "Daily reward", "/daily in Discord", ...when(mine.daily)), mine.spin !== undefined && row("star", "Daily spin", "/spin in Discord", ...when(mine.spin)), (mine.kits ?? []).filter((k) => k.own).sort((a, b) => order(a) - order(b)).map(kitRow)))),
+        h("p", null, h("button", { type: "button", cls: "plain", onclick: async () => { const t = login; forget(); draw(true); await ask("out", t); } }, "Log out on this device")))];
+    },
+  };
+  const NAV = [["home", "Home", "home"], ["shop", "Shop", "shop"], ["rewards", "Rewards", "gift"], ["boards", "Ranks", "cup"], ["me", "You", "you"]], WIDE = [["home", "Home"], ["shop", "Shop"], ["rewards", "Rewards"], ["boards", "Leaderboards"], ["bounties", "Bounties"], ["guide", "How to play"], ["me", "Your account"]];
+  document.getElementById("tabs").append(...NAV.map(([to, n, ic]) => h("a", { href: `#${to}` }, icon(ic), n)));
+  document.getElementById("top").append(...WIDE.map(([to, n]) => h("a", { href: `#${to}` }, n)));
+  const foot = () => h("footer", null, h("nav", { "aria-label": "More" }, WIDE.slice(1).map(([to, n]) => h("a", { href: `#${to}` }, n)), h("a", { href: "/" }, "Store home"), h("a", { href: "/support" }, "Support")), h("p", null, "Cobalt 3x is a community server. It isn't run by or connected to Facepunch, Double Eleven, Sony or Microsoft."));
+  function draw(same) {
+    const at = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+    const typing = document.activeElement?.classList?.contains("find");
+    if (same && typing) return; // don't rebuild the page under someone's search
+    const y = scrollY, focus = same && document.activeElement?.closest?.(".pick") ? board : null;
+    page.replaceChildren(...PAGES[at]().flat().filter(Boolean), foot());
+    for (const a of $all("#tabs a,#top a")) a.getAttribute("href") === `#${at}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    document.title = `${WIDE.find(([k]) => k === at)[1]} | Cobalt 3x`;
+    if (at !== shown) { scrollTo(0, 0); if (shown) page.focus({ preventScroll: true }); } else scrollTo(0, y);
+    if (focus) [...page.querySelectorAll(".pick button")].find((b) => b.getAttribute("aria-pressed") === "true")?.focus({ preventScroll: true });
+    shown = at;
+  }
+
+  // ---------- Getting things ----------
+  async function ask(op, token) { try { return await (await fetch("/api/me", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op, token }), cache: "no-store" })).json(); } catch { return { error: "Couldn't reach the website. Check your internet and try again." }; } }
+  function forget() { login = ""; mine = null; why = ""; keep.set("c3-me", null); keep.set("c3-tag", null); }
+  function took(v) {
+    if (v?.out) { forget(); why = v.error || ""; } else if (v?.tag) { mine = v; why = ""; keep.set("c3-tag", v.tag); if (v.at) late = v.at - Date.now(); } else if (!mine) why = v?.error || "That didn't work. Try again in a minute.";
+  }
+  async function load() {
+    const mark = login, [a, b] = await Promise.all([fetch("/api/play", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null), login ? ask("me", login) : null]);
+    if (a) { play = a; late = a.at - Date.now(); } else play ??= {};
+    if (login && login === mark && b) took(b);
+    draw(true);
+  }
+  async function begin() {
+    const token = location.hash.slice(1);
+    login = keep.get("c3-me") ?? "";
+    if (/^[\w-]{43}$/.test(token)) {
+      history.replaceState(null, "", "#me"); // so the link isn't left in the address bar
+      draw();
+      const v = await ask("open", token);
+      if (v.login) { login = v.login; keep.set("c3-me", login); took(v); } else if (!login) why = v.error || "";
+    }
+    draw(); load();
+  }
+  addEventListener("hashchange", () => (/^#[\w-]{43}$/.test(location.hash) ? begin() : draw()));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, 60_000);
+  fetch("/play-kits.json").then((r) => r.json()).then((k) => { kits = k; if (shown === "shop") draw(true); }).catch(() => {});
+  begin();
+})();

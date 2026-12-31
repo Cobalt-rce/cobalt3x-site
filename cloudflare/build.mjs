@@ -17,10 +17,22 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
   Cache-Control: no-store
   Strict-Transport-Security: max-age=31536000
 `;
-writeFileSync("dist/me.html", readFileSync("me.html", "utf8").replace(/"\/(me\.css|me\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
-writeFileSync("dist/_headers", `/me
-${RULES}/me.html
-${RULES}/owner*
+const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
+writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+// The portal's shop uses the same kits, prices and pictures as the home page, so they only need changing in one place
+{
+  const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
+  const pics = Object.fromEntries([...part("var IMG=", "var DEF=").matchAll(/[{,](\w+):'data:image\/(\w+);base64,([^']+)'/g)].map((m) => [m[1], m]));
+  const kits = [...part("var DEF=", "];").concat(part("\n items:[", "\n ]")).matchAll(/\{n:'([^']+)',c:'(Vip kits|Kits)',p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?(?:img:'(\w+)')?\}/g)].map(([, name, , price, every, text, link, img]) => {
+    if (pics[img]) writeFileSync(`dist/kit-${img}.${pics[img][2]}`, Buffer.from(pics[img][3], "base64"));
+    return { name, price: Number(price), every, text, link, img: pics[img] ? `/kit-${img}.${pics[img][2]}` : "" };
+  });
+  if (kits.length < 5) throw new Error("Couldn't read the kits from index.html");
+  writeFileSync("dist/play-kits.json", JSON.stringify([...new Map(kits.map((k) => [k.link, k])).values()]));
+}
+writeFileSync("dist/_headers", `/play
+${PLAY}/play.html
+${PLAY}/owner*
 ${RULES}/builder.js
 ${RULES}`);
-writeFileSync("dist/_redirects", "/spins /#spin 301\n");
+writeFileSync("dist/_redirects", "/spins /#spin 301\n/me /play 301\n");
