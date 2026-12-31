@@ -1,4 +1,4 @@
-// The player portal, /play. Boards, bounties and gestures come from /api/play. A player's own page comes from /api/me, after /link in Discord.
+// The player portal, /portal. Boards, bounties and gestures come from /api/play. A player's own page comes from /api/me, after /link in Discord.
 "use strict";
 (() => {
   const page = document.getElementById("page"), INVITE = "https://discord.gg/cobalt3x", $all = (s) => document.querySelectorAll(s);

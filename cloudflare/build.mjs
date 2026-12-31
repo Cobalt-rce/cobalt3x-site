@@ -18,7 +18,9 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
   Strict-Transport-Security: max-age=31536000
 `;
 const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
-writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+// The player portal's address is /portal. Old /play links still get there
+rmSync("dist/play.html");
+writeFileSync("dist/portal.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
 // The portal's shop uses the same kits, prices and pictures as the home page, so they only need changing in one place
 {
   const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
@@ -30,9 +32,9 @@ writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(p
   if (kits.length < 5) throw new Error("Couldn't read the kits from index.html");
   writeFileSync("dist/play-kits.json", JSON.stringify([...new Map(kits.map((k) => [k.link, k])).values()]));
 }
-writeFileSync("dist/_headers", `/play
-${PLAY}/play.html
+writeFileSync("dist/_headers", `/portal
+${PLAY}/portal.html
 ${PLAY}/owner*
 ${RULES}/builder.js
 ${RULES}`);
-writeFileSync("dist/_redirects", "/spins /#spin 301\n/me /play 301\n");
+writeFileSync("dist/_redirects", "/spins /#spin 301\n/me /portal 301\n/play /portal 301\n/play.html /portal 301\n");

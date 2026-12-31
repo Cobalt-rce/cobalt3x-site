@@ -1,4 +1,4 @@
-// This wipe's map pictures for the 3D island on /play. They come from rcemaps.com and are kept for a week, so it's only asked once per map.
+// This wipe's map pictures for the 3D island on /portal. They come from rcemaps.com and are kept for a week, so it's only asked once per map.
 import { getStore } from "./blobs.ts";
 
 type Map = { seed: number; size: number; more?: Record<string, string> };

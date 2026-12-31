@@ -1,4 +1,4 @@
-// A player's own page, on /play. Each question goes to the Cobalt bot, which checks who's asking. Nothing about them is kept here.
+// A player's own page, on /portal. Each question goes to the Cobalt bot, which checks who's asking. Nothing about them is kept here.
 import { env } from "cloudflare:workers";
 import { getStore } from "./blobs.ts";
 
