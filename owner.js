@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -350,6 +350,100 @@ const pages = {
       h("div", { cls: "two ig-add" }, who, as, btn("Give rank", async () => { if (!who.value.trim()) return void toast("Type a gamertag first", true); if (await igRank(who.value.trim(), as.value, "")) { who.value = ""; await refresh(); } }, "main")));
     draw(top, here, extra);
     every(8000, async () => { if (!document.querySelector("dialog[open]") && !page.querySelector("select:focus")) await refresh(); });
+  },
+
+  // ---------- Teleports: this map's monuments, the owner's own places, and whether players can use them ----------
+  async teleports() {
+    let v = await call("tps");
+    const again = async () => { v = await call("tps"); show(); };
+    const flip = (label, on, job) => { const s = h("input", { type: "checkbox", cls: "switch", checked: on, "aria-label": label }); s.onchange = async () => { s.disabled = true; let done = false; try { done = await job(s.checked); } catch (err) { failed(err); } s.disabled = false; if (done === false) s.checked = !s.checked; }; return s; };
+    const setting = (key, label, help, ask) => h("label", { cls: "tp-set" }, h("span", { cls: "grow" }, h("b", null, label), h("small", null, help)), flip(label, v[key === "teleports_on" ? "on" : "homes"], async (on) => {
+      if (on && !await confirmBox({ title: ask, text: key === "teleports_on" ? `Players will be able to use /tp to ${v.places.filter((p) => p.on && !p.old && p.name !== "prison").length} places, every ${v.wait} minutes.` : `Players will be able to save a home with /home and go back to it every ${v.homeWait} minutes.`, yes: "Turn it on" })) return false;
+      await call("setting", { key, value: on }); toast(on ? "Turned on" : "Turned off"); await again(); return true;
+    }));
+    const goThere = (p) => btn("Go there", async () => { const r = await call("tpMove", { who: v.me, to: { place: p.name } }); toast(`You're at ${r.where}`); });
+    const place = (p) => h("div", { cls: `tp-row${p.old ? " gone" : ""}` },
+      h("div", { cls: "tp-name" }, h("b", null, p.name), p.moved && h("span", { cls: "tag" }, "Your spot"), p.old && h("span", { cls: "tag bad" }, "From the last map"), h("small", null, p.at.map((n) => num(Math.round(n))).join(", "))),
+      p.name === "prison" ? h("small", { cls: "tp-show" }, "Staff only") : h("label", { cls: "tp-show" }, flip(`Players can pick ${p.name}`, p.on && !p.old, async (on) => { if (p.old) { toast("Save it again on this map first", true); return false; } await call("tpAllow", { name: p.name, on }); p.on = on; toast(on ? `Players can pick ${p.name}` : `${p.name} is hidden from players`); return true; }), "Players"),
+      h("div", { cls: "tp-do" }, !p.old && goThere(p),
+        btn(p.monument ? "Use my spot" : "Move it to me", async () => { if (!await confirmBox({ title: `Move ${p.name}?`, text: "It'll take people to where you're standing in game right now.", yes: "Use my spot" })) return; await call("tpPut", { name: p.name }); toast(`${p.name} is where you're standing now`); await again(); }),
+        p.moved && btn("Put it back", async () => { await call("tpRemove", { name: p.name }); toast("Back to the bot's spot"); await again(); }),
+        !p.monument && btn("Remove", async () => { if (!await confirmBox({ title: `Remove ${p.name}?`, text: "Nobody can teleport there any more.", yes: "Remove", bad: true })) return; await call("tpRemove", { name: p.name }); await again(); }, "bad")));
+    const name = h("input", { placeholder: "Name, like Arena", maxLength: 40, "aria-label": "Name of the place" });
+    const xyz = ["X", "Y", "Z"].map((l) => h("input", { type: "number", step: "any", inputMode: "decimal", placeholder: l, "aria-label": l }));
+    const save = async (at) => {
+      if (!name.value.trim()) return void toast("Give it a name first", true);
+      if (at && xyz.some((x) => x.value.trim() === "")) return void toast("Type all three numbers", true);
+      const r = await call("tpPut", { name: name.value.trim(), ...(at && { at: xyz.map((x) => Number(x.value)) }) });
+      toast(`Saved ${r.name}`); name.value = ""; for (const x of xyz) x.value = ""; await again();
+    };
+    const top = h("div"), players = h("div", { cls: "card" }), monuments = h("div", { cls: "card" }), mine = h("div", { cls: "card" }), saved = h("div", { cls: "tp-list" });
+    const count = h("h2", null, "Monuments"), found = h("p", { cls: "sub out" }), list = h("div", { cls: "tp-list" }), map = h("div", { cls: "tp-map" });
+    const isMe = (n) => v.me && n.toLowerCase() === v.me.toLowerCase();
+    // Tapping a pin: go there, or send someone
+    const pinBox = (p) => {
+      const others = v.online.filter((n) => !isMe(n)), who = pick([["", "Pick a player"], ...others.map((n) => [n, n])], "", { "aria-label": "Player" });
+      const move = async (name) => { const r = await call("tpMove", { who: name, to: { place: p.name } }); $("ask").close(); toast(isMe(r.name) ? `You're at ${r.where}` : `${r.name} is at ${r.where}`); };
+      askBox(h("div", { cls: "ig-give" }, h("h2", null, p.name), h("p", { cls: "sub out" }, p.at.map((n) => num(Math.round(n))).join(", ")), btn("Go there", () => move(v.me), "main"),
+        others.length ? h("div", { cls: "ig-kit" }, who, btn("Send them", () => (who.value ? move(who.value) : void toast("Pick a player first", true)))) : null, h("div", { cls: "bar" }, shut("Close"))));
+    };
+    const picture = h("img", { src: "/api/map", alt: "This wipe's map", width: 1024, height: 1024, onerror: () => { map.hidden = true; } });
+    const drawMap = () => {
+      const size = Number(v.map.split(":")[1]);
+      map.hidden = !v.picture || !size;
+      if (map.hidden) return;
+      map.replaceChildren(picture, ...v.places.filter((p) => !p.old).map((p) => {
+        const pin = h("button", { type: "button", cls: `tp-pin${p.monument ? "" : " mine"}`, title: p.name, "aria-label": p.name, onclick: () => pinBox(p) }, h("span", null, p.name.replace(/ \(.*/, "")));
+        pin.style.left = `${Math.min(98, Math.max(2, (p.at[0] / size + 0.5) * 100))}%`;
+        pin.style.top = `${Math.min(98, Math.max(2, (0.5 - p.at[2] / size) * 100))}%`;
+        return pin;
+      }));
+    };
+    monuments.append(h("div", { cls: "row wrap" }, h("div", { cls: "grow" }, count, found), btn("Find them again", async () => { v = await call("tpFind"); show(); toast(`Found ${v.places.filter((p) => p.monument).length} monuments`); })), map, h("p", { cls: "sub out tp-hint" }, "The switches pick which ones players can use, once teleports are on."), list);
+    mine.append(h("h2", null, "Your own places"), h("p", { cls: "sub out" }, "Stand where you want it in game, type a name, then save."), h("div", { cls: "tp-add" }, name, btn("Save where I'm standing", () => save(false), "main")),
+      h("details", { cls: "tp-type" }, h("summary", null, "Or type the exact coordinates"), h("div", { cls: "tp-xyz" }, ...xyz, btn("Save these", () => save(true)))), saved);
+    const show = () => {
+      const m = v.places.filter((p) => p.monument), own = v.places.filter((p) => !p.monument);
+      top.replaceChildren(h("h1", null, "Teleports"), h("p", { cls: "sub" }, v.on ? "Players can use them." : "Off for players. Only you can move people, from here or the In game page."));
+      players.replaceChildren(h("h2", null, "Players"), setting("teleports_on", "Players can teleport", "With /tp, or the claim button in Discord", "Turn teleports on for everyone?"), setting("homes_on", "Players can use /home", "Save a spot and go back to it", "Turn homes on for everyone?"),
+        h("div", { cls: "tp-set" }, h("span", { cls: "grow" }, h("b", null, "Wait between teleports"), h("small", null, "In minutes")), wait()));
+      count.textContent = m.length ? `Monuments (${m.length})` : "Monuments";
+      found.textContent = m.length ? `Found by the bot on this map, ${ago(v.at)}. A new map gets looked at by itself.` : v.connected ? "Not looked for yet. Press the button." : "The Rust server isn't connected right now.";
+      drawMap();
+      list.replaceChildren(...m.map(place));
+      list.classList.toggle("asleep", !v.on);
+      saved.classList.toggle("asleep", !v.on);
+      saved.replaceChildren(...own.map(place));
+    };
+    const wait = () => { const n = h("input", { type: "number", min: 0, max: 1440, value: v.wait, inputMode: "numeric", "aria-label": "Minutes between teleports" }); n.onchange = async () => { const m = Number(n.value); if (!Number.isInteger(m) || m < 0 || m > 1440) { toast("Pick 0 to 1440 minutes", true); n.value = v.wait; return; } try { await call("setting", { key: "teleport_cooldown_minutes", value: m }); v.wait = m; toast("Saved"); } catch (err) { failed(err); } }; return n; };
+    show();
+    draw(top, players, monuments, mine);
+  },
+
+  // ---------- Tips on the side: short how-to messages in game, one at a time ----------
+  async tips() {
+    let v = await call("tips"), editing = "";
+    const list = h("div", { cls: "tips" }), top = h("div"), set = h("div", { cls: "card" }), own = h("textarea", { maxLength: 300, rows: 3, placeholder: "Event tonight at 8\nMeet at Outpost", "aria-label": "Your tip" }), look2 = h("div", { cls: "tip-text" });
+    const preview = () => look2.replaceChildren(...inGame(own.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l, n) => (n ? l : `<color=#7fd4ff>${l}</color>`)).join("<br>") || "Your tip shows here"));
+    own.oninput = preview;
+    const flip = (label, on, job) => { const s = h("input", { type: "checkbox", cls: "switch", checked: on, "aria-label": label }); s.onchange = async () => { s.disabled = true; try { await job(s.checked); } catch (err) { s.checked = !s.checked; failed(err); } s.disabled = false; }; return s; };
+    const row = (x) => h("div", { cls: `tip${x.on && x.ready ? "" : " off"}` },
+      h("div", { cls: "tip-head" }, h("b", null, x.name), h("label", null, flip(`${x.name} tip`, x.on, async (on) => { v = await call("tipAllow", { id: x.id, on }); show(); }))),
+      x.ready ? h("div", { cls: "tip-text" }, ...inGame(x.text)) : h("p", { cls: "sub out" }, "Not used, because that's turned off."),
+      h("div", { cls: "bar" }, x.ready && btn("Show it now", async () => { if (!await confirmBox({ title: "Show this tip now?", text: `Everyone in the server sees it${v.online ? `. ${v.online} on right now.` : "."}`, yes: "Show it" })) return; await call("tipNow", { id: x.id }); toast("Sent"); }),
+        x.mine && btn("Edit", () => { editing = x.id; own.value = x.words; preview(); add.textContent = "Save tip"; own.scrollIntoView({ block: "center" }); own.focus(); }),
+        x.mine && btn("Remove", async () => { if (!await confirmBox({ title: "Remove this tip?", text: x.words.split("\n")[0], yes: "Remove", bad: true })) return; v = await call("tipRemove", { id: x.id }); show(); }, "bad")));
+    const add = btn("Add tip", async () => { v = await call("tipPut", { id: editing, text: own.value }); editing = ""; own.value = ""; add.textContent = "Add tip"; preview(); show(); toast("Saved"); }, "main");
+    const mins = h("input", { type: "number", min: 5, max: 1440, value: v.minutes, inputMode: "numeric", "aria-label": "Minutes between tips" });
+    mins.onchange = async () => { const m = Number(mins.value); if (!Number.isInteger(m) || m < 5 || m > 1440) { toast("Pick 5 to 1440 minutes", true); mins.value = v.minutes; return; } try { await call("setting", { key: "tips_minutes", value: m }); v.minutes = m; toast("Saved"); show(); } catch (err) { failed(err); } };
+    const show = () => {
+      top.replaceChildren(h("h1", null, "Tips on the side"), h("p", { cls: "sub" }, "Short messages on the left of everyone's screen. They don't make a noise."));
+      set.replaceChildren(h("label", { cls: "tp-set" }, h("span", { cls: "grow" }, h("b", null, "Send tips"), h("small", null, v.test ? "They start once the bot is open to everyone" : `One every ${v.minutes} minutes, in turn`)), flip("Send tips", v.on, async (on) => { await call("setting", { key: "tips_on", value: on }); v.on = on; toast(on ? "Tips are on" : "Tips are off"); show(); })),
+        h("div", { cls: "tp-set" }, h("span", { cls: "grow" }, h("b", null, "Minutes between tips"), h("small", null, "5 or more")), mins));
+      list.replaceChildren(...v.list.map(row));
+    };
+    preview(); show();
+    draw(top, set, h("div", { cls: "card" }, h("h2", null, "Write your own"), h("p", { cls: "sub out" }, "The first line is blue. Up to 5 lines."), own, look2, h("div", { cls: "bar" }, add)), list);
   },
 
   async players() {
@@ -712,11 +806,46 @@ function igRow(p, me, refresh, on) {
     h("div", { cls: "ig-who" }, h("b", null, p.name), mine && h("span", { cls: "tag" }, "You"), p.muted && h("span", { cls: "tag bad" }, p.until ? `Muted for ${long(p.until - Date.now())}` : "Muted"), !on && h("span", { cls: "tag" }, "Not on"), on && h("div", { cls: "sub ig-now" }, igNow(p))),
     h("div", { cls: "ig-do" }, rank,
       on && h("button", { type: "button", onclick: () => giveBox(p.name) }, "Give"),
+      on && h("button", { type: "button", onclick: () => tpBox(p.name, me) }, "TP"),
       !mine && (on || p.muted) && (p.muted ? btn("Unmute", async () => { await call("ingameMute", { name: p.name, on: false }); toast(`${p.name} can talk again`); await refresh(); }) : h("button", { type: "button", onclick: () => muteBox(p.name, refresh) }, "Mute")),
       !mine && on && h("button", { type: "button", cls: "bad", onclick: () => kickBox(p.name, refresh) }, "Kick"),
       h("button", { type: "button", cls: "plain", onclick: () => openPlayer(p.name) }, "More")));
   row.dataset.who = p.name;
   return row;
+}
+// The game's own colours and new lines, drawn as real elements
+function inGame(text) {
+  const out = [];
+  let colour = "";
+  for (const bit of String(text).split(/(<br>|<color=#[0-9a-f]{6}>|<\/color>)/i)) {
+    if (/^<br>$/i.test(bit)) out.push(h("br"));
+    else if (/^<color=/i.test(bit)) colour = bit.slice(7, 14);
+    else if (/^<\/color>$/i.test(bit)) colour = "";
+    else if (bit) { const s = h("span", null, bit); if (colour) s.style.color = colour; out.push(s); }
+  }
+  return out;
+}
+// Moves someone: to a monument, a saved place, another player or exact coordinates
+async function tpBox(name, me) {
+  const box = askBox(h("div", { cls: "ig-give" }, h("h2", null, "Teleports"), h("p", { cls: "sub out" }, "Getting the list...")));
+  box.classList.add("ig-wide");
+  box.onclose = () => box.classList.remove("ig-wide");
+  let v;
+  try { v = await call("tps"); } catch (err) { box.close(); return failed(err); }
+  if (!box.open) return;
+  const same = (a, b) => a && b && a.toLowerCase() === b.toLowerCase(), self = same(name, me);
+  const send = async (who, to) => { const r = await call("tpMove", { who, to }); $("ask").close(); toast(to.player ? (same(r.name, me) ? `You're with ${r.where}` : same(r.where, me) ? `${r.name} is with you` : `${r.name} is with ${r.where}`) : same(r.name, me) ? `You're at ${r.where}` : `${r.name} is at ${r.where}`); };
+  const here = me && v.online.some((n) => same(n, me));
+  const xyz = ["X", "Y", "Z"].map((l) => h("input", { type: "number", step: "any", inputMode: "decimal", placeholder: l, "aria-label": l }));
+  const places = v.places.filter((p) => !p.old), others = v.online.filter((n) => !same(n, name) && !same(n, me));
+  const group = (title, list) => list.length ? [h("h3", null, title), h("div", { cls: "tp-grid" }, list.map((p) => btn(p.name, () => send(name, { place: p.name }))))] : [];
+  const who = pick([["", "Pick a player"], ...others.map((n) => [n, n])], "", { "aria-label": "Player" });
+  box.replaceChildren(h("div", { cls: "ig-give" }, h("h2", null, self ? "Where do you want to go?" : `Move ${name}`),
+    !self && (here ? h("div", { cls: "tp-two" }, btn("Bring them to me", () => send(name, { player: me }), "main"), btn("Take me to them", () => send(me, { player: name }))) : h("p", { cls: "sub out" }, "Get on the server to bring them to you.")),
+    ...group("Monuments", places.filter((p) => p.monument)), ...group("Your places", places.filter((p) => !p.monument)),
+    others.length ? [h("h3", null, "To another player"), h("div", { cls: "ig-kit" }, who, btn("Go", () => (who.value ? send(name, { player: who.value }) : void toast("Pick a player first", true))))] : null,
+    h("h3", null, "Exact coordinates"), h("div", { cls: "tp-xyz" }, ...xyz, btn("Go", () => (xyz.some((x) => x.value.trim() === "") ? void toast("Type all three numbers", true) : send(name, { at: xyz.map((x) => Number(x.value)) })))),
+    h("div", { cls: "bar" }, shut())));
 }
 const askBox = (...kids) => { const box = $("ask"); box.onclose = null; box.replaceChildren(...kids); if (!box.open) box.showModal(); return box; };
 const shut = (text = "Cancel") => h("button", { type: "button", cls: "plain", onclick: () => $("ask").close() }, text);
@@ -1027,8 +1156,8 @@ function commandForm(c) {
 const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
-  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["broadcast", "Broadcast", "📢"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
+  ["Server & community", [["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {
