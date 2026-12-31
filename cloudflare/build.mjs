@@ -1,6 +1,6 @@
 // Copies only the pages and pictures into dist
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
 for (const f of readdirSync(".")) if ((/\.(html|js|css|png|jpe?g|gif|webp|svg|ico)$/.test(f) || /^map-\d+-\d+\.json$/.test(f))) cpSync(f, `dist/${f}`);
@@ -19,20 +19,27 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
 `;
 const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
 writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+// Kit pictures: kit-<name>.webp. Their links change when any of them does, so nobody gets an old copy
+const pics = readdirSync(".").filter((f) => /^kit-[\w-]+\.webp$/.test(f)).sort();
+const v = pics.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256")).digest("hex").slice(0, 10);
 // The portal's shop uses the same kits, prices and pictures as the home page, so they only need changing in one place
 {
-  const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
-  const pics = Object.fromEntries([...part("var IMG=", "var DEF=").matchAll(/[{,](\w+):'data:image\/(\w+);base64,([^']+)'/g)].map((m) => [m[1], m]));
-  const kits = [...part("var DEF=", "];").concat(part("\n items:[", "\n ]")).matchAll(/\{n:'([^']+)',c:'(Vip kits|Kits|One-time packs)',p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?(?:img:'([\w-]+)')?\}/g)].map(([, name, group, price, every, text, link, img]) => {
-    if (pics[img]) writeFileSync(`dist/kit-${img}.${pics[img][2]}`, Buffer.from(pics[img][3], "base64"));
-    return { name, price: Number(price), every, text, link, ...(group === "One-time packs" && { once: true }), img: pics[img] ? `/kit-${img}.${pics[img][2]}` : existsSync(`kit-${img}.webp`) ? `/kit-${img}.webp` : "" };
+  const home = readFileSync("index.html", "utf8"), link = "IMG[k]='/kit-'+k+'.webp'";
+  if (home.split(link).length !== 2) throw new Error("Couldn't find where index.html lists the kit pictures");
+  writeFileSync("dist/index.html", home.replace(link, link.replace(".webp'", `.webp?v=${v}'`)));
+  const start = home.indexOf("\n items:[");
+  const kits = [...home.slice(start, home.indexOf("}],\n", start) + 2).matchAll(/\{n:'([^']+)',c:'(?:Vip kits|Kits)',(o:1,)?p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?img:'([\w-]+)'\}/g)].map(([, name, once, price, every, text, link, img]) => {
+    if (!pics.includes(`kit-${img}.webp`)) throw new Error(`No picture for ${name}: kit-${img}.webp`);
+    return { name, price: Number(price), every, text, link, ...(once && { once: true }), img: `/kit-${img}.webp?v=${v}` };
   });
-  if (kits.length < 5) throw new Error("Couldn't read the kits from index.html");
-  writeFileSync("dist/play-kits.json", JSON.stringify([...new Map(kits.map((k) => [k.link, k])).values()]));
+  if (kits.length !== pics.length) throw new Error(`${kits.length} kits in index.html but ${pics.length} pictures`);
+  writeFileSync("dist/play-kits.json", JSON.stringify(kits));
 }
 writeFileSync("dist/_headers", `/play
 ${PLAY}/play.html
 ${PLAY}/owner*
 ${RULES}/builder.js
-${RULES}`);
+${RULES}/kit-*.webp
+  Cache-Control: public, max-age=31536000, immutable
+`);
 writeFileSync("dist/_redirects", "/spins /#spin 301\n/me /play 301\n");
