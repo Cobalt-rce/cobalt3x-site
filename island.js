@@ -297,12 +297,13 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
         n.tag = { e, w: [to[0], 0.05, to[1]], on: false }; if (pins) { pins.box.append(e); tags.unshift(n.tag); }
       }
       // Oil rigs being taken, and the places with the most kills
-      const mins = Object.fromEntries((v.rigs ?? []).map(([k, until]) => [k === "small" ? "rig" : "rig2", until])), most = Math.max(1, ...(v.hot ?? []).map((x) => x[3])), kills = new Map(); hot.fill(0);
-      (v.hot ?? []).filter((x) => x[3] >= 3).slice(0, 5).forEach(([, u, w_, n], i) => { const [far, k] = near(u, w_), p = far < 0.07 ? more.places[k] : null; if (p) kills.set(p, n); hot.set([(p ? p[2] : u) * 2 - 1, (p ? p[3] : w_) * 2 - 1, Math.max(0.055, (p?.[4] ?? 0) * 2.3), 0.35 + 0.65 * n / most], i * 4); });
+      const heat = pins?.heat ? [...(v.busy ?? []), ...(v.hot ?? []).filter((x) => x[3] >= 3)].reduce((all_, x) => { const had = all_.find((y) => y[0] === x[0]); if (had) had[3] += x[3]; else all_.push([...x]); return all_; }, []).sort((a, b) => b[3] - a[3]) : (v.hot ?? []).filter((x) => x[3] >= 3);
+      const mins = Object.fromEntries((v.rigs ?? []).map(([k, until]) => [k === "small" ? "rig" : "rig2", until])), most = Math.max(1, ...heat.map((x) => x[3])), fights = new Map((v.hot ?? []).map((x) => [x[0], x[3]])), kills = new Map(); hot.fill(0);
+      heat.slice(0, 5).forEach(([, u, w_, n], i) => { const [far, k] = near(u, w_), p = far < 0.07 ? more.places[k] : null; if (p) kills.set(p, fights.get(heat[i][0]) ?? 0); hot.set([(p ? p[2] : u) * 2 - 1, (p ? p[3] : w_) * 2 - 1, Math.max(0.055, (p?.[4] ?? 0) * 2.3), 0.35 + 0.65 * n / most], i * 4); });
       for (const x of tags) if (x.p) {
         const until = mins[x.p[1]], n = kills.get(x.p), left = Math.max(0, Math.round((until - (pins.now?.() ?? Date.now())) / 1000));
         x.e.classList.toggle("taking", until !== undefined); x.e.classList.toggle("fight", until === undefined && Boolean(n));
-        if (until !== undefined) write(x, `${x.p[0]} `, small_(left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "being taken")); else if (n) write(x, `${x.p[0]} `, small_(`${n} kills`)); else write(x, x.p[0]);
+        if (until !== undefined) write(x, `${x.p[0]} `, small_(left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "being taken")); else if (n) write(x, `${x.p[0]} `, small_(`${n} kill${n === 1 ? "" : "s"}`)); else write(x, x.p[0]);
       }
       if (still) draw(performance.now());
     };
@@ -341,8 +342,8 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
       const k = still ? 1 : Math.min(1, (now - began) / 2600), t = still ? 3 : now / 1000, asp = w / hgt, wide = asp > 1.1;
       if (aim.of && aim.to) { const g = still ? 1 : 1 - Math.exp(-dt * 4); ["x", "y", "z"].forEach((n_, i) => { aim[n_] += (aim.of.at[i] - aim[n_]) * g; }); }
       if (!still) aim.k += (aim.to - aim.k) * (1 - Math.exp(-dt * 3.2)); const near = aim.k * aim.k * (3 - 2 * aim.k), whole = wide ? 2.62 : 2.9 / Math.max(0.5, asp) ** 0.5, close = /launch|airfield|power|outpost/.test(aim.kind) ? 0.62 : /rig|train|water|harbour|cargo|heli/.test(aim.kind) ? 0.5 : 0.4;
-      const far = (whole + (close * (wide ? 1 : 1.5) - whole) * near) , f = 1 / Math.tan(0.33), n = 0.05, z = 14;
-      const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, (wide ? 0.13 : -0.16) * (1 - near), (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); // moves the island out from behind the words
+      const far = (whole * (pins?.centre && wide ? 0.86 : 1) + (close * (wide ? 1 : 1.5) - whole) * near) , f = 1 / Math.tan(0.33), n = 0.05, z = 14;
+      const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, (pins?.centre ? -0.02 : wide ? 0.13 : -0.16) * (1 - near), (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); // moves the island out from behind the words
       const c = Math.cos(tilt), s = Math.sin(tilt), a = Math.cos(spin), b = Math.sin(spin);
       const M = mul(P, mul(new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, -far, 1]), mul(new Float32Array([a, 0, -b, 0, 0, 1, 0, 0, b, 0, a, 0, 0, 0, 0, 1]), new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -aim.x * near, -aim.y * near, -aim.z * near, 1]))));
       const E = [-b * c * far + aim.x * near, s * far + aim.y * near, a * c * far + aim.z * near];

@@ -21,6 +21,8 @@ const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("n
 // The player portal's address is /portal. Old /play links still get there
 rmSync("dist/play.html");
 writeFileSync("dist/portal.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+// The home page has the same 3D map
+writeFileSync("dist/index.html", readFileSync("index.html", "utf8").replace("js.src='/island.js'", `js.src='/island.js?v=${stamp("island.js")}'`));
 // The portal's shop uses the same kits, prices and pictures as the home page, so they only need changing in one place
 {
   const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
