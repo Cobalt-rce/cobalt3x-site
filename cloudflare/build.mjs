@@ -35,7 +35,9 @@ const v = pics.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256"))
     return { name, price: Number(price), every, text, link, ...(once && { once: true }), img: `/kit-${img}.webp?v=${v}` };
   });
   if (kits.length !== pics.length) throw new Error(`${kits.length} kits in index.html but ${pics.length} pictures`);
-  writeFileSync("dist/play-kits.json", JSON.stringify(kits));
+  // Ones that aren't on sale yet stay out of the portal's shop
+  const soon = new Set(home.match(/var SOON='([^']*)'/)[1].split(" "));
+  writeFileSync("dist/play-kits.json", JSON.stringify(kits.filter((k) => !soon.has(k.img.match(/kit-([\w-]+)\.webp/)[1]))));
 }
 writeFileSync("dist/_headers", `/portal
 ${PLAY}/portal.html
