@@ -205,13 +205,22 @@ const pages = {
     for (const s of [open, now]) s.classList.add("short");
     const count2 = () => { bar.hidden = !ticked.size; count.textContent = `${ticked.size} kit${ticked.size === 1 ? "" : "s"} picked`; };
     const boxes = [];
+    // The switch turns a kit on or off. "Wipe timers" swaps the switches for tick boxes, for the wipe timers
+    let several = false;
+    const flip = async (list, want) => { let last; for (const k of list) last = await call("kitOn", { kit: k.kit, on: want }); return last; };
     const row = (k) => {
-      const box = h("input", { type: "checkbox", "aria-label": k.name, onchange: () => { if (box.checked) ticked.add(k.kit); else ticked.delete(k.kit); count2(); } });
+      const box = !several ? toggle(!k.locked, async (want) => {
+        const r = await flip([k], want);
+        toast(!want ? `${k.name} is off. Nobody can claim it` : r.role ? `${k.name} is on for anyone with the ${r.role} role` : r.free ? `${k.name} is on, free for everyone` : `${k.name} is on`);
+        setTimeout(again, 0);
+        return r;
+      }, k.name) : h("input", { type: "checkbox", "aria-label": k.name, onchange: () => { if (box.checked) ticked.add(k.kit); else ticked.delete(k.kit); count2(); } });
       boxes.push([box, k]);
       return h("div", { cls: "row" }, box, h("div", { cls: "grow" }, h("b", null, k.name), h("div", { cls: "sub" }, [k.name === k.kit ? "" : k.kit, k.emote && (k.free ? "free for everyone" : `needs ${k.roleName || "a role"}`), k.minutes !== null && `every ${long(k.minutes * 60_000)}`].filter(Boolean).join(" · ")),
-        h("div", { cls: "bar" }, h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? (k.until ? `Locked, opens in ${long(k.until - Date.now())}` : "Locked until you unlock it") : "Open"), h("span", { cls: "tag" }, k.hours ? `Opens ${hours(k.hours)} after wipe` : "Not locked at wipe"))),
+        h("div", { cls: "bar" }, h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? (k.until ? `Off, turns on in ${long(k.until - Date.now())}` : "Off") : "On"), h("span", { cls: "tag" }, k.hours ? `Opens ${hours(k.hours)} after wipe` : "Not locked at wipe"))),
         btn("More", () => kitMore(k)));
     };
+    const top = h("div", { cls: "bar" }), tip = h("p", { cls: "sub out" }), rows = h("div", { cls: "rows" });
     const next = h("input", { type: "datetime-local", value: v.wipe.next });
     const every = pick([[0, "Just once"], [7, "Every week"], [14, "Every 2 weeks"], [28, "Every 4 weeks"]], v.wipe.every);
     const reset = h("input", { type: "checkbox", checked: v.wipe.resetCooldowns });
@@ -227,8 +236,20 @@ const pages = {
             if (!await confirmBox({ title: "Start wipe now?", text: n ? `${n} kits will lock now and open by themselves after their own time.` : "No kit has a wipe timer yet, so nothing would lock. Pick some kits below first.", yes: "Start wipe" })) return;
             const r = await call("wipeStart"); toast(r.text); await again();
           }))),
-      h("div", { cls: "card" }, h("div", { cls: "bar" }, h("h2", null, "Kits"), btn("Tick all", () => { const all = ticked.size < boxes.length; for (const [box, k] of boxes) { box.checked = all; if (all) ticked.add(k.kit); else ticked.delete(k.kit); } count2(); })),
-        h("p", { cls: "sub out" }, "Tick the kits you want to change."), h("div", { cls: "rows" }, v.kits.map(row))));
+      h("div", { cls: "card" }, h("div", { cls: "bar" }, h("h2", null, "Kits"), top),
+        tip, rows));
+    const paint = () => {
+      ticked.clear(); boxes.length = 0; count2();
+      rows.replaceChildren(...v.kits.map(row));
+      tip.textContent = several ? "Tick the kits you want to change." : "Turn a kit on and anyone with its Discord role can claim it in game. Turn it off and nobody can.";
+      const all = (want) => btn(want ? "All on" : "All off", async () => {
+        if (!await confirmBox({ title: want ? "Turn every kit on?" : "Turn every kit off?", text: want ? "Paid kits still need their Discord role. Free kits open for everyone." : "Nobody can claim any kit until you turn it back on.", yes: want ? "Turn them on" : "Turn them off" })) return;
+        await flip(v.kits, want); toast("Saved"); await again();
+      });
+      top.replaceChildren(...(several ? [btn("Tick all", () => { const t = ticked.size < boxes.length; for (const [box, k] of boxes) { box.checked = t; if (t) ticked.add(k.kit); else ticked.delete(k.kit); } count2(); }), btn("Done", () => { several = false; paint(); })]
+        : [all(true), all(false), btn("Wipe timers", () => { several = true; paint(); })]));
+    };
+    paint();
     document.body.append(bar);
   },
 
