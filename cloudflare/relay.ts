@@ -9,14 +9,14 @@ type Ask = { n: number; m: string };
 const hash = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 export class OwnerRelay extends DurableObject {
-  asks: Ask[] = [];
+  // The bot keeps one line open. Cloudflare answers its pings without waking this up, so a quiet relay sleeps and costs nothing.
+  // Never hold a request open here waiting for something to do: that used up the free daily limit
+  unsent: Ask[] = [];
   waiting = new Map<number, (m: string | null) => void>(); // browser requests waiting for the bot's answer
-  wake: (() => void) | null = null; // the bot, waiting for something to do
   n = Date.now();
-  heard = Date.now(); // when the bot last asked for something to do. Kept, because Cloudflare forgets quiet relays
   constructor(ctx: DurableObjectState, e: unknown) {
     super(ctx, e as any);
-    ctx.blockConcurrencyWhile(async () => { this.heard = (await ctx.storage.get<number>("heard")) ?? this.heard; });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   async mine(box?: string): Promise<boolean> {
     const b = await this.ctx.storage.get<Box>("box");
@@ -28,35 +28,37 @@ export class OwnerRelay extends DurableObject {
     await this.ctx.storage.setAlarm(until);
     return true;
   }
-  quiet() { return Date.now() - this.heard > 35_000; } // it normally asks at least every 25 seconds
+  // The bot's line, if it's still there. It pings every 25 seconds
+  line(): WebSocket | null {
+    return this.ctx.getWebSockets().find((ws) => ws.readyState === WebSocket.OPEN && Date.now() - Math.max(this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0, ws.deserializeAttachment() ?? 0) < 70_000) ?? null;
+  }
+  async fetch(req: Request): Promise<Response> {
+    if (!(await this.mine(req.headers.get("x-box") || ""))) return say(410);
+    for (const old of this.ctx.getWebSockets()) try { old.close(1000); } catch { /* already gone */ }
+    const [theirs, ours] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(ours);
+    ours.serializeAttachment(Date.now());
+    for (const a of this.unsent.splice(0)) ours.send(JSON.stringify(a));
+    return new Response(null, { status: 101, webSocket: theirs });
+  }
+  webSocketMessage() { /* answers come through reply() */ }
+  webSocketClose(ws: WebSocket) { try { ws.close(1000); } catch { /* already gone */ } }
+  webSocketError() { /* the bot opens a new one */ }
   async ask(m: string): Promise<{ status: number; m?: string }> {
     if (!(await this.mine())) return { status: 410 };
-    if (this.quiet()) return { status: 503 }; // the bot forgets its links when it restarts, so don't keep anyone waiting
     if (this.waiting.size >= 24) return { status: 429 };
-    const n = ++this.n;
-    this.asks.push({ n, m });
-    this.wake?.();
+    const n = ++this.n, from = Date.now();
+    const line = this.line();
+    if (line) line.send(JSON.stringify({ n, m })); else this.unsent.push({ n, m }); // it might only be reconnecting
     const answer = await new Promise<string | null>((done) => {
       const end = (x: string | null) => { clearTimeout(timer); clearInterval(check); done(x); };
       const timer = setTimeout(() => end(null), 55_000);
-      const check = setInterval(() => { if (this.quiet()) end(null); }, 2_000);
+      const check = setInterval(() => { if (!this.line() && Date.now() - from > 6_000) end(null); }, 2_000);
       this.waiting.set(n, end);
     });
     this.waiting.delete(n);
-    this.asks = this.asks.filter((a) => a.n !== n);
-    return answer === null ? { status: this.quiet() ? 503 : 504 } : { status: 200, m: answer };
-  }
-  async pull(box: string): Promise<{ status: number; asks?: Ask[] }> {
-    if (!(await this.mine(box))) return { status: 410 };
-    this.heard = Date.now();
-    this.ctx.storage.put("heard", this.heard);
-    this.wake?.();
-    if (!this.asks.length) await new Promise<void>((done) => {
-      const end = () => { clearTimeout(timer); if (this.wake === end) this.wake = null; done(); };
-      const timer = setTimeout(end, 25_000);
-      this.wake = end;
-    });
-    return { status: 200, asks: this.asks.splice(0) };
+    this.unsent = this.unsent.filter((a) => a.n !== n);
+    return answer === null ? { status: this.line() ? 504 : 503 } : { status: 200, m: answer };
   }
   async reply(box: string, n: number, m: string) {
     if (!(await this.mine(box))) return { status: 410 };
@@ -69,13 +71,19 @@ export class OwnerRelay extends DurableObject {
   }
   async alarm() {
     for (const done of this.waiting.values()) done(null);
-    this.wake?.();
+    for (const ws of this.ctx.getWebSockets()) try { ws.close(4410, "over"); } catch { /* already gone */ }
     await this.ctx.storage.deleteAll();
   }
 }
 
 const say = (status: number, body: unknown = {}) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 export async function relay(req: Request, what: string): Promise<Response> {
+  if (what === "line") {
+    const id = req.headers.get("x-relay") || "";
+    if (req.headers.get("upgrade") !== "websocket" || !/^[0-9a-f]{64}$/.test(id)) return say(400);
+    const ns = (env as any).RELAY;
+    return ns.get(ns.idFromName(id)).fetch(req);
+  }
   if (req.method !== "POST") return say(405);
   const limit = what === "reply" ? 4_000_000 : 100_000;
   if (Number(req.headers.get("content-length") || 0) > limit) return say(413);
@@ -99,7 +107,6 @@ export async function relay(req: Request, what: string): Promise<Response> {
     return say(r.status, { m: r.m });
   }
   const key = req.headers.get("x-box") || "";
-  if (what === "pull") { const r = await box.pull(key); return say(r.status, { asks: r.asks }); }
   if (what === "reply" && Number.isInteger(b?.n) && typeof b?.m === "string") return say((await box.reply(key, b.n, b.m)).status);
   if (what === "close") return say((await box.close(key)).status);
   return say(404);
