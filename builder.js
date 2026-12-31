@@ -36,8 +36,9 @@ const KIT_SETS = {
   "AK and ammo": "rifle.ak ammo.rifle*128", "MP5 and ammo": "smg.mp5 ammo.pistol*128", Heals: "syringe.medical*8 largemedkit*2 bandage*5", "Base start": "cupboard.tool lock.code*2 door.hinged.metal*2 sleepingbag", Tools: "hatchet pickaxe hammer building.planner",
 };
 const readList = (text) => text.split(" ").filter(Boolean).map((x) => { const [c, a] = x.split("*"); return { c, a: Number(a) || 1 }; });
-const EMOTE_KINDS = { NEED: "I need", HAVE: "I have", ORDERS: "Orders", QUESTIONS: "Questions", RESPONSES: "Responses", ACTIVITIES: "Activities", COMBAT: "Combat", BUILDING: "Building", LOCATION: "Location" };
+const EMOTE_KINDS = { NEED: "I need", HAVE: "I have", ORDERS: "Orders", QUESTIONS: "Questions", RESPONSES: "Responses", ACTIVITIES: "Activities", COMBAT: "Combat", BUILDING: "Building", LOCATION: "Location", HURRY: "Hurry Up, then" };
 function emoteName(e) {
+  if (e.startsWith("HURRY_")) return `Hurry Up, then: ${emoteName(e.slice(6)).replace(":", "")}`; // the kit menu: Hurry Up first, then this one
   const [kind, ...rest] = e.split("_");
   const short = { Im: "I'm", Were: "We're", Theyre: "They're", Dont: "Don't", Whats: "What's", Whos: "Who's" };
   const words = rest.join("").replace(/^(Im|Were|Theyre|Dont|Whats|Whos)(?=[A-Z])/, (m) => short[m]).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2");
@@ -306,7 +307,7 @@ function emotePick({ emotes, taken, text, none = "No emote" }, now) {
     let answer = null, kind = (now || "NEED_").split("_")[0];
     const kinds = h("div", { cls: "bar" }), list = h("div", { cls: "kb-emotes" });
     const show = () => {
-      kinds.replaceChildren(...Object.entries(EMOTE_KINDS).map(([key, t]) => h("button", { type: "button", cls: key === kind ? "main" : "", onclick: () => { kind = key; show(); } }, t)));
+      kinds.replaceChildren(...Object.entries(EMOTE_KINDS).filter(([key]) => emotes.some((e) => e.startsWith(`${key}_`))).map(([key, t]) => h("button", { type: "button", cls: key === kind ? "main" : "", onclick: () => { kind = key; show(); } }, t)));
       list.replaceChildren(...emotes.filter((e) => e.startsWith(`${kind}_`)).map((e) => {
         const by = taken(e);
         return h("button", { type: "button", cls: e === now ? "main" : "", disabled: Boolean(by), onclick: () => { answer = e; box.close(); } }, h("span", null, emoteName(e).split(": ").slice(1).join(": ")), by ? h("small", null, by) : null);
