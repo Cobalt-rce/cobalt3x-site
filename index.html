@@ -1045,6 +1045,8 @@ function poll(){if(!document.hidden)fetch('/api/live',{cache:'no-store'}).then(f
 function load(){if(got)return;got=true;var js=document.createElement('script');js.src='/island.js';js.onerror=function(){note.textContent="The map isn't loading right now"};js.onload=function(){fetch('/api/play',{cache:'no-store'}).then(function(r){return r.json()}).then(function(p){var m=p.map;if(!m)throw 0;var q=encodeURIComponent(m.id);Island.live(p.live);
 return Island.show(cv,{height:'/api/map?p=height&m='+q,colour:'/api/map?p=colour&m='+q,extra:fetch('/map-'+m.seed+'-'+m.size+'.json').then(function(r){return r.ok?r.json():null}),pins:{box:box.querySelector('.pins'),heat:true,centre:true,avoid:function(){return [note,back]},chosen:function(x){back.hidden=!x},now:function(){return Date.now()}},lost:function(){box.style.display='none'}}).then(function(ok){if(!ok)throw 0;say(p.live);setInterval(poll,15000)})}).catch(function(){box.style.display='none';box.previousElementSibling.style.display='none'})};document.head.appendChild(js)}
 back.onclick=function(){Island.show.back()};
+/* the Discord post links straight here */
+if(location.hash==='#lm')setTimeout(function(){box.scrollIntoView({block:'center'})},500);
 if('IntersectionObserver'in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();load()}},{rootMargin:'500px'});o.observe(box)}else load()})();
 </script><script src="/snow.js" defer></script></body>
 </html>
