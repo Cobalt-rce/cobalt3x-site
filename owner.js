@@ -310,7 +310,7 @@ const pages = {
         h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("div", { cls: "bc-timer" }, h("i"), clock), h("b", null, "SERVER BROADCAST"), h("div", { cls: "bc-body" }, screen)), h("small", null, "How it'll look in game")),
           live,
           h("div", { cls: "card" }, h("h2", null, "No red timer in game?"), h("p", { cls: "sub out" }, `Be in the server, then press this. ${v.ways} numbered pop-ups come up, one every ${v.gap} seconds. Everyone online sees them. Then tap the number that had the red timer.`),
-            h("div", { cls: "bar" }, btn("Find the timer", async () => { await call("broadcastFind"); toast("Watch the top right of your screen in game"); }, "main")),
+            h("div", { cls: "bar" }, btn("Find the timer", async () => { await call("broadcastFind"); toast("Watch the top right of your screen in game"); }, "main"), btn("Stop them", async () => { await call("broadcastStop"); toast("Stopped"); }, "bad")),
             h("div", { cls: "sub" }, "Which one had the timer?"),
             h("div", { cls: "bar" }, Array.from({ length: v.ways }, (_, n) => btn(String(n + 1), async () => { await call("broadcastPick", { n: n + 1 }); toast(`Using number ${n + 1} from now on`); await go("broadcast"); }, v.way === n + 1 ? "main" : "")))))),
       v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
