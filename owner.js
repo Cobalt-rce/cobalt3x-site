@@ -308,7 +308,11 @@ const pages = {
           h("div", { cls: "two" }, field("How long on screen", secs), field("Time", unit)),
           h("div", { cls: "bar" }, btn("Send to everyone", async () => { await call("broadcastSend", need()); toast("Sent"); await go("broadcast"); }, "main"), btn("Save for later", async () => { await call("broadcastSave", need()); toast("Saved"); await go("broadcast"); }))),
         h("div", { cls: "bc-side" }, h("div", { cls: "bc-screen" }, h("div", { cls: "bc-pop" }, h("div", { cls: "bc-timer" }, h("i"), clock), h("b", null, "SERVER BROADCAST"), h("div", { cls: "bc-body" }, screen)), h("small", null, "How it'll look in game")),
-          live)),
+          live,
+          h("div", { cls: "card" }, h("h2", null, "No red timer in game?"), h("p", { cls: "sub out" }, `Be in the server, then press this. ${v.ways} numbered pop-ups come up, one every ${v.gap} seconds. Everyone online sees them. Then tap the number that had the red timer.`),
+            h("div", { cls: "bar" }, btn("Find the timer", async () => { await call("broadcastFind"); toast("Watch the top right of your screen in game"); }, "main")),
+            h("div", { cls: "sub" }, "Which one had the timer?"),
+            h("div", { cls: "bar" }, Array.from({ length: v.ways }, (_, n) => btn(String(n + 1), async () => { await call("broadcastPick", { n: n + 1 }); toast(`Using number ${n + 1} from now on`); await go("broadcast"); }, v.way === n + 1 ? "main" : "")))))),
       v.saved.length ? h("div", { cls: "card" }, h("h2", null, "Saved"), h("div", { cls: "rows" }, v.saved.map((b) => h("div", { cls: "row wrap" }, h("div", { cls: "grow bc-saved" }, bcDraw(b.text, v.colours)), h("div", { cls: "bar" }, h("span", { cls: "tag" }, b.seconds >= 60 ? long(b.seconds * 1000) : `${b.seconds}s`),
         btn("Send", async () => { if (await confirmBox({ title: "Send this to everyone?", text: b.text.replace(/\[[^\]]*\]|\{[^}]*\}/g, ""), yes: "Send" })) { await call("broadcastSend", { text: b.text, seconds: b.seconds }); toast("Sent"); } }),
         btn("Edit", () => { text.value = b.text; secs.value = b.seconds; unit.value = "1"; show(); scrollTo(0, 0); text.focus(); }), btn("Remove", async () => { await call("broadcastRemove", { id: b.id }); await go("broadcast"); }, "bad")))))) : null);

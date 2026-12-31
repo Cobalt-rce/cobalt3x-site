@@ -133,7 +133,7 @@ button.mini{min-height:36px;padding:6px 12px;font-size:14px}button.bc-dot{width:
 .bc-screen{border:1px solid var(--ln);border-radius:14px;min-height:230px;padding:16px;background:linear-gradient(160deg,#56697d,#8b8f8c 55%,#4d5a4a);display:grid;align-content:space-between;justify-items:end;gap:14px}
 .bc-screen small{justify-self:start;color:#fffc}
 .bc-pop{width:min(250px,100%);color:#fff;text-shadow:0 1px 3px #000a;display:grid;gap:5px;overflow:hidden}
-.bc-red{color:#ff4a26;font-weight:800;white-space:nowrap;overflow:hidden}.bc-body{white-space:pre-wrap;text-align:center;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#0004;border-radius:6px;padding:6px 8px}
+.bc-red{color:#ff4a26;font-weight:800;white-space:nowrap;overflow:hidden}.bc-body{white-space:pre-wrap;text-align:left;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#0004;border-radius:6px;padding:6px 8px}
 .bc-saved{white-space:pre-wrap}
 @media (max-width:1150px){.bc{grid-template-columns:minmax(0,1fr)}}
 .rs summary .tag{margin-left:8px;vertical-align:middle}.rs-row input{width:112px;flex:none}

@@ -288,7 +288,10 @@ function setupCard(v, refresh) {
       if (emote && !role.value && k.role && !await confirmBox({ title: "Free for everyone?", text: `Right now you need a role to claim ${k.name}. Anyone will be able to claim it.`, yes: "Make it free", bad: true })) return;
       await call("kitSetup", { kit: k.kit, emote, role: role.value, minutes: Number(wait.value), hours: Number(lock.value), price: price.value === "" ? null : Number(price.value), category: k.category });
       await refresh(); toast("Saved");
-    }, "main")),
+    }, "main"), k.emote ? btn("Make a role for it", async () => {
+      if (!await confirmBox({ title: `Make a ${k.name} role?`, text: `This makes a Discord role called ${k.name}. Only people with that role can claim the kit.`, yes: "Make it" })) return;
+      await call("kitRole", { kit: k.kit }); await refresh(); toast(`${k.name} needs its own role now`);
+    }) : null),
     h("div", { cls: "row" }, to, btn("Give it", async () => { if (!to.value) return toast("Pick who gets it first", true); const r = await call("run", { name: "give", given: { player: to.value, type: "kit", what: k.kit } }); toast(r.text || "Sent"); })),
     k.older || k.mine ? h("div", { cls: "bar" }, k.older && btn("Put the old one back", async () => {
       if (!await confirmBox({ title: "Put the old one back?", text: `${k.name} goes back to how it was before you last changed it.`, yes: "Put it back" })) return;
