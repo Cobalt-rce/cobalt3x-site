@@ -12,6 +12,7 @@
   }
   const ICONS = {
     home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6", shop: "M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M9 20v-6h6v6",
+    pick: "M4 20L14 10M7 5c5-2 10 0 13 3 0 0-3-1-5-1M20 8c2 4 1 8-1 11 0-3-1-6-3-8M11 6l7 7", pad: "M7 7h10a5 5 0 015 5v3a3 3 0 01-5.600 1.500L15 14H9l-1.400 2.500A3 3 0 012 15v-3a5 5 0 015-5zM7 10v3M5.500 11.500h3M16 10.500h.01M18.500 12h.01", shield: "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5", moon: "M20 14.500A8.500 8.500 0 019.500 4 8.500 8.500 0 1020 14.500z",
     gift: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C7 7 7 2.500 9.500 3S12 7 12 7s0-4.500 2.500-4S17 7 12 7", cup: "M7 4h10v6a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v4M8 20h8",
     you: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7", aim: "M12 20a8 8 0 100-16 8 8 0 000 16zM12 1v6M12 17v6M1 12h6M17 12h6", book: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14",
     hand: "M8 12V5a1.700 1.700 0 013.400 0v6M11.400 11V4a1.700 1.700 0 013.400 0v7M14.800 11V6a1.700 1.700 0 013.400 0v9c0 4-2.500 6-6 6-4 0-5-2-8-7-.8-1.500 1-2.800 2.300-1.500L8 14", day: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 3", star: "M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300 7.600 14 3 9.600l6.300-.8z", ride: "M3 16v-3l3-5h9l4 5h2v3h-2M8 16h7M5.500 19a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17.500 19a2.500 2.500 0 100-5 2.500 2.500 0 000 5z",
@@ -49,9 +50,9 @@
   const waiting = () => none(play ? (play.portal ? soon : "The numbers aren't loading right now. Try again in a minute.") : "Loading…");
   const face = (v) => (v.avatar ? h("img", { src: v.avatar, alt: "", width: 64, height: 64 }) : h("span", { cls: "face", "aria-hidden": "true" }, v.tag[0]));
   const status = () => { const s = play?.status, on = s && now() - s.ts < 300_000; return h("p", { cls: `live${on ? " on" : ""}` }, h("i"), on ? `${s.players} of ${s.max} online${s.queue ? `, ${s.queue} in the queue` : ""}` : "Search “Cobalt 3x” in game to join"); };
-  function clock() {
+  function clock(short) {
     const box = h("div", { cls: "clock", role: "timer", "aria-label": "Time until the next wipe" }), at = wipe();
-    const tick = () => { const s = Math.max(0, Math.floor((at - now()) / 1000)), v = [["days", Math.floor(s / 86400)], ["hours", Math.floor(s / 3600) % 24], ["mins", Math.floor(s / 60) % 60], ["secs", s % 60]]; if (!box.firstChild) box.append(...v.map(([n]) => h("div", null, h("b"), h("span", null, n)))); v.forEach(([, x], i) => { box.children[i].firstChild.textContent = String(x).padStart(2, "0"); }); };
+    const tick = () => { const s = Math.max(0, Math.floor((at - now()) / 1000)), v = [["days", Math.floor(s / 86400)], ["hours", Math.floor(s / 3600) % 24], ["mins", Math.floor(s / 60) % 60], ["secs", s % 60]]; if (!box.firstChild) box.append(...v.map(([n]) => h("div", null, h("b"), h("span", null, short ? n[0] : n)))); v.forEach(([, x], i) => { box.children[i].firstChild.textContent = String(x).padStart(2, "0"); }); };
     tick(); const id = setInterval(() => (box.isConnected ? tick() : clearInterval(id)), 1000);
     return box;
   }
@@ -72,10 +73,24 @@
   const card = () => h("a", { href: "#me", cls: "me", style: "color:inherit;text-decoration:none" }, h("div", { cls: "who" }, face(mine), h("div", null, h("h2", null, mine.tag), h("p", { cls: `live${mine.online ? " on" : ""}` }, h("i"), mine.online ? "In game now" : "Not in game"))), nums());
   const nums = () => h("div", { cls: "nums" }, h("div", { cls: "gold" }, h("b", null, num(mine.wallet + mine.bank)), h("span", null, mine.currency)), [[num(mine.kills), "kills"], [(mine.kills / Math.max(1, mine.deaths)).toFixed(2), "K/D"], [hours(mine.minutes), "played"]].map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b))));
   const PAGES = {
-    home: () => [h("div", { cls: "top" }, island(), h("div", { cls: "over" }, status(), h("h1", null, "Next wipe"), clock(), h("p", { cls: "hint" }, "This wipe's map, drag it. ", play?.map && ext(play.map.link, "", "See it on rcemaps.com")))), h("div", { cls: "wrap" },
-      mine ? h("section", null, h("h2", null, "You"), card()) : h("section", null, h("h2", null, "See your own stats"), h("p", null, "Link your gamertag once and your scrap, kills, hours and kits show up here."), h("a", { cls: "btn", href: "#me" }, "Link my account")),
-      h("section", null, h("h2", null, "Top killers"), P().boards?.kills?.length ? [topThree("kills"), h("a", { cls: "btn soft wide", href: "#boards" }, "Full leaderboards")] : open() ? none("Nobody's on the board yet. First kill takes it.") : waiting()),
-      h("section", null, h("h2", null, "More"), h("ul", { cls: "rows" }, [["bounties", "aim", "Bounties", P().bounties?.length ? `${P().bounties.length} on the server right now` : "Kill streaks put a price on your head"], ["guide", "book", "How to play", "Gestures, base protection and wipe info"]].map(([to, ic, a, b]) => h("li", null, h("span", { cls: "ic" }, icon(ic)), h("a", { cls: "t", href: `#${to}` }, h("b", null, a), h("span", null, b)))))))],
+    home: () => {
+      const s = play?.status, on = s && now() - s.ts < 300_000, pay = P().pay, free = (P().kits ?? []).find((k) => k.free);
+      const fact = (ic, t) => h("li", null, icon(ic), t);
+      return [h("div", { cls: "top" }, island(), h("div", { cls: "over" }, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")),
+        h("ul", { cls: "facts" }, fact("pick", "3x gather"), fact("pad", "PlayStation and Xbox"), fact("shield", "Offline base protection")),
+        h("div", { cls: "now" }, on && h("div", null, h("span", { cls: "live on" }, h("i"), "Playing now"), h("b", null, num(s.players), h("small", null, ` / ${num(s.max)}`))), h("div", null, h("span", null, "Next wipe, Thursday 6pm UK"), clock(true))),
+        h("p", { cls: "acts" }, h("a", { cls: "btn", href: "#shop" }, "Shop kits"), ext(INVITE, "btn pale", "Join our Discord")),
+        h("p", { cls: "acts more" }, h("a", { href: "#rewards" }, "Free rewards"), h("a", { href: "#boards" }, "Leaderboards"), h("a", { href: "#guide" }, "How to play"))),
+        h("p", { cls: "hint" }, "This wipe's map. Drag to look around. ", play?.map && ext(play.map.link, "", "See it on rcemaps.com")))),
+      h("div", { cls: "wrap big" },
+        mine && h("section", null, card()),
+        h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Pay once. Keep claiming."), h("p", null, "Do the gesture in game and the kit's yours again.")), h("a", { cls: "btn line", href: "#shop" }, "See every kit")),
+          h("div", { cls: "tiles" }, (kits ?? []).map((k) => ext(k.link, `tile${k.name === "Bradley Kit" ? " low" : ""}`, k.img && h("img", { src: k.img, alt: "", loading: "lazy" }), h("b", null, k.name), h("span", null, k.every[0].toUpperCase() + k.every.slice(1)), h("em", null, `£${Number(k.price).toFixed(2)}`))))),
+        h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Start with nothing? Good."), h("p", null, "You never have to buy anything to play here.")), !mine && h("a", { cls: "btn line", href: "#me" }, "Link my account")),
+          !open() ? waiting() : h("ul", { cls: "gives" }, [["gift", `${num(pay?.daily)} scrap a day`, ["Type ", h("code", null, "/daily"), " in our Discord"]], free && ["hand", `A free kit every ${every(free.minutes)}`, `Gesture: ${free.gesture}`], ["aim", `${num(pay?.kill)} scrap a kill`, `Plus ${num(pay?.minutes)} for every ${pay?.playtime} minutes you play`]].filter(Boolean).map(([ic, a, b]) => h("li", null, icon(ic), h("div", null, h("b", null, a), h("span", null, b))))))),
+      h("div", { cls: "night" }, h("img", { src: "/play-night.webp", alt: "A base at night inside a red shield", loading: "lazy", width: 1920, height: 880 }), h("div", null, h("h2", null, "Go to bed. Your base is fine."), h("p", null, "Set up protection with two gestures. Once your whole team has been offline for 5 minutes, the zone turns red and nobody can damage your base."), h("a", { cls: "btn pale", href: "#guide" }, "How protection works"))),
+      h("div", { cls: "wrap big" }, open() && h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Top killers"), h("p", null, P().bounties?.length ? `${P().bounties.length} of them have a price on their head right now.` : "This is who to look out for.")), h("a", { cls: "btn line", href: "#boards" }, "Full leaderboards")), P().boards?.kills?.length ? topThree("kills") : none("Nobody's on the board yet. First kill takes it.")))];
+    },
 
     boards: () => {
       const list = P().boards?.[board] ?? [], [, big, sub] = BOARDS[board], me = mine?.tag?.toLowerCase(), rank = mine?.rank?.[board];
