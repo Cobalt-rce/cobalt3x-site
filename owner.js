@@ -32,7 +32,7 @@ function long(ms) {
   const m = Math.max(0, Math.round(ms / 60_000)), d = Math.floor(m / 1440), hrs = Math.floor((m % 1440) / 60);
   return d ? `${d}d${hrs ? ` ${hrs}h` : ""}` : hrs ? `${hrs}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
 }
-const ago = (ms) => (!ms ? "never" : Date.now() - ms < 60_000 ? "just now" : ms > Date.now() ? `in ${long(ms - Date.now())}` : `${long(Date.now() - ms)} ago`);
+const ago = (ms) => (!ms ? "never" : Math.abs(Date.now() - ms) < 60_000 ? "just now" : ms > Date.now() ? `in ${long(ms - Date.now())}` : `${long(Date.now() - ms)} ago`);
 // Discord's **bold**, `code` and <t:123:R> times
 function rich(text) {
   const out = [];
@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -420,6 +420,94 @@ const pages = {
     draw(top, players, monuments, mine);
   },
 
+  // ---------- Events: the owner's own, docked cargo, and the game's ----------
+  async events() {
+    let v = await call("events");
+    const top = h("div"), mine = h("div", { cls: "tips" }), ideas = h("div", { cls: "bar ev-ideas" }), ship = h("div", { cls: "card" }), games = h("div", { cls: "card" });
+    const flip = (label, on, job) => { const s = h("input", { type: "checkbox", cls: "switch", checked: on, "aria-label": label }); s.onchange = async () => { s.disabled = true; try { await job(s.checked); } catch (err) { s.checked = !s.checked; failed(err); } s.disabled = false; }; return s; };
+    const again = async () => { v = await call("events"); show(); };
+    const sees = () => (v.online ? `${v.online} on right now.` : "Nobody's on right now.");
+
+    const row = (e) => h("div", { cls: "tip" },
+      h("div", { cls: "tip-head" }, h("b", null, `${e.emoji} ${e.name}`), e.until ? h("span", { cls: "tag on" }, `On now, ends ${ago(e.until).replace("just now", "any second")}`) : e.hours ? h("label", null, flip(`${e.name} timer`, e.on, async (on) => { v = await call("eventFlip", { id: e.id, on }); show(); toast(on ? `Starts by itself every ${e.hours}h` : "Timer off"); })) : null),
+      h("p", { cls: "sub out" }, `${e.place || "Your own spot"}: ${e.what}`, h("br"), e.hours ? `Every ${e.hours} hour${e.hours === 1 ? "" : "s"}${e.players ? `, with ${e.players} or more on` : ""}${e.on ? "" : " (timer off)"}` : "Only when you press Start"),
+      e.lost && h("span", { cls: "tag bad" }, "That spot's gone. Press Edit and pick a new one"),
+      h("div", { cls: "tip-text" }, ...inGame(e.out)),
+      h("div", { cls: "bar" },
+        e.until ? btn("End it", async () => { v = await call("eventEnd", { id: e.id }); show(); toast("Told everyone it's over"); })
+          : btn("Start it now", async () => { if (!await confirmBox({ title: `Start ${e.name}?`, text: `It spawns ${e.what} at ${e.place || "your spot"} and tells everyone in game and in Discord. ${sees()}`, yes: "Start it" })) return; const r = await call("eventRun", { id: e.id }); toast(r.text); await again(); }, "main"),
+        btn("Edit", () => edit(e)),
+        btn("Remove", async () => { if (!await confirmBox({ title: `Remove ${e.name}?`, text: "Anything it already spawned stays in game.", yes: "Remove", bad: true })) return; v = await call("eventRemove", { id: e.id }); show(); }, "bad")));
+
+    const edit = (e) => {
+      const things = e.things.map((t) => ({ ...t })), kinds = h("div", { cls: "ev-things" });
+      const n = (value, min, max, label) => h("input", { type: "number", value, min, max, inputMode: "numeric", "aria-label": label });
+      const name = h("input", { value: e.name, maxLength: 30, placeholder: "Crate Rush" }), emoji = h("input", { value: e.emoji, maxLength: 8, "aria-label": "Emoji" });
+      const place = pick([...v.places.map((p) => [p, p]), ["", "My own spot"]], e.at ? "" : v.places.includes(e.place) ? e.place : v.places[0] ?? "");
+      const xyz = ["X", "Y (height)", "Z"].map((l, i) => { const x = h("input", { type: "number", step: "any", inputMode: "decimal", value: e.at?.[i] ?? "" }); return [l, x]; });
+      const own = h("div", { cls: "fields" }, h("div", { cls: "sg-three" }, xyz.map(([l, x]) => field(l, x))), btn("📍 Use where I'm standing", async () => { const r = await call("whereIs", { player: v.me }); xyz.forEach(([, x], i) => { x.value = Math.round(r.at[i] * 10) / 10; }); toast("Got your spot"); }));
+      place.onchange = () => { own.hidden = place.value !== ""; };
+      place.onchange();
+      const drawThings = () => kinds.replaceChildren(...things.map((t, i) => { const many = n(t.n, 1, 20, "How many"); many.oninput = () => { t.n = Number(many.value); };
+        return h("div", { cls: "ev-thing" }, many, thingSelect(v, t.entity, (x) => { t.entity = x; }, "What to spawn"), things.length > 1 ? h("button", { type: "button", cls: "mini", "aria-label": "Take this off", onclick: () => { things.splice(i, 1); drawThings(); } }, "×") : null); }),
+      things.length < 5 ? h("button", { type: "button", cls: "mini", onclick: () => { things.push({ entity: "crate_elite", n: 1 }); drawThings(); } }, "Add something else") : "");
+      drawThings();
+      const spread = n(e.spread, 0, 60), hours = n(e.hours, 0, 168), players = n(e.players, 0, 100), minutes = n(e.minutes, 0, 240), say = sayEditor(e.say, "CRATE RUSH AT LAUNCH SITE!");
+      const box = askBox(h("div", { cls: "say-box" }, h("h2", null, e.id ? `Edit ${e.name}` : "New event"),
+        h("div", { cls: "ev-name" }, field("Emoji", emoji), field("Name", name)), field("Where", place), own,
+        h("b", null, "What spawns"), kinds, field("How spread out, in metres", spread),
+        h("div", { cls: "sg-three" }, field("Every how many hours", hours, "0 = only when you press it"), field("Players needed", players, "For the timer"), field("Ends after, minutes", minutes, "0 = never says it's over")),
+        h("b", null, "Message in game"), say.box,
+        h("div", { cls: "bar" }, btn("Save", async () => {
+          const at = place.value ? null : xyz.map(([, x]) => (x.value.trim() === "" ? NaN : Number(x.value)));
+          if (at && at.some((x) => !Number.isFinite(x))) return void toast("Press Use where I'm standing, or type all three numbers", true);
+          v = await call("eventPut", { id: e.id, name: name.value, emoji: emoji.value, place: place.value, at, things, spread: Number(spread.value), hours: Number(hours.value), players: Number(players.value), minutes: Number(minutes.value), say: say.get() });
+          box.close(); show(); toast(e.id ? "Saved" : "Saved. Nothing's started yet");
+        }, "main"), shut())));
+      box.classList.add("ig-wide");
+      box.onclose = () => box.classList.remove("ig-wide");
+    };
+    const NEW = (name, emoji, place, things, text, colours, o = {}) => ({ name, emoji, place, at: null, things: things.map(([entity, n]) => ({ entity, n })), spread: 10, hours: 0, players: 0, minutes: 30, say: { text, colours, first: true }, ...o });
+    const IDEAS = [
+      NEW("Crate Rush", "📦", "Launch Site", [["codelockedhackablecrate", 1], ["crate_elite", 4]], "CRATE RUSH AT LAUNCH SITE!\nA locked crate and 4 elites. Go fight for it!", ["#2f7bff", "#7fd4ff"]),
+      NEW("Drop Party", "🪂", "Airfield", [["supply_drop", 5]], "DROP PARTY AT AIRFIELD!\n5 supply drops, first come first served.", ["#ffd23c", "#ff9a00"], { spread: 40 }),
+      NEW("Bear Attack", "🐻", "Outpost", [["bear", 8]], "BEAR ATTACK!\n8 bears are loose. Good luck.", ["#ff9a00", "#ff2d2d"], { spread: 40, minutes: 0, place: v.places.find((p) => /dome|airfield/i.test(p)) ?? v.places[0] ?? "" }),
+      NEW("Barrel Madness", "🛢️", "Airfield", [["loot_barrel_1", 10], ["loot_barrel_2", 10]], "BARREL MADNESS AT AIRFIELD!\nSmash 20 barrels before everyone else.", ["#c6ff3a", "#2be4ff"], { spread: 30 }),
+      NEW("Mini Race", "🚁", "Airfield", [["minicopter.entity", 4]], "MINI RACE AT AIRFIELD!\n4 minis are waiting. Get there fast.", ["#b061ff", "#ff4db8"], { spread: 20 }),
+    ];
+    ideas.append(btn("New event", () => edit(NEW("", "🎉", v.places[0] ?? "", [["crate_elite", 3]], "", ["#2f7bff", "#7fd4ff"])), "main"), ...IDEAS.map((e) => btn(`${e.emoji} ${e.name}`, () => edit(e))));
+
+    // Docked cargo
+    const keep = { spot: "", minutes: v.cargo.auto.minutes ?? 10, total: v.cargo.auto.total ?? 40, ship: v.cargo.auto.ship ?? "containers", facing: v.cargo.auto.facing ?? "north", hours: v.cargo.auto.hours ?? 0 };
+    const showShip = () => {
+      const c = v.cargo, said = h("div"), name = h("input", { placeholder: "Name, like Large Harbor", maxLength: 30, "aria-label": "Name of the spot" });
+      const tell = async (op, a) => { const r = await call(op, a); v = await call("events"); showShip(); ship.querySelector(".ev-said").replaceChildren(h("p", { cls: "out" }, rich(r.text))); };
+      if (!c.spots.some((s) => s.name === keep.spot)) keep.spot = c.auto.spot || c.spots[0]?.name || "";
+      const num2 = (k, min, max) => { const x = h("input", { type: "number", min, max, value: keep[k], inputMode: "numeric" }); x.oninput = () => { keep[k] = Number(x.value); }; return x; };
+      const sel = (k, options) => { const x = pick(options, keep[k]); x.onchange = () => { keep[k] = x.value; }; return x; };
+      const how = () => ({ spot: keep.spot, minutes: keep.minutes, total: keep.total, ship: keep.ship, facing: keep.facing });
+      const xyz = ["X", "Z"].map((l) => h("input", { type: "number", step: "any", inputMode: "decimal", placeholder: l, "aria-label": l }));
+      const save = async (at) => { if (!name.value.trim()) return void toast("Give the spot a name first", true); if (at && xyz.some((x) => x.value.trim() === "")) return void toast("Type both numbers", true); await tell("cargoSpot", { name: name.value.trim(), ...(at && { at: [Number(xyz[0].value), 0, Number(xyz[1].value)] }) }); };
+      ship.replaceChildren(...[h("h2", null, "🚢 Docked cargo"), h("p", { cls: "sub out" }, "A cargo ship waits at a harbor with 3 crates, then sails off by itself. Everyone gets told in game and in Discord."),
+        c.live && h("div", { cls: "row" }, h("span", { cls: "grow" }, h("b", null, `At ${c.live.spot}${c.live.left ? ", sailing" : ""}`), h("p", { cls: "sub out" }, `Leaves the map ${ago(c.live.until)}`)), btn("Send it away", async () => { if (await confirmBox({ title: "Send cargo away?", text: "Everyone gets told it's leaving.", yes: "Send it away", bad: true })) await tell("cargoLeave"); }, "bad")),
+        c.spots.length ? h("div", { cls: "ev-ship" }, h("div", { cls: "two" }, field("Where", sel("spot", c.spots.map((s) => [s.name, s.name]))), field("Ship", sel("ship", [["containers", "Containers"], ["military", "Military"]])), field("Facing", sel("facing", [["north", "North"], ["east", "East"], ["south", "South"], ["west", "West"]]))),
+          h("div", { cls: "two" }, field("Minutes at the harbor", num2("minutes", 1, 60)), field("Minutes altogether", num2("total", 7, 180)), field("Every how many hours", num2("hours", 0, 168), "0 = only when you press it")),
+          h("div", { cls: "bar" }, !c.live && btn("Dock one now", async () => { if (await confirmBox({ title: `Dock cargo at ${keep.spot}?`, text: `Everyone gets told in game and in Discord. ${sees()}`, yes: "Dock it" })) { toast("Bringing it in, about 15 seconds"); await tell("cargoStart", how()); } }, "main"), btn("Save the timer", () => tell("cargoAuto", { hours: keep.hours, ...how() })))) : h("p", { cls: "out" }, "Save a spot first. Stand in the water next to the dock in game, type a name, then press the button."),
+        h("div", { cls: "ev-said" }, said),
+        c.auto.hours ? h("p", { cls: "sub out" }, `Timer on: ${c.auto.spot}, every ${c.auto.hours}h.`) : null,
+        h("details", { cls: "tp-type", open: !c.spots.length }, h("summary", null, "Docking spots"), h("div", { cls: "tp-add" }, name, btn("Save where I'm standing", () => save(false), "main")), h("div", { cls: "tp-xyz ev-xz" }, ...xyz, btn("Save these numbers", () => save(true))),
+          h("div", { cls: "rows" }, c.spots.map((s) => h("div", { cls: "row" }, h("span", { cls: "grow" }, h("b", null, s.name), h("p", { cls: "sub out" }, s.at.map((x) => num(x)).join(", "))), btn("Remove", async () => { if (await confirmBox({ title: `Remove ${s.name}?`, text: "Cargo can't dock there any more.", yes: "Remove", bad: true })) await tell("cargoSpotGone", { name: s.name }); }, "bad")))))].flat().filter(Boolean));
+    };
+    const show = () => {
+      top.replaceChildren(h("h1", null, "Events"), h("p", { cls: "sub" }, v.connected ? `Your own events, docked cargo and the game's. ${sees()}` : "The Rust server isn't connected right now."));
+      mine.replaceChildren(...v.list.map(row));
+      games.replaceChildren(h("h2", null, "The game's own"), h("p", { cls: "sub out" }, "Sends one in now. Change what it says in game on the Messages in game page."), h("div", { cls: "bar" }, v.game.map(([id, name]) => btn(name, async () => { if (!await confirmBox({ title: `Send in ${name}?`, text: sees(), yes: "Send it" })) return; toast((await call("eventGame", { what: id })).text); }))));
+      showShip();
+    };
+    show();
+    draw(top, h("div", { cls: "card" }, h("h2", null, "Your events"), h("p", { cls: "sub out" }, "Press one of these to start from it. Nothing happens until you save it and press Start."), ideas), mine, ship, games);
+  },
+
   // ---------- Messages in game: ones that repeat, news when something big is taken, and the kill feed ----------
   async says() {
     let v = await call("says"), editing = "";
@@ -468,7 +556,7 @@ const pages = {
     };
     show();
     draw(top, h("div", { cls: "card" }, title, edit.box, h("div", { cls: "say-every" }, "Every", mins, "minutes"), h("div", { cls: "bar" }, add, btn("Say it now", () => { const m = edit.get(); if (!m.text.trim()) throw new Error("Type the message first."); return now(m); }), cancel)), list,
-      h("div", { cls: "say-news" }, h("h2", null, "When something's taken"), h("p", { cls: "sub out" }, "Goes out by itself as soon as it happens.")), news, h("h2", { cls: "say-h" }, "Kill feed"), kills);
+      h("div", { cls: "say-news" }, h("h2", null, "When something happens"), h("p", { cls: "sub out" }, "Heli, cargo, Bradley and the oil rigs. Goes out by itself as soon as it happens.")), news, h("h2", { cls: "say-h" }, "Kill feed"), kills);
   },
 
   // ---------- Tips on the side: short how-to messages in game, one at a time ----------
@@ -1236,7 +1324,7 @@ function commandForm(c) {
 const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
-  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
+  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
   ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
