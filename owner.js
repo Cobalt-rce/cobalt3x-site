@@ -344,7 +344,7 @@ const pages = {
   async shop() {
     const v = await look("shop");
     const cats = [...new Set(v.items.map((x) => x.category))];
-    draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`), h("div", null, btn("Add an item", () => shopEdit(null, cats), "main")),
+    draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`), h("div", { cls: "bar" }, v.items.length ? h("button", { type: "button", cls: "main", onclick: () => shopPrices(v, cats) }, "Change prices") : null, btn("Add an item", () => shopEdit(null, cats), v.items.length ? "" : "main")),
       cats.map((c) => h("div", { cls: "card" }, h("h2", null, c), h("div", { cls: "rows" }, v.items.filter((x) => x.category === c).map((x) => h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, x.name), h("div", { cls: "sub" }, `${num(x.price)} ${v.currency} · ${num(x.amount)} x ${x.code}${x.minutes ? ` · every ${long(x.minutes * 60_000)}` : ""}${x.vip ? " · VIP only" : ""}`)), btn("Edit", () => shopEdit(x, cats))))))),
       v.items.length ? null : h("p", { cls: "mid" }, "The shop is empty."));
   },
@@ -680,6 +680,27 @@ async function playerPage(name) {
     h("div", { cls: "card" }, h("h2", null, "Money"), h("div", { cls: "bar line" }, amount, scrap("give", "Give"), scrap("take", "Take"), scrap("set", "Set"))),
     h("div", { cls: "card" }, h("h2", null, "Give in game"), h("div", { cls: "two" }, type, what, many), h("div", null, btn("Give", () => (what.value.trim() ? runs("give", { player: name, type: type.value, what: what.value.trim(), amount: Number(many.value) })() : toast("Type what to give first", true)), "main"))),
     h("div", { cls: "card" }, h("h2", null, "Ban"), h("div", { cls: "two" }, time, why), h("div", { cls: "bar" }, btn("Ban", async () => { if (await confirmBox({ title: `Ban ${name}?`, text: `For ${time.selectedOptions[0].textContent}. They get kicked straight away.`, yes: "Ban", bad: true })) { await runs("temp-ban", { player: name, hours: Number(time.value), reason: why.value.trim() || "No reason given" })(); await again(); } }, "bad"), btn("Unban", async () => { await runs("unban", { player: name })(); await again(); }))));
+}
+// Every price in a box, saved together
+function shopPrices(v, cats) {
+  const boxes = new Map(v.items.map((x) => [x.name, h("input", { type: "number", min: 0, step: 1, value: x.price, inputMode: "numeric", "aria-label": `Price of ${x.name}`, oninput: () => count(), onfocus: (e) => e.target.select() })]));
+  const wrong = (el) => !/^\d+$/.test(el.value.trim());
+  const edited = () => v.items.filter((x) => boxes.get(x.name).value.trim() !== String(x.price));
+  const save = h("button", { type: "button", cls: "main", onclick: async () => {
+    const list = edited(), bad = list.find((x) => wrong(boxes.get(x.name)));
+    if (bad) { boxes.get(bad.name).focus(); return void toast(`${bad.name} needs a whole number`, true); }
+    const r = await act(save, () => call("shopPrices", { prices: Object.fromEntries(list.map((x) => [x.name, Number(boxes.get(x.name).value)])) }));
+    if (r) { toast(r.text); go("shop"); }
+  } });
+  const count = () => { const n = edited().length; save.disabled = !n; save.textContent = n ? `Save ${n} price${n === 1 ? "" : "s"}` : "Nothing changed yet"; for (const x of v.items) boxes.get(x.name).classList.toggle("new", boxes.get(x.name).value.trim() !== String(x.price)); };
+  const each = (list, job) => { for (const x of list) { const el = boxes.get(x.name); if (!wrong(el)) el.value = job(Number(el.value)); } count(); };
+  const round = (n) => (n >= 100 ? Math.round(n / 10) * 10 : Math.round(n));
+  draw(h("h1", null, "Change prices"), h("p", { cls: "sub out" }, `Type the new prices in ${v.currency}. Nothing changes until you press Save at the bottom.`),
+    cats.map((c) => { const list = v.items.filter((x) => x.category === c); return h("div", { cls: "card" }, h("div", { cls: "row wrap" }, h("div", { cls: "grow" }, h("h2", null, c)), h("div", { cls: "bar" }, h("button", { type: "button", onclick: () => each(list, (n) => round(n * 0.9)) }, "10% off"), h("button", { type: "button", onclick: () => each(list, (n) => round(n * 1.1)) }, "10% more"), h("button", { type: "button", onclick: () => each(list, (n) => n * 2) }, "Double"))),
+      h("div", { cls: "rows" }, list.map((x) => h("label", { cls: "row sp-row" }, h("div", { cls: "grow" }, h("b", null, x.name), h("div", { cls: "sub" }, x.amount > 1 ? `for ${num(x.amount)}` : "each")), boxes.get(x.name))))); }),
+    h("div", { cls: "sp-gap" }), h("div", { cls: "float" }, h("div", { cls: "bar" }, save, h("button", { type: "button", cls: "plain", onclick: () => go("shop") }, "Cancel"))));
+  count();
+  scrollTo(0, 0);
 }
 function shopEdit(x, cats) {
   const f = { name: h("input", { value: x?.name ?? "", required: true, maxLength: 80 }), price: h("input", { type: "number", min: 0, value: x?.price ?? "", required: true }), type: pick([["item", "Item"], ["kit", "Kit"]], x?.type ?? "item"), code: h("input", { value: x?.code ?? "", required: true, autocapitalize: "off", placeholder: "rifle.ak" }), amount: h("input", { type: "number", min: 1, value: x?.amount ?? 1, required: true }), category: h("input", { value: x?.category ?? "", placeholder: "General", list: "cats" }), minutes: h("input", { type: "number", min: 0, value: x?.minutes ?? 0 }), vip: h("input", { type: "checkbox", checked: x?.vip === true }) };
