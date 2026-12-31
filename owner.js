@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "rust", "entities", "live", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -516,6 +516,37 @@ const pages = {
     every(30_000, async () => { const n = await call("live"); if (JSON.stringify([n.list, n.test]) !== was && !document.querySelector("dialog[open]")) go("live"); });
   },
 
+  async viewers() {
+    const v = await call("viewers");
+    const n = (value, min, max) => h("input", { type: "number", inputMode: "numeric", min, max, value });
+    const says = { off: ["Off", ""], waiting: ["Waiting for you to go live", ""], joining: ["Joining your live...", ""], on: ["🔴 Connected to your live", "good"], error: ["Not working", "bad"] };
+    const zoo = Object.entries(v.animals), f = {
+      tiktok: h("input", { value: v.tiktok, placeholder: v.name || "Your TikTok name", maxLength: 60, autocapitalize: "none", autocomplete: "off", spellcheck: false }), say: h("input", { type: "checkbox", checked: v.say }),
+      followOn: h("input", { type: "checkbox", checked: v.follow.on }), wait: n(v.follow.wait, 5, 600),
+      giftOn: h("input", { type: "checkbox", checked: v.gift.on }), giftWhat: pick(zoo, v.gift.entity), giftN: n(v.gift.amount, 1, v.most),
+      likesOn: h("input", { type: "checkbox", checked: v.likesRule.on }), likesEvery: n(v.likesRule.every, 50, 1000000), likesWhat: pick(zoo, v.likesRule.entity), likesN: n(v.likesRule.amount, 1, v.most),
+      boomOn: h("input", { type: "checkbox", checked: v.boom.on }), boomEvery: n(v.boom.every, 50, 1000000), boomWhat: pick(Object.entries(v.booms), v.boom.entity), boomEnd: pick([["kill", "You die"], ["injure", "You get knocked down"], ["none", "Just the bangs"]], v.boom.end),
+    };
+    const save = () => call("viewersSet", { tiktok: f.tiktok.value, say: f.say.checked, follow: { on: f.followOn.checked, wait: Number(f.wait.value) }, gift: { on: f.giftOn.checked, entity: f.giftWhat.value, amount: Number(f.giftN.value) },
+      likes: { on: f.likesOn.checked, every: Number(f.likesEvery.value), entity: f.likesWhat.value, amount: Number(f.likesN.value) }, boom: { on: f.boomOn.checked, every: Number(f.boomEvery.value), entity: f.boomWhat.value, end: f.boomEnd.value } });
+    const rule = (what, on, title, text, ...boxes) => h("div", { cls: "card" }, h("label", { cls: "bar" }, on, h("h2", null, title)), h("p", { cls: "sub out" }, text), boxes.length ? h("div", { cls: "sg-three" }, boxes) : null,
+      h("div", { cls: "bar" }, btn("▶️ Try it on me now", async () => { await save(); toast((await call("viewersTest", { what })).text); })));
+    const base = h("p", { cls: "sub out" }), warn = () => { base.textContent = /rocket|explosive\.timed/.test(f.boomWhat.value) ? "⚠️ These can damage bases near you, yours and other people's. Grenades are the safest pick." : ""; };
+    f.boomWhat.onchange = warn; warn();
+    const now = h("div"), log = h("div", { cls: "rows" });
+    const status = (x) => { const [text, cls] = x.state === "waiting" && x.why ? ["Trying to join your live", ""] : says[x.state] ?? says.off; now.replaceChildren(h("h2", { cls }, text), h("p", { cls: "sub out" }, x.why || (x.state === "on" ? `${num(x.likes ?? 0)} likes so far. ${x.inGame ? `You're in game as ${x.tag}.` : `You're not in game as ${x.tag || "anyone"} yet, so nothing will happen.`}` : x.on ? `It joins by itself when ${x.name || "you"} goes live. It checks once a minute.` : "Turn it on before you go live."))); log.replaceChildren(...(x.recent.length ? x.recent.map((r) => h("div", { cls: "row" }, h("span", { cls: "grow" }, r.text), h("span", { cls: "sub" }, ago(r.at)))) : [h("p", { cls: "sub out" }, "Nothing yet.")])); };
+    status(v);
+    draw(h("h1", null, "Viewers vs you"),
+      h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, now), toggle(v.on, async (on) => { await call("viewersFlip", { on }); status(await call("viewers")); }, "Viewers vs you")),
+        field("Your TikTok name", f.tiktok, "No login needed. Never type your TikTok password for this."), h("label", { cls: "bar", style: "flex-wrap:nowrap" }, f.say, "Say who did it in game chat (everyone on the server sees it)")),
+      rule("follow", f.followOn, "Someone follows", "You fall asleep. Press a button to wake up. Each person only counts once.", field("Seconds between sleeps", f.wait)),
+      rule("gift", f.giftOn, "Someone sends a gift", `For each gift. A big streak is capped at ${v.most} at once.`, field("How many", f.giftN), field("Animal", f.giftWhat)),
+      rule("likes", f.likesOn, "Likes", "All your viewers' likes added together.", field("Every", f.likesEvery), field("How many", f.likesN), field("Animal", f.likesWhat)),
+      h("div", null, rule("boom", f.boomOn, "The big one", "Bangs close in on you, then you get hit. If it lands on the same number as the animals, you only get this one.", field("Every (likes)", f.boomEvery), field("With", f.boomWhat), field("How it ends", f.boomEnd)), base),
+      h("div", { cls: "bar" }, btn("Save", save, "main", "Saved")), h("div", { cls: "card" }, h("h2", null, "What's happened"), log));
+    every(5000, async () => { const x = await call("viewers"); if (go.now === "viewers") status(x); });
+  },
+
   async channels() {
     const v = await look("channels");
     const options = [["", "Off"], ...v.channels.map((c) => [c.id, `#${c.name}${c.under ? ` (${c.under})` : ""}`])];
@@ -857,7 +888,7 @@ const TABS = [
   ["Core", [["home", "Home", "🏠"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["broadcast", "Broadcast", "📢"], ["live", "Live announcements", "🔴"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Server & community", [["broadcast", "Broadcast", "📢"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {
