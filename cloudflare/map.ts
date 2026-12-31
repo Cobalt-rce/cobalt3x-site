@@ -2,7 +2,8 @@
 import { getStore } from "./blobs.ts";
 
 type Map = { seed: number; size: number; more?: Record<string, string> };
-const FALLBACK: Map = { seed: 555777, size: 3500, more: { arid: "0.2", temperate: "0.25", tundra: "0.2", arctic: "0.35" } };
+const FALLBACK: Map = { seed: 90210, size: 3500, more: { arid: "0.485", temperate: "0.17", tundra: "0.06", arctic: "0.285",
+  noise_south_hill: "oct=8,freq=1,amp=0.018,offset=-0.02", noise_north_hill: "oct=8,freq=1,amp=0.018,offset=0", noise_mid_hill: "oct=8,freq=1,amp=0.022,offset=-0.01", noise_mountain: "oct=8,freq=1,amp=0.02,offset=0" } };
 export async function wipeMap(): Promise<Map> {
   const portal = (await getStore("rusty-data").get("portal", { type: "json" })) as any;
   const m = portal?.v?.map;
