@@ -201,4 +201,9 @@ dialog.ig-wide{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px
 .tip-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tip-head b{font:italic 800 20px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.3px}
 .tip-text{background:linear-gradient(120deg,#46505a,#5d6158 60%,#3d463b);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.45;color:#fff;text-shadow:0 1px 3px #000b;overflow-wrap:anywhere;min-height:44px}
 .card>.tip-text{margin-top:10px}
+/* Messages in game */
+.say-edit{display:grid;gap:10px}.say-edit>b{margin-top:4px}.say-edit textarea{margin:0}.say-ready{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.say-ready button{height:44px;padding:0;border-radius:10px;border:2px solid #fff3}.say-ready button:hover{border-color:#fff}
+.say-dots{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.say-dot{position:relative;display:block}.say-dot input,.say-shade input{width:52px;height:44px;padding:3px;border-radius:10px;margin:0;cursor:pointer}.say-dot button{position:absolute;top:-9px;right:-9px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;line-height:1;font-size:17px;background:#0a1230}
+.say-first,.say-shade{display:flex;align-items:center;gap:12px}.say-every{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-weight:600}.say-every input{width:96px;margin:0}
+.say-news,.say-h{margin-top:26px}.say-news .out{margin-bottom:0}.say-box{display:grid;gap:14px}
 @media (max-width:760px){.ig-do{display:flex;flex-wrap:wrap}.ig-do .ig-rank{flex:1 0 100%}.ig-do button{flex:1 1 0;min-width:0;padding:9px 2px;font-size:15px}.card .ig-do{display:grid}.tp-add,.tp-xyz{grid-template-columns:minmax(0,1fr)}.tp-xyz{grid-template-columns:repeat(3,minmax(0,1fr))}.tp-xyz button{grid-column:1/-1}.tp-do button{flex:1 1 auto}.tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-pin{width:18px;height:18px}.tp-pin span{display:none}}

@@ -31,6 +31,7 @@ export default async (req: Request) => {
   if (Array.isArray(b.events)) await store.setJSON("events", { ts, events: b.events.slice(0, 6).map((e: any) => ({ name: txt(e.name), status: txt(e.status), at: num(e.at, 1e14) })) });
   if (Array.isArray(b.kills)) await store.setJSON("kills", { ts, top: b.kills.slice(0, 10).map((p: any) => ({ name: txt(p.name), kills: num(p.kills, 1e6), deaths: num(p.deaths, 1e6) })) });
   if (b.portal && typeof b.portal === "object") await store.setJSON("portal", { ts, v: tidy(b.portal) }); // the player portal, /play
+  if (b.live && typeof b.live === "object") await store.setJSON("live", { ts, v: tidy(b.live) }); // what the 3D map shows is going on
   // Store orders, read by the purchases, top buyers and goal pages. Each order is kept once, by its id.
   if (Array.isArray(b.orders)) {
     const buys = getStore({ name: "purchases", consistency: "strong" });

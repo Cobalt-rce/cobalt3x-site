@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -418,6 +418,57 @@ const pages = {
     const wait = () => { const n = h("input", { type: "number", min: 0, max: 1440, value: v.wait, inputMode: "numeric", "aria-label": "Minutes between teleports" }); n.onchange = async () => { const m = Number(n.value); if (!Number.isInteger(m) || m < 0 || m > 1440) { toast("Pick 0 to 1440 minutes", true); n.value = v.wait; return; } try { await call("setting", { key: "teleport_cooldown_minutes", value: m }); v.wait = m; toast("Saved"); } catch (err) { failed(err); } }; return n; };
     show();
     draw(top, players, monuments, mine);
+  },
+
+  // ---------- Messages in game: ones that repeat, news when something big is taken, and the kill feed ----------
+  async says() {
+    let v = await call("says"), editing = "";
+    const top = h("div"), list = h("div", { cls: "tips" }), news = h("div", { cls: "tips" }), kills = h("div", { cls: "card" });
+    const flip = (label, on, job) => { const s = h("input", { type: "checkbox", cls: "switch", checked: on, "aria-label": label }); s.onchange = async () => { s.disabled = true; try { await job(s.checked); } catch (err) { s.checked = !s.checked; failed(err); } s.disabled = false; }; return s; };
+    const seen = (text) => ({ title: "Say it now?", text: `Everyone in the server sees it${v.online ? `. ${v.online} on right now.` : ". Nobody's on right now."}\n\n${text}`, yes: "Say it" });
+    const now = async (m) => { if (!await confirmBox(seen(m.text))) return; await call("sayNow", { text: m.text, colours: m.colours, first: m.first }); toast("Sent"); };
+
+    // Your own
+    const edit = sayEditor({ text: "", colours: ["#2f7bff", "#ff2d2d"], first: false }, "Join the discord discord.gg/cobalt3x");
+    const mins = h("input", { type: "number", min: 1, max: 10080, value: 5, inputMode: "numeric", "aria-label": "Minutes between each one" });
+    const title = h("h2", null, "New message"), cancel = btn("Cancel", () => clear());
+    const clear = () => { editing = ""; edit.set({ text: "", colours: ["#2f7bff", "#ff2d2d"], first: false }); mins.value = 5; title.textContent = "New message"; add.textContent = "Add it"; cancel.hidden = true; };
+    const add = btn("Add it", async () => { const was = editing; v = await call("sayPut", { id: editing || undefined, ...edit.get(), minutes: Number(mins.value) }); clear(); show(); toast(was ? "Saved" : "Added. It's on"); }, "main");
+    cancel.hidden = true;
+    const row = (m) => h("div", { cls: `tip${m.on ? "" : " off"}` },
+      h("div", { cls: "tip-head" }, h("b", null, m.on ? `Every ${long(m.minutes * 60_000)}` : "Off"), h("label", null, flip("This message", m.on, async (on) => { v = await call("sayFlip", { id: m.id, on }); show(); }))),
+      h("div", { cls: "tip-text" }, ...inGame(m.out)),
+      h("div", { cls: "bar" }, btn("Say it now", () => now(m)), btn("Edit", () => { editing = m.id; edit.set(m); mins.value = m.minutes; title.textContent = "Change this message"; add.textContent = "Save"; cancel.hidden = false; title.scrollIntoView({ block: "center" }); }),
+        btn("Remove", async () => { if (!await confirmBox({ title: "Remove this message?", text: m.text.split("\n")[0], yes: "Remove", bad: true })) return; if (editing === m.id) clear(); v = await call("sayRemove", { id: m.id }); show(); }, "bad")));
+
+    const newsRow = (n) => h("div", { cls: `tip${n.on && v.newsOn ? "" : " off"}` },
+      h("div", { cls: "tip-head" }, h("b", null, n.name), h("label", null, flip(n.name, n.on, async (on) => { v = await call("sayNews", { what: n.id, on }); show(); }))),
+      h("div", { cls: "tip-text" }, ...inGame(n.out)),
+      h("div", { cls: "bar" }, btn("Edit", () => newsEdit(n)), btn("Say it now", () => now(n))));
+    const newsEdit = (n) => {
+      const e = sayEditor(n);
+      const box = askBox(h("div", { cls: "say-box" }, h("h2", null, n.name), e.box, h("div", { cls: "bar" }, btn("Save", async () => { v = await call("sayNews", { what: n.id, ...e.get() }); box.close(); show(); toast("Saved"); }, "main"), btn("Cancel", () => box.close()))));
+      box.classList.add("ig-wide");
+    };
+
+    const show = () => {
+      top.replaceChildren(h("h1", null, "Messages in game"), h("p", { cls: "sub" }, "On the left of everyone's screen. These work now, even while the rest of the bot is in test mode."));
+      list.replaceChildren(...v.list.map(row));
+      news.replaceChildren(...v.news.map(newsRow));
+      const k = v.kills, words = h("input", { value: k.words.join(", "), maxLength: 900, "aria-label": "Words for a kill" });
+      const set = async (a) => { v = await call("sayKills", a); show(); };
+      words.onchange = () => set({ words: words.value }).then(() => toast("Saved")).catch((err) => { failed(err); words.value = k.words.join(", "); });
+      const shade = (label, key) => { const c = h("input", { type: "color", value: k[key], "aria-label": label }); c.onchange = () => set({ [key]: c.value }).catch(failed); return h("label", { cls: "say-shade" }, c, label); };
+      const line = (name, help, on, job) => h("label", { cls: "tp-set" }, h("span", { cls: "grow" }, h("b", null, name), h("small", null, help)), flip(name, on, job));
+      kills.replaceChildren(line("Kill feed", "Who killed who", k.on, async (on) => { await call("setting", { key: "killfeed_game", value: on }); v = await call("says"); show(); toast(on ? "Kill feed is on" : "Kill feed is off"); }),
+        h("div", { cls: "tip-text" }, ...inGame(k.out)),
+        field("Words it picks from", words, "With a comma between them"),
+        h("div", { cls: "bar" }, shade("Killer", "killer"), shade("Who died", "victim")),
+        line("K/D", "Of whoever died", k.kd, (on) => set({ kd: on })), line("How many times", "\"3rd time killing them\"", k.times, (on) => set({ times: on })), line("Kill streak", "From 3 kills in a row", k.streak, (on) => set({ streak: on })));
+    };
+    show();
+    draw(top, h("div", { cls: "card" }, title, edit.box, h("div", { cls: "say-every" }, "Every", mins, "minutes"), h("div", { cls: "bar" }, add, btn("Say it now", () => { const m = edit.get(); if (!m.text.trim()) throw new Error("Type the message first."); return now(m); }), cancel)), list,
+      h("div", { cls: "say-news" }, h("h2", null, "When something's taken"), h("p", { cls: "sub out" }, "Goes out by itself as soon as it happens.")), news, h("h2", { cls: "say-h" }, "Kill feed"), kills);
   },
 
   // ---------- Tips on the side: short how-to messages in game, one at a time ----------
@@ -814,6 +865,35 @@ function igRow(p, me, refresh, on) {
   return row;
 }
 // The game's own colours and new lines, drawn as real elements
+// A message with a colour blend, and how it'll look. Used for everything on the Messages in game page
+const BLENDS = [["Blue to red", ["#2f7bff", "#ff2d2d"]], ["Cobalt", ["#1d5bff", "#7fd4ff"]], ["Fire", ["#ff2d2d", "#ffd23c"]], ["Toxic", ["#c6ff3a", "#13c96b"]], ["Purple to pink", ["#7a3cff", "#ff4db8"]], ["Gold", ["#ffb300", "#fff1b8"]], ["Ice", ["#ffffff", "#6fd0ff"]], ["Rainbow", ["#ff3b3b", "#ffb52b", "#f6ff3b", "#3bff72", "#3bb8ff", "#b13bff"]]];
+function sayBlend(text, colours) {
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), all = [...text];
+  return all.map((ch, n) => {
+    const e = h("span", null, ch); if (!colours.length) return e;
+    const at = (all.length > 1 ? n / (all.length - 1) : 0) * (colours.length - 1), i = Math.max(0, Math.min(colours.length - 2, Math.floor(at))), a = rgb(colours[i]), b = rgb(colours[i + 1] ?? colours[i]);
+    e.style.color = `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * (at - i))).join(",")})`; return e;
+  });
+}
+function sayEditor(m, hint = "") {
+  let colours = [...m.colours];
+  const text = h("textarea", { maxLength: 200, rows: 3, value: m.text, placeholder: hint, "aria-label": "The message" }), out = h("div", { cls: "tip-text" }), dots = h("div", { cls: "say-dots" });
+  const first = h("input", { type: "checkbox", cls: "switch", checked: Boolean(m.first), "aria-label": "Only colour the top line" }), firstRow = h("label", { cls: "say-first" }, first, "Only colour the top line");
+  const preview = () => {
+    const lines = (text.value || hint || "Your message shows here").split("\n").map((l) => l.trim()).filter(Boolean);
+    out.replaceChildren(...lines.flatMap((l, n) => [n ? h("br") : null, ...(first.checked && n ? [l] : sayBlend(l, colours))]).filter(Boolean));
+    firstRow.hidden = lines.length < 2;
+  };
+  const colourRow = () => {
+    dots.replaceChildren(...colours.map((c, i) => { const e = h("input", { type: "color", value: c, "aria-label": `Colour ${i + 1}` }); e.oninput = () => { colours[i] = e.value; preview(); }; return h("span", { cls: "say-dot" }, e, h("button", { type: "button", "aria-label": `Remove colour ${i + 1}`, onclick: () => { colours.splice(i, 1); colourRow(); preview(); } }, "×")); }),
+      colours.length < 6 ? h("button", { type: "button", cls: "mini", onclick: () => { colours.push(colours.length ? "#ffffff" : "#2f7bff"); colourRow(); preview(); } }, "Add a colour") : "");
+  };
+  const ready = h("div", { cls: "say-ready" }, BLENDS.map(([name, list]) => { const b = h("button", { type: "button", title: name, "aria-label": name, onclick: () => { colours = [...list]; colourRow(); preview(); } }); b.style.background = `linear-gradient(90deg,${list.join(",")})`; return b; }));
+  text.oninput = first.onchange = preview;
+  const set = (x) => { text.value = x.text; colours = [...x.colours]; first.checked = Boolean(x.first); colourRow(); preview(); };
+  set(m);
+  return { box: h("div", { cls: "say-edit" }, text, h("b", null, "Colours"), ready, dots, firstRow, h("b", null, "How it'll look"), out), get: () => ({ text: text.value, colours: [...colours], first: first.checked }), set };
+}
 function inGame(text) {
   const out = [];
   let colour = "";
@@ -1157,7 +1237,7 @@ const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {

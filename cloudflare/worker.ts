@@ -14,7 +14,7 @@ import * as spin from "../netlify/functions/spin.mts";
 import * as staff from "../netlify/functions/staff.mts";
 import { relay } from "./relay.ts";
 import { me } from "./me.ts";
-import { play } from "./play.ts";
+import { live, play } from "./play.ts";
 import { map } from "./map.ts";
 export { OwnerRelay } from "./relay.ts";
 
@@ -43,6 +43,7 @@ export default {
     if (url.pathname.startsWith("/api/relay/")) return relay(req, url.pathname.slice(11));
     if (url.pathname === "/api/me") return me(req);
     if (url.pathname === "/api/play") return play(req);
+    if (url.pathname === "/api/live") return live(req);
     if (url.pathname === "/api/map") return map(req);
     const route = routes.get(url.pathname);
     if (!route) return url.pathname.startsWith("/api/") ? new Response("Not found", { status: 404 }) : (env as any).ASSETS.fetch(req);

@@ -42,11 +42,25 @@
   // The grid square a place is in, the same way the map in game counts them
   const square = (u, v) => { const n = Math.floor(play.map.size / 146.3), x = Math.floor(u * n), y = Math.floor(v * n); return x < 0 || y < 0 || x >= n || y >= n ? "Out at sea" : `Grid ${x > 25 ? String.fromCharCode(64 + Math.floor(x / 26)) : ""}${String.fromCharCode(65 + x % 26)}${y}`; };
   const place = (p) => { spot.closest(".top")?.classList.toggle("near", Boolean(p)); spot.replaceChildren(...(p ? [h("b", null, p[0]), h("span", null, `${square(p[2], p[3])}${/outpost|bandit|fishing|ranch/.test(p[1]) ? ". Safe zone" : ""}`), h("button", { type: "button", onclick: () => Island.show.back() }, "Back to the whole map")] : [])); };
+  // The last few kills and big moments, in the corner of the map
+  const feed = h("ol", { cls: "feed", "aria-label": "Latest in the server" });
+  const BIG = { heli: "Heli taken down", bradley: "Bradley destroyed", smallHack: "Small oil being taken", small: "Small oil taken", largeHack: "Large oil being taken", large: "Large oil taken" };
+  const ago = (at) => { const m = Math.floor((now() - at) / 60_000); return m < 1 ? "now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`; };
+  function going(v) {
+    window.Island?.live?.(v ?? {});
+    const all = [...(v?.fights ?? []).map(([a, b, kd, , at]) => [at, h("span", null, h("b", null, a), " killed ", h("em", null, b)), h("i", null, `${Number(kd).toFixed(2)} K/D`)]), ...(v?.news ?? []).filter(([k]) => BIG[k]).map(([k, at]) => [at, h("span", { cls: "big" }, BIG[k])])].filter(([at]) => now() - at < 3 * 3_600_000).sort((a, b) => b[0] - a[0]).slice(0, 5);
+    feed.replaceChildren(...all.map(([at, ...bits]) => h("li", null, bits, h("time", null, ago(at)))));
+  }
+  async function pulse() {
+    if (document.hidden || !feed.isConnected) return;
+    const v = await fetch("/api/live", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (v) { late = v.at - Date.now(); going(v.live); }
+  }
   function island() {
     if (isle) return isle;
     const canvas = h("canvas", { cls: "isle", role: "img", "aria-label": "This wipe's map in 3D. Drag to spin it." });
     isle = canvas;
-    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}`, extra: fetch(`/map-${play.map.seed}-${play.map.size}.json`).then((r) => (r.ok ? r.json() : null)), pins: { box: canvas.nextSibling, avoid: () => canvas.closest(".top")?.querySelectorAll(".top:not(.near) .say,.dock,.spot"), chosen: place }, lost: () => canvas.closest(".top")?.classList.add("flat") }).then((ok) => ok || Promise.reject()).catch((err) => { console.warn("3D map:", err?.message ?? "not supported here"); canvas.closest(".top")?.classList.add("flat"); }); };
+    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}`, extra: fetch(`/map-${play.map.seed}-${play.map.size}.json`).then((r) => (r.ok ? r.json() : null)), pins: { box: canvas.nextSibling, avoid: () => canvas.closest(".top")?.querySelectorAll(".top:not(.near) .say,.dock,.spot,.feed"), chosen: place, now }, lost: () => canvas.closest(".top")?.classList.add("flat") }).then((ok) => ok || Promise.reject()).catch((err) => { console.warn("3D map:", err?.message ?? "not supported here"); canvas.closest(".top")?.classList.add("flat"); }); };
     canvas.go = go; return canvas;
   }
   const hero = (pic, title, ...text) => h("div", { cls: `hero ${pic}` }, pic && h("img", { src: `/play-${pic}.webp`, alt: "", decoding: "async" }), h("div", null, h("h1", null, title), ...text));
@@ -81,7 +95,7 @@
   const PAGES = {
     home: () => {
       const s = play?.status, on = s && now() - s.ts < 300_000, pay = P().pay, free = (P().kits ?? []).find((k) => k.free), wanted = P().bounties ?? [];
-      return [h("div", { cls: `top${spot.firstChild ? " near" : ""}` }, poster(), island(), names, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")), h("p", null, "Tap a place on this week's map")), h("div", { cls: "low" }, spot,
+      return [h("div", { cls: `top${spot.firstChild ? " near" : ""}` }, poster(), island(), names, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")), h("p", null, "Tap a place on this week's map")), feed, h("div", { cls: "low" }, spot,
         h("div", { cls: "dock" }, on && h("div", null, h("b", null, num(s.players), h("small", null, ` of ${num(s.max)}`)), h("span", null, "in the server")), h("div", null, clock(true), h("span", null, "until wipe")), h("p", null, ext(INVITE, "btn", "Join"), h("a", { cls: "btn soft", href: "#shop" }, "Kits"))))),
       mine && h("div", { cls: "wrap big slim" }, h("section", null, card())),
       h("div", { cls: "night" }, h("div", null, h("h2", null, "Base protection"), h("p", null, "Do two gestures at your base and it's looked after. The colour of the zone tells you what's going on.")), h("img", { src: "/play-night.webp", alt: "A base at night inside a red zone", loading: "lazy", width: 1920, height: 880 }),
@@ -164,7 +178,7 @@
   }
   async function load() {
     const mark = login, [a, b] = await Promise.all([fetch("/api/play", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null), login ? ask("me", login) : null]);
-    if (a) { play = a; late = a.at - Date.now(); } else play ??= {};
+    if (a) { play = a; late = a.at - Date.now(); going(a.live); } else play ??= {};
     if (login && login === mark && b) took(b);
     draw(true);
   }
@@ -182,6 +196,7 @@
   addEventListener("hashchange", () => (/^#[\w-]{43}$/.test(location.hash) ? begin() : draw()));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 60_000);
+  setInterval(pulse, 15_000);
   fetch("/play-kits.json").then((r) => r.json()).then((k) => { kits = k; if (shown === "shop") draw(true); }).catch(() => {});
   begin();
 })();
