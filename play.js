@@ -36,11 +36,12 @@
   // ---------- Pieces ----------
   // The 3D map at the top of the home page. Kept between redraws, so it doesn't start again every minute
   let isle = null;
+  const names = h("div", { cls: "pins", "aria-hidden": "true" });
   function island() {
     if (isle) return isle;
     const canvas = h("canvas", { cls: "isle", role: "img", "aria-label": "This wipe's map in 3D. Drag to spin it." });
     isle = canvas;
-    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}` }).then((ok) => ok || Promise.reject()).catch(() => canvas.closest(".top")?.classList.add("flat")); };
+    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}`, extra: fetch(`/map-${play.map.seed}-${play.map.size}.json`).then((r) => (r.ok ? r.json() : null)), pins: { box: canvas.nextSibling, avoid: canvas.closest(".top").querySelector(".say"), low: innerWidth < 900 ? 0.5 : 0.94 } }).then((ok) => ok || Promise.reject()).catch(() => canvas.closest(".top")?.classList.add("flat")); };
     canvas.go = go; return canvas;
   }
   const hero = (pic, title, ...text) => h("div", { cls: `hero ${pic}` }, pic && h("img", { src: `/play-${pic}.webp`, alt: "", decoding: "async" }), h("div", null, h("h1", null, title), ...text));
@@ -76,7 +77,7 @@
     home: () => {
       const s = play?.status, on = s && now() - s.ts < 300_000, pay = P().pay, free = (P().kits ?? []).find((k) => k.free);
       const fact = (ic, t) => h("li", null, icon(ic), t);
-      return [h("div", { cls: "top" }, island(), h("div", { cls: "over" }, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")),
+      return [h("div", { cls: "top" }, island(), names, h("div", { cls: "over" }, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")),
         h("ul", { cls: "facts" }, fact("pick", "3x gather"), fact("pad", "PlayStation and Xbox"), fact("shield", "Offline base protection")),
         h("div", { cls: "now" }, on && h("div", null, h("span", { cls: "live on" }, h("i"), "Playing now"), h("b", null, num(s.players), h("small", null, ` / ${num(s.max)}`))), h("div", null, h("span", null, "Next wipe, Thursday 6pm UK"), clock(true))),
         h("p", { cls: "acts" }, h("a", { cls: "btn", href: "#shop" }, "Shop kits"), ext(INVITE, "btn pale", "Join our Discord")),

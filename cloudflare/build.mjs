@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
-for (const f of readdirSync(".")) if (/\.(html|js|css|png|jpe?g|gif|webp|svg|ico)$/.test(f)) cpSync(f, `dist/${f}`);
+for (const f of readdirSync(".")) if ((/\.(html|js|css|png|jpe?g|gif|webp|svg|ico)$/.test(f) || /^map-\d+-\d+\.json$/.test(f))) cpSync(f, `dist/${f}`);
 cpSync("fonts", "dist/fonts", { recursive: true });
 // Each panel file's link changes when the file does, so nobody gets an old copy
 const stamp = (f) => createHash("sha256").update(readFileSync(f)).digest("hex").slice(0, 10);
