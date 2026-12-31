@@ -11,22 +11,22 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2
 float ridge(vec2 p){float a=.5,s=0.,w=1.;for(int i=0;i<5;i++){float n=1.-abs(vn(p)*2.-1.);n*=n;s+=a*n*w;w=clamp(n*1.6,0.,1.);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
 // A: x height, y desert, z snow, w distance from the shore (land is positive)
 // D: x road, y dirt track, z flat ground under a monument
-uniform sampler2D D;
-float ground(sampler2D A,vec2 u){vec4 a=texture(A,u);vec3 b=texture(D,u).rgb;float in_=smoothstep(.0,.35,a.w)*(1.-b.z)*(1.-.75*max(b.x,b.y)),y=a.x;
+uniform sampler2D uMark;
+float ground(sampler2D A,vec2 u){vec4 a=texture(A,u);vec3 b=texture(uMark,u).rgb;float in_=smoothstep(.0,.35,a.w)*(1.-b.z)*(1.-.75*max(b.x,b.y)),y=a.x;
 float up=smoothstep(.02,.13,y);vec2 q=u+.004*vec2(vn(u*60.),vn(u*60.+9.));
 y+=in_*((fbm(q*38.)-.47)*.012+(ridge(q*22.)-.42)*(.005+.030*up)+(ridge(q*70.)-.42)*(.001+.006*up));
 return a.w>0.?max(y,.0012):min(y,-.0005);}`;
   const QUAD = "#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p;gl_Position=vec4(p*2.-1.,0,1);}";
   // Step 1: the ground with every tree standing on it
-  const F1 = `${HEAD}in vec2 uv;uniform sampler2D A,E;out vec4 o;${NOISE}
-void main(){vec4 a=texture(A,uv);vec3 mk=texture(D,uv).rgb;float hb=texture(E,uv).r*.06;float y=ground(A,uv),e=.0016,sl=length(vec2(ground(A,uv+vec2(e,0))-y,ground(A,uv+vec2(0,e))-y))/(e*2.);
+  const F1 = `${HEAD}in vec2 uv;uniform sampler2D A,uTall;out vec4 o;${NOISE}
+void main(){vec4 a=texture(A,uv);vec3 mk=texture(uMark,uv).rgb;float hb=texture(uTall,uv).r*.06;float y=ground(A,uv),e=.0016,sl=length(vec2(ground(A,uv+vec2(e,0))-y,ground(A,uv+vec2(0,e))-y))/(e*2.);
 float sn=smoothstep(.35,.65,a.z+(fbm(uv*30.)-.47)*.5),de=smoothstep(.35,.65,a.y+(fbm(uv*26.+4.)-.47)*.5)*(1.-sn),gr=1.-max(sn,de);
 float wood=smoothstep(.46,.60,fbm(uv*9.+2.)*.6+fbm(uv*34.)*.4);
 float d=(gr*(.10+.88*wood)+sn*(.05+.72*smoothstep(.5,.64,fbm(uv*11.+8.)))+de*(.035+.10*wood))*(1.-smoothstep(.45,.85,sl))*smoothstep(.05,.16,a.w)*(1.-smoothstep(.10,.16,y)*.8)*(1.-step(.12,max(mk.z,max(mk.x,mk.y*.8))));y+=hb;
 float t=0.,id=0.;for(int k=0;k<2;k++){float S=k==0?300.:430.;vec2 g=uv*S+float(k)*17.3,c=floor(g);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 n=c+vec2(i,j),r=h2(n+float(k)*71.);if(h1(n*1.7+3.1)>d)continue;float R=(.42+.34*r.x)*(de>.5?.62:1.),q=length(n+r-g)/R;if(q<1.){float v=(1.-q*q)*(.6+.4*r.y);if(v>t){t=v;id=r.x*.7+.3*r.y;}}}}
 float z=clamp((y+t*.0052+.1)/.5,0.,1.)*65535.;o=vec4(floor(z/256.)/255.,mod(z,256.)/255.,t,id);}`;
   // Step 2: colour, sunlight, shadows and the dark in the valleys
-  const F2 = `${HEAD}in vec2 uv;uniform sampler2D A,G,E;uniform float px;out vec4 o;${NOISE}
+  const F2 = `${HEAD}in vec2 uv;uniform sampler2D A,G,uTall;uniform float px;out vec4 o;${NOISE}
 float hh(vec2 u){vec2 c=texture(G,u).rg;return (floor(c.r*255.+.5)*256.+floor(c.g*255.+.5))/65535.*.5-.1;}
 void main(){vec4 a=texture(A,uv),g=texture(G,uv);float y=hh(uv),t=g.b,e=px*1.2;
 vec3 n=normalize(vec3(hh(uv-vec2(e,0))-hh(uv+vec2(e,0)),e*4.,hh(uv-vec2(0,e))-hh(uv+vec2(0,e))));
@@ -42,7 +42,7 @@ vec3 c=mix(mix(grass,sand,de),snow,sn);
 float cl=smoothstep(.085,.22,sl+(f3-.47)*.14+(f2-.47)*.06);c=mix(c,mix(rock,red,de),cl*(1.-sn));c=mix(c,grey,smoothstep(.17,.34,sl+(f3-.47)*.20)*sn);
 float peak=smoothstep(.095,.125,y+(f2-.47)*.03)*(1.-smoothstep(.2,.42,sl))*(1.-de);c=mix(c,vec3(.88,.91,.95),peak);
 float beach=(1.-smoothstep(.10,.24,a.w+(f2-.47)*.12))*(1.-smoothstep(.12,.3,sl));c=mix(c,mix(vec3(.52,.43,.29),vec3(.66,.70,.74),sn)*(.85+.3*f3),beach*.9);c*=mix(.52,1.,smoothstep(.0,.06,a.w));
-vec3 mk=texture(D,uv).rgb;float pad=smoothstep(.25,.8,mk.z+(f2-.47)*.5);vec3 yard=mix(mix(vec3(.30,.215,.135),vec3(.22,.165,.11),smoothstep(.35,.65,f2)),vec3(.23,.22,.205),smoothstep(.45,.62,f1*.4+f3*.6)*.7);yard=mix(yard,vec3(.62,.66,.72),sn*smoothstep(.45,.62,f3*.6+f2*.4)*.8);c=mix(c,yard*(.8+.4*f3),pad);
+vec3 mk=texture(uMark,uv).rgb;float pad=smoothstep(.25,.8,mk.z+(f2-.47)*.5);vec3 yard=mix(mix(vec3(.30,.215,.135),vec3(.22,.165,.11),smoothstep(.35,.65,f2)),vec3(.23,.22,.205),smoothstep(.45,.62,f1*.4+f3*.6)*.7);yard=mix(yard,vec3(.62,.66,.72),sn*smoothstep(.45,.62,f3*.6+f2*.4)*.8);c=mix(c,yard*(.8+.4*f3),pad);
 float trk=smoothstep(.3,.62,mk.y+(f3-.47)*.3);c=mix(c,vec3(.31,.215,.125)*(.75+.5*f3),trk*.85);float rd=smoothstep(.34,.56,mk.x);c=mix(c,vec3(.075,.077,.083)*(.8+.45*f3),rd*.94);
 float id=g.a;vec3 leaf=mix(vec3(.030,.050,.016),vec3(.092,.108,.030),id);leaf=mix(leaf,mix(vec3(.23,.10,.022),vec3(.33,.20,.045),id),cold*step(.35,id));leaf=mix(leaf,mix(vec3(.11,.12,.045),vec3(.20,.19,.08),id),de);leaf=mix(leaf,mix(vec3(.030,.050,.040),vec3(.60,.66,.72),smoothstep(.45,.95,t)*(.35+.5*id)),sn);
 c=mix(c,leaf*(.62+.7*t),smoothstep(.02,.16,t));
@@ -51,8 +51,12 @@ float ao=0.;for(int i=0;i<8;i++){float w=float(i)*.785+h1(uv*4000.)*.7;vec2 D=ve
 float l=max(dot(n,S),0.)*s;vec3 col=c*(l*vec3(3.15,2.42,1.62)+ao*(.45+.55*n.y)*vec3(.34,.44,.68)+.05*ao*vec3(1.,.7,.4));
 o=vec4(sqrt(clamp(col/2.4,0.,1.)),1.);}`;
   const VS = `#version 300 es
-precision highp float;precision highp sampler2D;in vec2 p;uniform sampler2D A;uniform mat4 M;out vec2 uv;out vec3 w;${NOISE}
-void main(){uv=p;w=vec3(p.x*2.-1.,max(ground(A,p),0.),p.y*2.-1.);gl_Position=M*vec4(w,1.);}`;
+precision highp float;in vec2 p;in float n;uniform mat4 M;out vec2 uv;out vec3 w;
+void main(){uv=p;w=vec3(p.x*2.-1.,n,p.y*2.-1.);gl_Position=M*vec4(w,1.);}`;
+  const HV = `#version 300 es
+precision highp float;precision highp sampler2D;in vec2 p;uniform sampler2D A;out float high;${NOISE}
+void main(){high=max(ground(A,p),0.);gl_Position=vec4(0.);}`;
+  const HF = "#version 300 es\nprecision lowp float;out vec4 o;void main(){o=vec4(0.);}";
   const AIR = `
 uniform vec3 eye;uniform float t;const vec3 BG=vec3(.0022,.0038,.0148);
 vec3 tone(vec3 c){c*=1.12;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
@@ -93,7 +97,8 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
     out.push(at(pts.at(-1))); g.lineCap = g.lineJoin = "round";
     out.slice(1).forEach((p, i) => { g.lineWidth = Math.max(1, (w0 + (w1 - w0) * (i / out.length)) * N); g.beginPath(); g.moveTo(...out[i]); g.lineTo(...p); g.stroke(); });
   }
-  const board = (N) => { const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: N < 1000 }); g.fillStyle = "#000"; g.fillRect(0, 0, N, N); return [c, g]; };
+  // Drawn by the processor on purpose. Thousands of little strokes at once can knock a graphics card over
+  const board = (N) => { const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; g.fillRect(0, 0, N, N); return [c, g]; };
 
   // What stands at each kind of monument. Sizes in metres: [shape, x, z, width, depth, height, turn, colour, lift]
   const C = { conc: "#8d8a84", dark: "#4c4d50", rust: "#7d4a2c", white: "#c9ccd0", red: "#8a3a2c", blue: "#3a5a78", green: "#4a6848", yel: "#b98a2c", wood: "#6d4c31", tin: "#77808a", tan: "#9a835f" };
@@ -157,26 +162,26 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
   }
 
   let live = null;
-  async function show(canvas, { height, colour, detail, extra, pins }) {
+  async function show(canvas, { height, colour, detail, extra, pins, lost }) {
     live?.();
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
     if (!gl) return false;
     const [hi, ci, more] = await Promise.all([pic(height), pic(colour), Promise.resolve(extra).catch(() => null)]).then(([a, b, c]) => [a, b, { rivers: [], roads: [], dirt: [], places: [], ...c }]);
     if (!canvas.isConnected) return false;
-    const make = (vs, fs) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } ["p", "n", "k"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); const u = {}; return { p, at: (n) => (u[n] ??= gl.getUniformLocation(p, n)) }; };
+    const make = (vs, fs, keep) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } ["p", "n", "k"].forEach((n, i) => gl.bindAttribLocation(p, i, n)); if (keep) gl.transformFeedbackVaryings(p, [keep], gl.SEPARATE_ATTRIBS); gl.linkProgram(p); const u = {}; return { p, at: (n) => (u[n] ??= gl.getUniformLocation(p, n)) }; };
     const tex = (unit, min, mag) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, mag], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
     const grid = read(hi, ci, more), all = more.places.map(parts); await nap();
     tex(0, gl.LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, grid.N, grid.N, 0, gl.RGBA, gl.FLOAT, grid.out);
 
     // Roads, tracks and yards in one picture, how tall buildings are in another
     const BN = 2048, [dc, dg] = board(BN), [ec, eg] = board(BN);
-    dg.globalCompositeOperation = "lighter"; dg.filter = "blur(1.5px)";
+    dg.globalCompositeOperation = "lighter";
     more.places.forEach(([, kind, u, v, size]) => { if (!size || kind === "fishing") return; const g = dg.createRadialGradient(u * BN, v * BN, 0, u * BN, v * BN, size * BN); g.addColorStop(0, "#0000ff"); g.addColorStop(0.72, "#0000ff"); g.addColorStop(1, "#000000"); dg.fillStyle = g; dg.fillRect((u - size) * BN, (v - size) * BN, size * 2 * BN, size * 2 * BN); });
     dg.globalCompositeOperation = "lighten"; dg.strokeStyle = "#ff0000"; for (const p of more.roads) trace(dg, BN, p, 0.0042, 0.0042); dg.strokeStyle = "#00ff00"; for (const p of more.dirt) trace(dg, BN, p, 0.0032, 0.0032);
     eg.globalCompositeOperation = "lighten";
     const stamp = (g, b, col) => { g.save(); g.translate(b.x * BN, b.z * BN); g.rotate(b.a); g.fillStyle = col; const w = b.w / 2 * BN, d = b.d / 2 * BN; if (/cyl|ball|cone/.test(b.shape)) { g.beginPath(); g.arc(0, 0, w, 0, 7); g.fill(); } else g.fillRect(-w / 2, -d / 2, w, d); g.restore(); };
     more.places.forEach((p, i) => { if (p[4]) for (const b of all[i]) if (b.shape === "pave") stamp(dg, b, "#ff0000"); else if (b.h > 0.001) stamp(eg, b, `rgb(${Math.min(255, Math.round((b.h + b.up) / 0.06 * 255))},0,0)`); });
-    for (const [unit, c] of [[3, dc], [4, ec]]) { tex(unit, gl.LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); }
+    await nap(); for (const [unit, c] of [[3, dc], [4, ec]]) { tex(unit, gl.LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); }
 
     // The buildings themselves
     const V = [];
@@ -198,48 +203,70 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
       }
     }));
     const town = V.length ? gl.createVertexArray() : null;
-    const plane = (n) => { const v = gl.createVertexArray(), pts = new Float32Array((n + 1) ** 2 * 2), idx = new Uint32Array(n * n * 6); for (let y = 0, i = 0; y <= n; y += 1) for (let x = 0; x <= n; x += 1) { pts[i++] = x / n; pts[i++] = y / n; } for (let y = 0, i = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) { const a = y * (n + 1) + x, b = a + n + 1; idx.set([a, b, a + 1, a + 1, b, b + 1], i); i += 6; } gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); return () => { gl.bindVertexArray(v); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0); }; };
-    const quad = plane(1), small = matchMedia("(pointer: coarse)").matches, mesh = plane(small ? 360 : 520);
+    const plane = (n) => { const v = gl.createVertexArray(), pts = new Float32Array((n + 1) ** 2 * 2), idx = new Uint32Array(n * n * 6); for (let y = 0, i = 0; y <= n; y += 1) for (let x = 0; x <= n; x += 1) { pts[i++] = x / n; pts[i++] = y / n; } for (let y = 0, i = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) { const a = y * (n + 1) + x, b = a + n + 1; idx.set([a, b, a + 1, a + 1, b, b + 1], i); i += 6; } gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); const f = () => { gl.bindVertexArray(v); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0); }; f.v = v; f.n = pts.length / 2; return f; };
+    const quad = plane(1), small = matchMedia("(pointer: coarse)").matches, mesh = plane(small ? 300 : 420);
 
-    // Paint the ground once, in tiles, so the page never freezes while it works
-    const T = Math.min(detail || (small ? 2048 : 4096), gl.getParameter(gl.MAX_TEXTURE_SIZE));
-    const fb = gl.createFramebuffer(), one = tex(1, gl.NEAREST, gl.NEAREST); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, T, T);
-    const skin = tex(2, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(T)) + 1, gl.RGBA8, T, T);
-    const paint = async (fs, to) => {
-      const s = make(QUAD, fs), K = T > 2048 ? 8 : 4, S = T / K;
-      for (let i = 0; i < K * K; i += 1) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
-        gl.viewport(0, 0, T, T); gl.enable(gl.SCISSOR_TEST); gl.scissor((i % K) * S, Math.floor(i / K) * S, S, S); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-        gl.useProgram(s.p); gl.uniform1i(s.at("A"), 0); gl.uniform1i(s.at("G"), 1); gl.uniform1i(s.at("D"), 3); gl.uniform1i(s.at("E"), 4); gl.uniform1f(s.at("px"), 1 / T); quad(); gl.flush();
-        await nap(); if (!canvas.isConnected) return false;
-      }
-      gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteProgram(s.p); return true;
+    // Paint the ground once, a small square at a time, and let the graphics card finish each one before giving it more.
+    // A quick try first says how fast it is, and that decides how sharp the ground gets.
+    let gone = false; canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gone = true; live?.(); canvas.classList.remove("up"); lost?.(); });
+    const done = () => new Promise((ok) => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const look = () => { if (gone || !f || gl.clientWaitSync(f, 0, 0) !== gl.TIMEOUT_EXPIRED) { gl.deleteSync(f); ok(); } else setTimeout(look, 4); }; setTimeout(look, 0); });
+    const fb = gl.createFramebuffer(), grounds = make(QUAD, F1), light = make(QUAD, F2);
+    const paint = async (q, to, T, x, y, size) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
+      gl.viewport(0, 0, T, T); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+      gl.useProgram(q.p); gl.uniform1i(q.at("A"), 0); gl.uniform1i(q.at("G"), 1); gl.uniform1i(q.at("uMark"), 3); gl.uniform1i(q.at("uTall"), 4); gl.uniform1f(q.at("px"), 1 / T); quad();
+      const t = performance.now(); await done(); return performance.now() - t;
     };
-    gl.activeTexture(gl.TEXTURE5); // so nothing is read and painted at once
-    if (!(await paint(F1, one)) || !(await paint(F2, skin))) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return true; }
+    const blank = (unit, T, levels, ...how) => { const t = tex(unit, ...how); gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, T, T); gl.activeTexture(gl.TEXTURE5); return t; };
+    const alive = () => !gone && canvas.isConnected;
+    const trial = blank(1, 1024, 1, gl.NEAREST, gl.NEAREST), spare = blank(2, 1024, 1, gl.LINEAR, gl.LINEAR);
+    await paint(grounds, trial, 1024, 448, 448, 64); await paint(light, spare, 1024, 448, 448, 64); // the first go includes getting ready
+    const idle = (await paint(grounds, trial, 1024, 448, 512, 64)) + (await paint(light, spare, 1024, 448, 512, 64)); // waiting takes a moment even when there's nothing to do
+    const pace = Math.max(0, (await paint(grounds, trial, 1024, 256, 256, 512)) + (await paint(light, spare, 1024, 256, 256, 512)) - idle);
+    gl.deleteTexture(trial); gl.deleteTexture(spare);
+    if (!alive()) return !gone;
+    if (pace > 1500) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return false; } // too slow for this. The picture stays
+    const T = Math.min(detail || (pace > 600 ? 1024 : small || pace > 25 ? 2048 : 4096), gl.getParameter(gl.MAX_TEXTURE_SIZE)), S = pace > 250 ? 128 : pace > 60 ? 256 : 512;
+    const one = blank(1, T, 1, gl.NEAREST, gl.NEAREST), skin = blank(2, T, Math.floor(Math.log2(T)) + 1, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
+    for (const [q, to] of [[grounds, one], [light, skin]]) for (let y = 0; y < T; y += S) for (let x = 0; x < T; x += S) { await paint(q, to, T, x, y, S); if (!alive()) return !gone; }
+    gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteProgram(grounds.p); gl.deleteProgram(light.p);
+    { // corner heights
+      const q = make(HV, HF, "high"), b = gl.createBuffer(), t = gl.createTransformFeedback();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, mesh.n * 4, gl.STATIC_COPY); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      gl.useProgram(q.p); gl.uniform1i(q.at("A"), 0); gl.uniform1i(q.at("uMark"), 3); gl.bindVertexArray(mesh.v); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, t); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, b);
+      gl.enable(gl.RASTERIZER_DISCARD); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, mesh.n); gl.endTransformFeedback(); gl.disable(gl.RASTERIZER_DISCARD);
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0); gl.deleteProgram(q.p); await done(); if (!alive()) return !gone;
+    }
     gl.deleteTexture(one); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, skin); gl.generateMipmap(gl.TEXTURE_2D);
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic"); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     const land = make(VS, FS), water = make(WV, WF), build = town && make(BV, BF);
     if (town) { gl.bindVertexArray(town); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); [[3, 0], [3, 12], [4, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); }); }
 
+    // Flying to a place, and back out to the whole map
+    const aim = { x: 0, y: 0, z: 0, k: 0, to: 0 };
+    function fly(p) {
+      if (p) { const i = more.places.indexOf(p); aim.x = p[2] * 2 - 1; aim.z = p[3] * 2 - 1; aim.y = grid.base[i]; aim.kind = p[1]; }
+      aim.to = p ? 1 : 0; if (still) aim.k = aim.to; push = 0; sorted = 0; pins?.chosen?.(p ?? null); if (still) draw(performance.now());
+    }
+    show.back = () => fly(null);
     // Name labels. The big places come first, and one that would sit on another or on the page's words waits its turn
     const RANK = ["launch", "airfield", "power", "outpost", "water", "train", "rig2", "rig", "bandit", "dome", "harbour", "arctic", "military", "fishing", "ranch", "quarry", "gas"];
-    const tags = pins ? more.places.map((p, i) => { const e = document.createElement("b"); e.textContent = p[0]; e.className = p[1]; const top = Math.max(0.012, ...all[i].map((b) => b.up + b.h)) + grid.base[i] + 0.012; return { e, w: [p[2] * 2 - 1, top, p[3] * 2 - 1], rank: RANK.indexOf(p[1]), on: false }; }).sort((a, b) => a.rank - b.rank) : [];
+    const tags = pins ? more.places.map((p, i) => { const e = document.createElement("button"); e.type = "button"; e.textContent = p[0]; e.className = p[1]; e.tabIndex = -1; e.addEventListener("click", () => fly(p)); const top = Math.max(0.012, ...all[i].map((b) => b.up + b.h)) + grid.base[i] + 0.012; return { e, w: [p[2] * 2 - 1, top, p[3] * 2 - 1], rank: RANK.indexOf(p[1]), on: false }; }).sort((a, b) => a.rank - b.rank) : [];
     pins?.box.replaceChildren(...tags.map((x) => x.e)); let sorted = 0;
     function label(M, W, H, now) {
       const pick = now - sorted > 250; let taken, off;
-      if (pick) { sorted = now; const c = canvas.getBoundingClientRect(); taken = []; off = pins.avoid?.getBoundingClientRect(); if (off) taken.push([off.left - c.left - 8, off.top - c.top - 8, off.right - c.left + 8, off.bottom - c.top + 8]); }
+      if (pick) { sorted = now; const c = canvas.getBoundingClientRect(); taken = []; for (const el of pins.avoid?.() ?? []) { off = el.getBoundingClientRect(); if (off.width) taken.push([off.left - c.left - 6, off.top - c.top - 6, off.right - c.left + 6, off.bottom - c.top + 14]); } }
       for (const x of tags) {
         const [a, b, d] = x.w, q = M[3] * a + M[7] * b + M[11] * d + M[15], X = ((M[0] * a + M[4] * b + M[8] * d + M[12]) / q * 0.5 + 0.5) * W, Y = (0.5 - (M[1] * a + M[5] * b + M[9] * d + M[13]) / q * 0.5) * H;
         x.wide ||= x.e.offsetWidth; x.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-100%)`;
         if (!pick) continue;
         const r = [X - x.wide / 2 - 5, Y - 40, X + x.wide / 2 + 5, Y + 4], ok = r[0] > 0 && r[2] < W && r[1] > 0 && Y < H * (pins.low ?? 1) && !taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
-        if (ok) taken.push(r); if (ok !== x.on) { x.on = ok; x.e.classList.toggle("on", ok); }
+        if (ok) taken.push(r); if (ok !== x.on) { x.on = ok; x.e.classList.toggle("on", ok); x.e.tabIndex = ok ? 0 : -1; }
       }
     }
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let spin = 0.35, tilt = 0.56, push = 0, drag = null, seen = true, on = true, id = 0, last = 0, began = 0;
+    let slow = 0, scale = 1, shown_ = 0, spin = 0.35, tilt = 0.56, push = 0, drag = null, seen = true, on = true, id = 0, last = 0, began = 0;
     const down = (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture?.(e.pointerId); canvas.classList.add("held"); };
     const move = (e) => { if (!drag) return; push = (e.clientX - drag[0]) * 0.004; spin += push; if (e.pointerType === "mouse") tilt = Math.min(1.2, Math.max(0.36, tilt + (e.clientY - drag[1]) * 0.003)); drag = [e.clientX, e.clientY]; if (still) draw(performance.now()); };
     const up = () => { drag = null; canvas.classList.remove("held"); };
@@ -247,18 +274,21 @@ c*=mix(1.,cloud(u),.5);float far=smoothstep(1.05,2.7,length(w.xz));o=vec4(tone(m
     const eye = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen && on && !still) { cancelAnimationFrame(id); id = requestAnimationFrame(draw); } }); eye.observe(canvas);
     function draw(now) {
       if (!on || !canvas.isConnected) return stop();
-      began ||= now; const dt = Math.min(50, now - last) / 1000; last = now;
-      const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.75), w = Math.round(canvas.clientWidth * dpr), hgt = Math.round(canvas.clientHeight * dpr);
+      if (!still && !drag && Math.abs(push) < 0.0005 && Math.abs(aim.to - aim.k) < 0.002 && now - shown_ < 30) { id = requestAnimationFrame(draw); return; } // 30 a second is plenty for a slow turn
+      const gap = now - shown_; shown_ = now; if (gap < 400) { slow = slow * 0.9 + (gap > 48 ? 0.1 : 0); if (slow > 0.6 && scale > 0.5) { scale -= 0.17; slow = 0; } }
+      began ||= now; const dt = Math.min(80, now - last) / 1000; last = now;
+      const dpr = Math.min(devicePixelRatio || 1, small ? 1.75 : 1.5) * scale, w = Math.round(canvas.clientWidth * dpr), hgt = Math.round(canvas.clientHeight * dpr);
       if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
-      if (!drag) { spin += push + (still ? 0 : dt * 0.035); push *= 0.94; }
+      if (!drag) { spin += push + (still ? 0 : dt * (aim.to ? 0.06 : 0.035)); push *= 0.94; }
       const k = still ? 1 : Math.min(1, (now - began) / 2600), t = still ? 3 : now / 1000, asp = w / hgt, wide = asp > 1.1;
-      const far = (wide ? 2.2 : 2.9 / Math.max(0.5, asp) ** 0.5) * (1 + 0.16 * (1 - k) ** 3), f = 1 / Math.tan(0.33), n = 0.05, z = 14;
-      const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, wide ? -0.42 : 0, wide ? -0.02 : -0.52, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); // moves the island out from behind the words
+      if (!still) aim.k += (aim.to - aim.k) * (1 - Math.exp(-dt * 3.2)); const near = aim.k * aim.k * (3 - 2 * aim.k), whole = wide ? 2.62 : 2.9 / Math.max(0.5, asp) ** 0.5, close = /launch|airfield|power|outpost/.test(aim.kind) ? 0.62 : /rig|train|water|harbour/.test(aim.kind) ? 0.5 : 0.4;
+      const far = (whole + (close * (wide ? 1 : 1.5) - whole) * near) , f = 1 / Math.tan(0.33), n = 0.05, z = 14;
+      const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, (wide ? 0.13 : -0.16) * (1 - near), (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); // moves the island out from behind the words
       const c = Math.cos(tilt), s = Math.sin(tilt), a = Math.cos(spin), b = Math.sin(spin);
-      const M = mul(P, mul(new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, -far, 1]), new Float32Array([a, 0, -b, 0, 0, 1, 0, 0, b, 0, a, 0, 0, 0, 0, 1])));
-      const E = [-b * c * far, s * far, a * c * far];
+      const M = mul(P, mul(new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, -far, 1]), mul(new Float32Array([a, 0, -b, 0, 0, 1, 0, 0, b, 0, a, 0, 0, 0, 0, 1]), new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -aim.x * near, -aim.y * near, -aim.z * near, 1]))));
+      const E = [-b * c * far + aim.x * near, s * far + aim.y * near, a * c * far + aim.z * near];
       gl.viewport(0, 0, w, hgt); gl.clearColor(0.0275, 0.047, 0.1255, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const use = (q) => { gl.useProgram(q.p); gl.uniform1i(q.at("A"), 0); gl.uniform1i(q.at("C"), 2); gl.uniform1i(q.at("D"), 3); gl.uniformMatrix4fv(q.at("M"), false, M); gl.uniform3fv(q.at("eye"), E); gl.uniform1f(q.at("t"), t); };
+      const use = (q) => { gl.useProgram(q.p); gl.uniform1i(q.at("A"), 0); gl.uniform1i(q.at("C"), 2); gl.uniform1i(q.at("uMark"), 3); gl.uniformMatrix4fv(q.at("M"), false, M); gl.uniform3fv(q.at("eye"), E); gl.uniform1f(q.at("t"), t); };
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); use(water); quad();
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use(land); mesh();
       if (town) { gl.disable(gl.BLEND); use(build); gl.bindVertexArray(town); gl.drawArrays(gl.TRIANGLES, 0, V.length / 10); }

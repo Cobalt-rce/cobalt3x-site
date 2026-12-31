@@ -36,12 +36,17 @@
   // ---------- Pieces ----------
   // The 3D map at the top of the home page. Kept between redraws, so it doesn't start again every minute
   let isle = null;
-  const names = h("div", { cls: "pins", "aria-hidden": "true" });
+  // A still picture of the same map. It shows straight away, and stays if a device can't do 3D
+  const poster = () => { const m = play?.map; return m && h("picture", null, h("source", { media: "(max-width: 899px)", srcset: `/map-${m.seed}-${m.size}-tall.webp` }), h("img", { cls: "still", src: `/map-${m.seed}-${m.size}.webp`, alt: "", onerror: (e) => e.target.remove() })); };
+  const names = h("div", { cls: "pins" }), spot = h("div", { cls: "spot", role: "status" });
+  // The grid square a place is in, the same way the map in game counts them
+  const square = (u, v) => { const n = Math.floor(play.map.size / 146.3), x = Math.floor(u * n), y = Math.floor(v * n); return x < 0 || y < 0 || x >= n || y >= n ? "Out at sea" : `Grid ${x > 25 ? String.fromCharCode(64 + Math.floor(x / 26)) : ""}${String.fromCharCode(65 + x % 26)}${y}`; };
+  const place = (p) => { spot.closest(".top")?.classList.toggle("near", Boolean(p)); spot.replaceChildren(...(p ? [h("b", null, p[0]), h("span", null, `${square(p[2], p[3])}${/outpost|bandit|fishing|ranch/.test(p[1]) ? ". Safe zone" : ""}`), h("button", { type: "button", onclick: () => Island.show.back() }, "Back to the whole map")] : [])); };
   function island() {
     if (isle) return isle;
     const canvas = h("canvas", { cls: "isle", role: "img", "aria-label": "This wipe's map in 3D. Drag to spin it." });
     isle = canvas;
-    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}`, extra: fetch(`/map-${play.map.seed}-${play.map.size}.json`).then((r) => (r.ok ? r.json() : null)), pins: { box: canvas.nextSibling, avoid: canvas.closest(".top").querySelector(".say"), low: innerWidth < 900 ? 0.5 : 0.94 } }).then((ok) => ok || Promise.reject()).catch(() => canvas.closest(".top")?.classList.add("flat")); };
+    const go = () => { const id = play?.map?.id; if (!id || !canvas.isConnected || canvas.dataset.id === id || !window.Island) return; canvas.dataset.id = id; const q = encodeURIComponent(id); Island.show(canvas, { height: `/api/map?p=height&m=${q}`, colour: `/api/map?p=colour&m=${q}`, extra: fetch(`/map-${play.map.seed}-${play.map.size}.json`).then((r) => (r.ok ? r.json() : null)), pins: { box: canvas.nextSibling, avoid: () => canvas.closest(".top")?.querySelectorAll(".top:not(.near) .say,.dock,.spot"), chosen: place }, lost: () => canvas.closest(".top")?.classList.add("flat") }).then((ok) => ok || Promise.reject()).catch((err) => { console.warn("3D map:", err?.message ?? "not supported here"); canvas.closest(".top")?.classList.add("flat"); }); };
     canvas.go = go; return canvas;
   }
   const hero = (pic, title, ...text) => h("div", { cls: `hero ${pic}` }, pic && h("img", { src: `/play-${pic}.webp`, alt: "", decoding: "async" }), h("div", null, h("h1", null, title), ...text));
@@ -75,22 +80,17 @@
   const nums = () => h("div", { cls: "nums" }, h("div", { cls: "gold" }, h("b", null, num(mine.wallet + mine.bank)), h("span", null, mine.currency)), [[num(mine.kills), "kills"], [(mine.kills / Math.max(1, mine.deaths)).toFixed(2), "K/D"], [hours(mine.minutes), "played"]].map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b))));
   const PAGES = {
     home: () => {
-      const s = play?.status, on = s && now() - s.ts < 300_000, pay = P().pay, free = (P().kits ?? []).find((k) => k.free);
-      const fact = (ic, t) => h("li", null, icon(ic), t);
-      return [h("div", { cls: "top" }, island(), names, h("div", { cls: "over" }, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")),
-        h("ul", { cls: "facts" }, fact("pick", "3x gather"), fact("pad", "PlayStation and Xbox"), fact("shield", "Offline base protection")),
-        h("div", { cls: "now" }, on && h("div", null, h("span", { cls: "live on" }, h("i"), "Playing now"), h("b", null, num(s.players), h("small", null, ` / ${num(s.max)}`))), h("div", null, h("span", null, "Next wipe, Thursday 6pm UK"), clock(true))),
-        h("p", { cls: "acts" }, h("a", { cls: "btn", href: "#shop" }, "Shop kits"), ext(INVITE, "btn pale", "Join our Discord")),
-        h("p", { cls: "acts more" }, h("a", { href: "#rewards" }, "Free rewards"), h("a", { href: "#boards" }, "Leaderboards"), h("a", { href: "#guide" }, "How to play"))),
-        h("p", { cls: "hint" }, "This wipe's map. Drag to look around. ", play?.map && ext(play.map.link, "", "See it on rcemaps.com")))),
+      const s = play?.status, on = s && now() - s.ts < 300_000, pay = P().pay, free = (P().kits ?? []).find((k) => k.free), wanted = P().bounties ?? [];
+      return [h("div", { cls: `top${spot.firstChild ? " near" : ""}` }, poster(), island(), names, h("div", { cls: "say" }, h("h1", null, "Cobalt ", h("i", null, "3x")), h("p", null, "Tap a place on this week's map")), h("div", { cls: "low" }, spot,
+        h("div", { cls: "dock" }, on && h("div", null, h("b", null, num(s.players), h("small", null, ` of ${num(s.max)}`)), h("span", null, "in the server")), h("div", null, clock(true), h("span", null, "until wipe")), h("p", null, ext(INVITE, "btn", "Join"), h("a", { cls: "btn soft", href: "#shop" }, "Kits"))))),
+      mine && h("div", { cls: "wrap big slim" }, h("section", null, card())),
+      h("div", { cls: "night" }, h("div", null, h("h2", null, "Base protection"), h("p", null, "Do two gestures at your base and it's looked after. The colour of the zone tells you what's going on.")), h("img", { src: "/play-night.webp", alt: "A base at night inside a red zone", loading: "lazy", width: 1920, height: 880 }),
+        h("ol", { cls: "zone3" }, [["g", "Green", "Someone's on. The base can be raided."], ["b", "Blue", "You all just logged off. It locks in 5 minutes."], ["r", "Red", "Locked. Nobody can damage it."]].map(([c, a, b]) => h("li", { cls: c }, h("b", null, a), h("span", null, b))))),
       h("div", { cls: "wrap big" },
-        mine && h("section", null, card()),
-        h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Pay once. Keep claiming."), h("p", null, "Do the gesture in game and the kit's yours again.")), h("a", { cls: "btn line", href: "#shop" }, "See every kit")),
-          h("div", { cls: "tiles" }, (kits ?? []).map((k) => ext(k.link, `tile${k.name === "Bradley Kit" ? " low" : ""}`, k.img && h("img", { src: k.img, alt: "", loading: "lazy" }), h("b", null, k.name), h("span", null, k.every[0].toUpperCase() + k.every.slice(1)), h("em", null, `£${Number(k.price).toFixed(2)}`))))),
-        h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Start with nothing? Good."), h("p", null, "You never have to buy anything to play here.")), !mine && h("a", { cls: "btn line", href: "#me" }, "Link my account")),
-          !open() ? waiting() : h("ul", { cls: "gives" }, [["gift", `${num(pay?.daily)} scrap a day`, ["Type ", h("code", null, "/daily"), " in our Discord"]], free && ["hand", `A free kit every ${every(free.minutes)}`, `Gesture: ${free.gesture}`], ["aim", `${num(pay?.kill)} scrap a kill`, `Plus ${num(pay?.minutes)} for every ${pay?.playtime} minutes you play`]].filter(Boolean).map(([ic, a, b]) => h("li", null, icon(ic), h("div", null, h("b", null, a), h("span", null, b))))))),
-      h("div", { cls: "night" }, h("img", { src: "/play-night.webp", alt: "A base at night inside a red shield", loading: "lazy", width: 1920, height: 880 }), h("div", null, h("h2", null, "Go to bed. Your base is fine."), h("p", null, "Set up protection with two gestures. Once your whole team has been offline for 5 minutes, the zone turns red and nobody can damage your base."), h("a", { cls: "btn pale", href: "#guide" }, "How protection works"))),
-      h("div", { cls: "wrap big" }, open() && h("section", null, h("div", { cls: "head" }, h("div", null, h("h2", null, "Top killers"), h("p", null, P().bounties?.length ? `${P().bounties.length} of them have a price on their head right now.` : "This is who to look out for.")), h("a", { cls: "btn line", href: "#boards" }, "Full leaderboards")), P().boards?.kills?.length ? topThree("kills") : none("Nobody's on the board yet. First kill takes it.")))];
+        open() && h("div", { cls: "two" }, h("section", null, h("h2", null, "Wanted"), h("p", null, P().bounty ? `${P().bounty.streak} kills without dying puts you on this list.` : "Kill streaks put you on this list."), wanted.length ? h("ul", { cls: "rows" }, wanted.slice(0, 5).map(([n, r]) => row("aim", n, "Kill them to claim it", num(r), "gold"))) : none("Nobody's wanted right now.")),
+          h("section", null, h("h2", null, "Most kills"), h("p", null, h("a", { href: "#boards" }, "See all the leaderboards")), P().boards?.kills?.length ? topThree("kills") : none("Nobody's on the board yet."))),
+        h("section", null, h("h2", null, "Free every day"), !open() ? waiting() : h("ul", { cls: "rows" }, row("gift", "Daily reward", ["Type ", h("code", null, "/daily"), " in our Discord"], num(pay?.daily), "gold"), row("aim", "Every kill", null, num(pay?.kill), "gold"), row("day", `Every ${pay?.playtime} minutes you play`, null, num(pay?.minutes), "gold"), free && row("hand", free.name, `Gesture: ${free.gesture}`, `Every ${every(free.minutes)}`)))),
+      h("section", { cls: "rail" }, h("h2", null, "Kits"), h("p", null, "Buy one and claim it again and again in game."), h("div", null, (kits ?? []).map((k) => ext(k.link, `tile${k.name === "Bradley Kit" ? " low1" : ""}`, h("i", null, k.img && h("img", { src: k.img, alt: "", loading: "lazy" })), h("b", null, k.name), h("span", null, `£${Number(k.price).toFixed(2)}, claim ${k.every}`)))))].filter(Boolean);
     },
 
     boards: () => {
@@ -144,13 +144,14 @@
     const at = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "home";
     const typing = document.activeElement?.classList?.contains("find");
     if (same && typing) return; // don't rebuild the page under someone's search
-    if (at !== "home") isle = null; // the 3D map stops when you leave the page
-    const y = scrollY, focus = same && document.activeElement?.closest?.(".pick") ? board : null;
+    if (at !== "home") { isle = null; spot.replaceChildren(); names.replaceChildren(); } // the 3D map stops when you leave the page
+    const y = scrollY, along = same && page.querySelector(".rail>div")?.scrollLeft, focus = same && document.activeElement?.closest?.(".pick") ? board : null;
     page.replaceChildren(...PAGES[at]().flat().filter(Boolean), foot());
     for (const a of $all("#tabs a,#top a")) a.getAttribute("href") === `#${at}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     document.title = `${WIDE.find(([k]) => k === at)[1]} | Cobalt 3x`;
     if (at !== shown) { scrollTo(0, 0); if (shown) page.focus({ preventScroll: true }); } else scrollTo(0, y);
     isle?.go?.();
+    if (along) page.querySelector(".rail>div")?.scrollTo(along, 0);
     if (focus) [...page.querySelectorAll(".pick button")].find((b) => b.getAttribute("aria-pressed") === "true")?.focus({ preventScroll: true });
     shown = at;
   }
