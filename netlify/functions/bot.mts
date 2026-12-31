@@ -23,7 +23,6 @@ export default async (req: Request) => {
   // Saved where /api/rusty already reads from, so every page picks it up
   const store = getStore({ name: "rusty-data", consistency: "strong" });
   const ts = Date.now();
-  if (typeof b.link === "string" && /^[0-9a-f]{64}$/.test(b.link)) await store.setJSON("link", { ts, id: b.link }); // where /link sends its questions
   if (b.status) await store.setJSON("status", { ts, online: true, players: num(b.status.players, 1000), max: num(b.status.max, 1000), queue: num(b.status.queue, 1000) });
   if (Array.isArray(b.events)) await store.setJSON("events", { ts, events: b.events.slice(0, 6).map((e: any) => ({ name: txt(e.name), status: txt(e.status), at: num(e.at, 1e14) })) });
   if (Array.isArray(b.kills)) await store.setJSON("kills", { ts, top: b.kills.slice(0, 10).map((p: any) => ({ name: txt(p.name), kills: num(p.kills, 1e6), deaths: num(p.deaths, 1e6) })) });
