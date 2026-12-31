@@ -17,7 +17,10 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
   Cache-Control: no-store
   Strict-Transport-Security: max-age=31536000
 `;
-writeFileSync("dist/_headers", `/owner*
+writeFileSync("dist/me.html", readFileSync("me.html", "utf8").replace(/"\/(me\.css|me\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+writeFileSync("dist/_headers", `/me
+${RULES}/me.html
+${RULES}/owner*
 ${RULES}/builder.js
 ${RULES}`);
 writeFileSync("dist/_redirects", "/spins /#spin 301\n");

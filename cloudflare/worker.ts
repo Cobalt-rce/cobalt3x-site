@@ -13,6 +13,7 @@ import * as rustyIn from "../netlify/functions/rusty-in.mts";
 import * as spin from "../netlify/functions/spin.mts";
 import * as staff from "../netlify/functions/staff.mts";
 import { relay } from "./relay.ts";
+import { me } from "./me.ts";
 export { OwnerRelay } from "./relay.ts";
 
 const routes = new Map([bot, connections, goal, goalHook, leaderboard, pop, purchaseLog, purchases, rusty, rustyIn, spin, staff]
@@ -38,6 +39,7 @@ export default {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/relay/")) return relay(req, url.pathname.slice(11));
+    if (url.pathname === "/api/me") return me(req);
     const route = routes.get(url.pathname);
     if (!route) return url.pathname.startsWith("/api/") ? new Response("Not found", { status: 404 }) : (env as any).ASSETS.fetch(req);
     if (route.methods.length && !route.methods.includes(req.method)) return new Response("Method not allowed", { status: 405 });
