@@ -1,6 +1,6 @@
 // Copies only the pages and pictures into dist
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
 for (const f of readdirSync(".")) if ((/\.(html|js|css|png|jpe?g|gif|webp|svg|ico)$/.test(f) || /^map-\d+-\d+\.json$/.test(f))) cpSync(f, `dist/${f}`);
@@ -23,9 +23,9 @@ writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(p
 {
   const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
   const pics = Object.fromEntries([...part("var IMG=", "var DEF=").matchAll(/[{,](\w+):'data:image\/(\w+);base64,([^']+)'/g)].map((m) => [m[1], m]));
-  const kits = [...part("var DEF=", "];").concat(part("\n items:[", "\n ]")).matchAll(/\{n:'([^']+)',c:'(Vip kits|Kits)',p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?(?:img:'(\w+)')?\}/g)].map(([, name, , price, every, text, link, img]) => {
+  const kits = [...part("var DEF=", "];").concat(part("\n items:[", "\n ]")).matchAll(/\{n:'([^']+)',c:'(Vip kits|Kits|One-time packs)',p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?(?:img:'([\w-]+)')?\}/g)].map(([, name, group, price, every, text, link, img]) => {
     if (pics[img]) writeFileSync(`dist/kit-${img}.${pics[img][2]}`, Buffer.from(pics[img][3], "base64"));
-    return { name, price: Number(price), every, text, link, img: pics[img] ? `/kit-${img}.${pics[img][2]}` : "" };
+    return { name, price: Number(price), every, text, link, ...(group === "One-time packs" && { once: true }), img: pics[img] ? `/kit-${img}.${pics[img][2]}` : existsSync(`kit-${img}.webp`) ? `/kit-${img}.webp` : "" };
   });
   if (kits.length < 5) throw new Error("Couldn't read the kits from index.html");
   writeFileSync("dist/play-kits.json", JSON.stringify([...new Map(kits.map((k) => [k.link, k])).values()]));
