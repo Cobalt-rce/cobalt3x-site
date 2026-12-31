@@ -587,9 +587,9 @@ var DEF={name:'Cobalt',tag:'3x',sub:'The official Cobalt 3x store. Built for the
  {n:'Raid Base Pack',c:'Kits',o:1,p:4.99,pf:'',cd:'once',g:'Here Take This',d:'Everything you need to put a raid base down fast.',inc:'2x Python;1x Building Plan;1x Hammer;1x Wire Tool;15,000 Wood;15,000 Stone;5,000 Metal Fragments;100 High Quality Metal;1x Tool Cupboard;4x Sheet Metal Door;2x Garage Door;6x Code Lock;4x Large Wood Box;3x Furnace;2x Sleeping Bag;2x Auto Turret;256 Pistol Ammo;2x Solar Panel;1x Medium Battery;1x Root Combiner;2x Electrical Branch',tag:'',l:'https://cobalt3x.tip4serv.com/product/raid-base-pack',i:'🧨',img:'raid-base-pack'},
  {n:'Test Generator',c:'Kits',o:1,p:4.99,pf:'',cd:'once',g:'Here Take This',d:'Power for your whole base from one box. No solar, no wind, no fuel.',inc:'1x Test Generator',tag:'',l:'https://cobalt3x.tip4serv.com/product/test-generator',i:'🔋',img:'test-generator'},
  {n:'Tier 2 BP Pack',c:'Kits',o:1,p:12.49,pf:'',cd:'once',g:'Here Take This',d:'One of everything worth learning, with a research table and the scrap to do it.',inc:'1x Coffee Can Helmet;1x Road Sign Jacket;1x Road Sign Kilt;1x Hoodie;1x Pants;1x Road Sign Gloves;1x Boots;1x Thompson;1x Semi-Auto Pistol;1x Beancan Grenade;1x Molotov;1x Satchel Charge;1x Research Table;1,320 Scrap;1x Holosight;1 Explosive Rifle Ammo;1x Garage Door',tag:'',l:'https://cobalt3x.tip4serv.com/product/tier-2-bp-pack',i:'📘',img:'tier-2-bp-pack'},
- {n:'50K Wood',c:'Kits',o:1,p:2.99,pf:'',cd:'once',g:'Here Take This',d:'Enough wood for the whole base, in one go.',inc:'50,000 Wood',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-wood',i:'🪵',img:'50k-wood'},
- {n:'50K Stone',c:'Kits',o:1,p:3.49,pf:'',cd:'once',g:'Here Take This',d:'Stone every wall and keep some back for repairs.',inc:'50,000 Stone',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-stone',i:'🪨',img:'50k-stone'},
- {n:'50K Metal',c:'Kits',o:1,p:4.49,pf:'',cd:'once',g:'Here Take This',d:'Metal walls, doors and turrets without the farm.',inc:'50,000 Metal Fragments',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-metal',i:'🔩',img:'50k-metal'},
+ {n:'50K Wood',c:'Kits',o:1,p:4.49,pf:'',cd:'once',g:'Here Take This',d:'Enough wood for the whole base, in one go.',inc:'50,000 Wood',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-wood',i:'🪵',img:'50k-wood'},
+ {n:'50K Stone',c:'Kits',o:1,p:6.39,pf:'',cd:'once',g:'Here Take This',d:'Stone every wall and keep some back for repairs.',inc:'50,000 Stone',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-stone',i:'🪨',img:'50k-stone'},
+ {n:'50K Metal',c:'Kits',o:1,p:8.49,pf:'',cd:'once',g:'Here Take This',d:'Metal walls, doors and turrets without the farm.',inc:'50,000 Metal Fragments',tag:'',l:'https://cobalt3x.tip4serv.com/product/50k-metal',i:'🔩',img:'50k-metal'},
  {n:'10K Low Grade',c:'Kits',o:1,p:2.49,pf:'',cd:'once',g:'Here Take This',d:'Fuel for furnaces, vehicles and meds.',inc:'10,000 Low Grade Fuel',tag:'',l:'https://cobalt3x.tip4serv.com/product/10k-low-grade',i:'⛽',img:'10k-low-grade'},
  {n:'Custom Discord Role',c:'Roles',p:5,pf:'',cd:'',g:'',d:'Stand out in the community with your own role.',inc:'Custom role colour of your choice;Custom role name of your choice;Your own exclusive role on our Discord',tag:'',l:'https://cobalt3x.tip4serv.com/product/roles',i:'🎨',img:''},
  {n:'Donations',c:'Donations',p:1,pf:'From',cd:'',g:'',d:'Support the future of Cobalt 3x. Every donation helps us maintain, improve and expand the server.',inc:'',tag:'',l:'https://cobalt3x.tip4serv.com/product/donations',i:'💙',img:'don'}],
@@ -601,7 +601,7 @@ var D;try{D=JSON.parse(localStorage.getItem('c3x3')||'null')}catch(e){D=null}
 if(!D||!D.items)D=JSON.parse(JSON.stringify(DEF));if(!D.stats)D.stats=JSON.parse(JSON.stringify(DEF.stats));if(!D.slides)D.slides=JSON.parse(JSON.stringify(DEF.slides));if(D.welcome==null)D.welcome=DEF.welcome;
 if(D.pw==='cobalt')D.pw=DEF.pw;
 if(D.pv!==2){D.prizes=JSON.parse(JSON.stringify(DEF.prizes));D.eq=1;D.pv=2}
-if(D.iv!==6){D.items=JSON.parse(JSON.stringify(DEF.items));D.iv=6}
+if(D.iv!==7){D.items=JSON.parse(JSON.stringify(DEF.items));D.iv=7}
 var $=function(i){return document.getElementById(i)};
 var menuToggle=$('menu-toggle'),navLinks=$('nav-links'),mainNav=menuToggle.closest('nav');
 function closeMenu(){
