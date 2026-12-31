@@ -159,3 +159,25 @@ main>details.card:nth-of-type(8n+1){--edge:#ff8a3d}main>details.card:nth-of-type
 .lv-acc{--c:#25f4ee;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--c);border-radius:11px;padding:7px 12px;color:inherit;text-decoration:none;background:#060b19;overflow-wrap:anywhere}.lv-acc b{color:var(--c)}.lv-acc.twitch{--c:#b48cff}.lv-acc.youtube{--c:#ff7b7b}.lv-acc.kick{--c:#63f04a}.lv-acc small{color:var(--mu)}.lv-acc.live small{color:#ff8f94;font-weight:700}.lv-acc.missing small,.lv-acc.error small{color:var(--warn)}
 .bc-timer{display:flex;align-items:center;gap:8px;color:#ff4a26;font-weight:800;white-space:nowrap}.bc-timer i{flex:1;height:7px;border-radius:2px;background:#ff4a26}
 .sp-row{cursor:text}.sp-row input{flex:0 0 118px;width:118px;text-align:right;font-variant-numeric:tabular-nums}.sp-row input.new{border-color:var(--a);background:rgba(47,123,255,.16)}.sp-gap{height:84px}
+/* In game */
+.ig{display:grid;gap:10px}
+.ig-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:13px 15px;border:1px solid var(--ln);border-radius:14px;background:linear-gradient(135deg,#0d1b41,#091128)}
+.card .ig-row{padding:10px 12px;background:#070d1f}
+.ig-row.quiet{border-color:#5b2738}
+.ig-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;min-width:0;overflow-wrap:anywhere}
+.ig-who b{font:italic 800 22px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.3px}
+.ig-now{flex:1 0 100%}
+.ig-do{display:flex;gap:8px;align-items:center}
+.ig-rank{width:112px;font-weight:600;border-color:var(--rk,#33456f);color:var(--rk,var(--tx));background-color:#060b19}
+.ig-rank option{color:var(--tx)}
+.ig-rank[data-rank=VIP]{--rk:#7fd4ff}.ig-rank[data-rank=Moderator]{--rk:#3ddc97}.ig-rank[data-rank=Admin]{--rk:#ff8f6b}.ig-rank[data-rank=Owner]{--rk:#ffc857}
+.ig-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ig-times button:last-child{grid-column:1/-1}
+.ig-add{align-items:end;padding-top:4px}
+dialog.ig-wide{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
+.ig-give{display:grid;gap:13px}
+.ig-items{max-height:min(38vh,330px);padding:2px}.ig-items .on{border-color:var(--b);box-shadow:0 0 0 2px var(--b)}
+.ig-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;min-height:66px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:#070d1f}
+.ig-pick img,.ig-pick .kb-nopic{width:50px;height:50px;object-fit:contain}.ig-pick .grow{flex:1 1 190px;display:grid;gap:6px}.ig-pick .grow button{min-height:34px;padding:4px 11px;font-size:14px}.ig-pick input{flex:0 0 104px;width:104px;text-align:center;font-weight:600}
+.ig-kit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+@media (max-width:760px){.ig-row{grid-template-columns:minmax(0,1fr)}.ig-do{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.ig-do .ig-rank{grid-column:1/-1;width:100%}.ig-do button{padding:9px 4px}.card .ig-do{grid-template-columns:minmax(0,1fr) 84px}.card .ig-do .ig-rank{grid-column:auto}dialog.ig-wide{padding:16px}.ig-items{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+

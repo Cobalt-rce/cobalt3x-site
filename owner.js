@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "rust", "entities", "live", "viewers", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -324,6 +324,32 @@ const pages = {
     }
     show();
     used = null;
+  },
+
+  async ingame() {
+    const top = h("div", { cls: "row wrap" }), here = h("div", { cls: "ig" }), rest = h("div", { cls: "ig" }), extra = h("div", { cls: "card" });
+    let v = null, seen = "";
+    // Ping and time change every few seconds, so they're swapped in place. The rest is only drawn again if it's different
+    const show = (n) => {
+      v = n;
+      const same = JSON.stringify([n.me, n.others, n.muted, n.online.map(({ ping, seconds, health, ...p }) => p)]);
+      if (same === seen) { for (const p of n.online) { const e = here.querySelector(`[data-who="${CSS.escape(p.name)}"] .ig-now`); if (e) e.textContent = igNow(p); } return; }
+      seen = same;
+      const on = [...n.online].sort((a, b) => IG_ORDER.indexOf(a.rank) - IG_ORDER.indexOf(b.rank) || a.name.localeCompare(b.name));
+      top.replaceChildren(h("div", { cls: "grow" }, h("h1", null, `In game (${num(on.length)})`), h("div", { cls: "sub" }, on.length ? "Everyone on the server right now. This updates by itself." : "Nobody's on the server right now.")),
+        on.length ? h("button", { type: "button", cls: "main", onclick: () => giveBox("*", on.length) }, "Give everyone something") : "");
+      here.replaceChildren(...on.map((p) => igRow(p, n.me, refresh, true)));
+      here.hidden = !on.length;
+      const off = [...n.others, ...n.muted].sort((a, b) => IG_ORDER.indexOf(a.rank) - IG_ORDER.indexOf(b.rank) || a.name.localeCompare(b.name));
+      rest.replaceChildren(...(off.length ? off.map((p) => igRow(p, n.me, refresh, false)) : [h("p", { cls: "sub out" }, "Nobody else has a rank.")]));
+    };
+    const refresh = async () => show(await call("ingame"));
+    show(await call("ingame"));
+    const who = h("input", { placeholder: "Their gamertag", autocapitalize: "off", autocomplete: "off", spellcheck: false, "aria-label": "Gamertag" }), as = pick(IG_RANKS.slice(1), "VIP", { "aria-label": "Rank" });
+    extra.append(h("h2", null, "Ranks of people who aren't on"), h("p", { cls: "sub out" }, "Each person has one rank. Giving them a new one takes the old one off."), rest,
+      h("div", { cls: "two ig-add" }, who, as, btn("Give rank", async () => { if (!who.value.trim()) return void toast("Type a gamertag first", true); if (await igRank(who.value.trim(), as.value, "")) { who.value = ""; await refresh(); } }, "main")));
+    draw(top, here, extra);
+    every(8000, async () => { if (!document.querySelector("dialog[open]") && !page.querySelector("select:focus")) await refresh(); });
   },
 
   async players() {
@@ -657,6 +683,94 @@ async function kitMore(k) {
     h("div", { cls: "bar" }, k.emote ? btn("Save", async () => { await call("kitMinutes", { emote: k.emote, minutes: Number(mins.value) }); $("ask").close(); toast("Saved"); await go("kits"); }, "main") : null, h("button", { cls: "plain" }, "Close"))));
   $("ask").showModal();
 }
+// ---------- In game: everyone on the server ----------
+const IG_RANKS = [["", "User"], ["VIP", "VIP"], ["Moderator", "Mod"], ["Admin", "Admin"], ["Owner", "Owner"]];
+const IG_ORDER = ["Owner", "Admin", "Moderator", "VIP", ""];
+const igName = (rank) => IG_RANKS.find(([r]) => r === rank)?.[1] ?? rank;
+const igNow = (p) => [p.seconds !== undefined && `on for ${long(p.seconds * 1000)}`, p.ping !== undefined && `${num(p.ping)} ms`, p.health !== undefined && `${num(p.health)} health`, p.on, p.linked && "linked"].filter(Boolean).join(" · ");
+// Changes someone's rank. Asks first for the ones that can do damage
+async function igRank(name, rank, was) {
+  const can = { Admin: "Admins can spawn things, teleport, kick and ban people.", Owner: "Owners can do anything on your server, even take it off you. Only give this to someone you really trust." }[rank];
+  if (can && !await confirmBox({ title: `Make ${name} ${rank === "Owner" ? "an Owner" : "an Admin"}?`, text: can, yes: `Make them ${igName(rank)}`, bad: true })) return false;
+  if ((was === "Owner" || was === "Admin") && !can && !await confirmBox({ title: `Take ${igName(was)} off ${name}?`, text: rank ? `They'll be ${igName(rank)} instead.` : "They'll be a normal player.", yes: "Take it off", bad: true })) return false;
+  const r = await call("ingameRank", { name, rank });
+  toast(r.rank ? `${r.name} is now ${igName(r.rank)}${r.was ? ` (was ${igName(r.was)})` : ""}` : `${r.name} is a normal player now`);
+  return true;
+}
+function igRow(p, me, refresh, on) {
+  const mine = me && p.name.toLowerCase() === me.toLowerCase();
+  const rank = pick(IG_RANKS, p.rank, { cls: "ig-rank", "aria-label": `${p.name}'s rank`, disabled: mine });
+  rank.dataset.rank = p.rank;
+  rank.onchange = async () => {
+    rank.blur();
+    let done = false;
+    try { rank.disabled = true; done = await igRank(p.name, rank.value, p.rank); } catch (err) { failed(err); }
+    rank.disabled = false;
+    if (done) await refresh().catch(failed); else rank.value = p.rank;
+  };
+  const row = h("div", { cls: `ig-row${p.muted ? " quiet" : ""}` },
+    h("div", { cls: "ig-who" }, h("b", null, p.name), mine && h("span", { cls: "tag" }, "You"), p.muted && h("span", { cls: "tag bad" }, p.until ? `Muted for ${long(p.until - Date.now())}` : "Muted"), !on && h("span", { cls: "tag" }, "Not on"), on && h("div", { cls: "sub ig-now" }, igNow(p))),
+    h("div", { cls: "ig-do" }, rank,
+      on && h("button", { type: "button", onclick: () => giveBox(p.name) }, "Give"),
+      !mine && (on || p.muted) && (p.muted ? btn("Unmute", async () => { await call("ingameMute", { name: p.name, on: false }); toast(`${p.name} can talk again`); await refresh(); }) : h("button", { type: "button", onclick: () => muteBox(p.name, refresh) }, "Mute")),
+      !mine && on && h("button", { type: "button", cls: "bad", onclick: () => kickBox(p.name, refresh) }, "Kick"),
+      h("button", { type: "button", cls: "plain", onclick: () => openPlayer(p.name) }, "More")));
+  row.dataset.who = p.name;
+  return row;
+}
+const askBox = (...kids) => { const box = $("ask"); box.onclose = null; box.replaceChildren(...kids); if (!box.open) box.showModal(); return box; };
+const shut = (text = "Cancel") => h("button", { type: "button", cls: "plain", onclick: () => $("ask").close() }, text);
+function muteBox(name, refresh) {
+  const times = [[10, "10 minutes"], [60, "1 hour"], [1440, "1 day"], [10_080, "1 week"], [0, "Until I turn it off"]];
+  askBox(h("form", { onsubmit: (e) => e.preventDefault() }, h("h2", null, `Mute ${name}`), h("p", { cls: "sub out" }, "Nobody hears them or sees their messages in game. For how long?"),
+    h("div", { cls: "ig-times" }, times.map(([m, text]) => btn(text, async () => { await call("ingameMute", { name, on: true, minutes: m }); $("ask").close(); toast(`${name} is muted${m ? ` for ${text}` : ""}`); await refresh(); }))), h("div", { cls: "bar" }, shut())));
+}
+function kickBox(name, refresh) {
+  const why = h("input", { placeholder: "Why? They'll see this", maxLength: 120, "aria-label": "Why" });
+  const yes = h("button", { cls: "bad" }, "Kick them");
+  askBox(h("form", { onsubmit: async (e) => { e.preventDefault(); if (await act(yes, () => call("ingameKick", { name, reason: why.value.trim() }))) { $("ask").close(); toast(`${name} was kicked`); await refresh().catch(failed); } } },
+    h("h2", null, `Kick ${name}?`), h("p", { cls: "sub out" }, "They can join again straight away. To keep them out, press More, then Ban."), why, h("div", { cls: "bar" }, yes, shut())));
+}
+// Give someone, or everyone, any item, a ready set or a whole kit
+function giveBox(who, many = 1) {
+  const all = who === "*", to = all ? `all ${many} players` : who;
+  let picked = null, sure = "";
+  const find = h("input", { type: "search", placeholder: `Search ${KIT_BY.size} items, like AK`, "aria-label": "Search items", autocomplete: "off", oninput: () => fill() });
+  const list = h("div", { cls: "kb-list ig-items" }), bar = h("div", { cls: "ig-pick" });
+  // For everyone, the button asks once more before it sends
+  const send = async (button, what, text) => {
+    if (all && sure !== text) { sure = text; button.dataset.was ??= button.textContent; button.textContent = `Sure? Give ${to} ${text}`; return; }
+    sure = "";
+    if (button.dataset.was) button.textContent = button.dataset.was;
+    const r = await call("ingameGive", { who, ...what });
+    toast(all ? `Gave ${r.names.length} players ${text}` : `Gave ${r.names[0]} ${text}`);
+  };
+  const choose = (i) => {
+    picked = i; sure = "";
+    const n = h("input", { type: "number", min: 1, max: 999999, value: i.a, inputMode: "numeric", "aria-label": "How many", oninput: () => { sure = ""; go.textContent = "Give"; delete go.dataset.was; } });
+    const go = btn("Give", (b) => { const a = Number(n.value); if (!Number.isInteger(a) || a < 1 || a > 999_999) return void toast("Pick a whole number", true); return send(b, { items: [{ c: i.c, a }] }, `${num(a)} x ${i.n}`); }, "main");
+    const quick = { Ammo: [64, 128, 256], Resources: [1000, 5000, 10_000], Guns: [1, 2], Armour: [1, 2] }[i.cat] ?? [1, 5, 10];
+    bar.replaceChildren(kitPic(i.c), h("div", { cls: "grow" }, h("b", null, i.n), h("div", { cls: "bar" }, quick.map((q) => h("button", { type: "button", onclick: () => { n.value = q; n.oninput?.(); sure = ""; go.textContent = "Give"; delete go.dataset.was; } }, num(q))))), n, go);
+    fill();
+  };
+  const fill = () => {
+    const q = find.value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+    const every = [...KIT_BY.values()];
+    const found = q ? every.filter((i) => words.every((w) => `${i.n} ${i.c} ${i.cat}`.toLowerCase().includes(w))) : every.filter((i) => i.cat === "Guns");
+    list.replaceChildren(...found.slice(0, 40).map((i) => h("button", { type: "button", cls: `kb-item${picked?.c === i.c ? " on" : ""}`, onclick: () => choose(i) }, kitPic(i.c), i.n)), found.length ? "" : h("p", { cls: "sub out" }, "Nothing with that name."));
+  };
+  const kit = pick([["", "Pick a kit"]], "", { "aria-label": "Kit" });
+  look("builder").then((b) => kit.replaceChildren(h("option", { value: "" }, "Pick a kit"), ...b.kits.map((k) => h("option", { value: k.kit }, k.name)))).catch(() => {});
+  kit.onchange = () => { sure = ""; giveKit.textContent = "Give kit"; delete giveKit.dataset.was; };
+  const giveKit = btn("Give kit", (b) => { if (!kit.value) return void toast("Pick a kit first", true); return send(b, { kit: kit.value }, kit.selectedOptions[0].textContent); });
+  bar.append(h("p", { cls: "sub out" }, "Tap an item, then pick how many."));
+  fill();
+  const box = askBox(h("div", { cls: "ig-give" }, h("h2", null, `Give ${to} something`),
+    h("div", { cls: "bar ig-sets" }, Object.entries(KIT_SETS).map(([name, items]) => btn(name, (b) => send(b, { items: readList(items) }, name)))),
+    find, list, bar, h("div", { cls: "ig-kit" }, kit, giveKit), h("div", { cls: "bar" }, shut("Close"))));
+  box.classList.add("ig-wide");
+  box.onclose = () => box.classList.remove("ig-wide");
+}
 async function openPlayer(name) {
   await go(`player:${name}`);
 }
@@ -911,7 +1025,7 @@ function commandForm(c) {
 
 // ---------- Moving around ----------
 const TABS = [
-  ["Core", [["home", "Home", "🏠"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
+  ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["purge", "Purge event", "☠️"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
   ["Server & community", [["broadcast", "Broadcast", "📢"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["channels", "Channels", "💬"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
