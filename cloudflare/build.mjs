@@ -18,7 +18,7 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
   Strict-Transport-Security: max-age=31536000
 `;
 const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
-writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
+writeFileSync("dist/play.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));
 // The portal's shop uses the same kits, prices and pictures as the home page, so they only need changing in one place
 {
   const home = readFileSync("index.html", "utf8"), part = (a, b) => home.slice(home.indexOf(a), home.indexOf(b, home.indexOf(a)));
