@@ -915,6 +915,7 @@ const pages = {
     if (v.mine) box.append(h("p", { cls: "sub out" }, "Add another owner by their Discord name."), chosen);
     draw(h("h1", null, "Who can get in"),
       h("div", { cls: "card" }, h("div", { cls: "rows" }, h("div", { cls: "row" }, h("b", { cls: "grow" }, v.owner.name), h("span", { cls: "tag on" }, "Owner")),
+        (v.roles ?? []).map((r) => h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, `Anyone with the ${r} role`), h("div", { cls: "sub" }, "Take the role off someone in Discord and they're out.")))),
         v.others.map((p) => h("div", { cls: "row" }, h("b", { cls: "grow" }, p.name), v.mine ? btn("Remove", async () => { await call("accessRemove", { id: p.id }); toast("Removed"); await go("access"); }, "bad") : null))), box),
       h("div", { cls: "card" }, h("h2", null, "Open right now"), h("div", { cls: "rows" }, v.open.map((s) => h("div", { cls: "row" }, h("span", { cls: "grow" }, `${s.me ? "This device" : "Another device"}, opened ${ago(s.since)}`), h("span", { cls: "tag" }, `used ${ago(s.last)}`)))),
         h("p", { cls: "sub out" }, "Each link works once. You're logged out after 2 hours of not using it, or 12 hours at most."),
