@@ -32,6 +32,7 @@ export default async (req: Request) => {
   if (Array.isArray(b.kills)) await store.setJSON("kills", { ts, top: b.kills.slice(0, 10).map((p: any) => ({ name: txt(p.name), kills: num(p.kills, 1e6), deaths: num(p.deaths, 1e6) })) });
   if (b.portal && typeof b.portal === "object") await store.setJSON("portal", { ts, v: tidy(b.portal) }); // the player portal, /portal
   if (b.live && typeof b.live === "object") await store.setJSON("live", { ts, v: tidy(b.live) }); // what the 3D map shows is going on
+  if (b.show && typeof b.show === "object" && /^[\w-]{24}$/.test(b.show.key)) await store.setJSON("show", { ts, key: b.show.key, v: tidy({ ...b.show, key: "" }) }); // the games on a TikTok live, /show
   // Store orders, read by the purchases, top buyers and goal pages. Each order is kept once, by its id.
   if (Array.isArray(b.orders)) {
     const buys = getStore({ name: "purchases", consistency: "strong" });

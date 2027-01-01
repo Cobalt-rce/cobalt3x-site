@@ -7,6 +7,12 @@ async function going() {
   const v = (await getStore("rusty-data").get("live", { type: "json" })) as any;
   return v && Date.now() - v.ts < 5 * 60_000 ? v.v : null;
 }
+// The games on a TikTok live. Only the streamer has the link
+export async function show(req: Request): Promise<Response> {
+  const key = new URL(req.url).searchParams.get("k") || "", s = (await getStore("rusty-data").get("show", { type: "json" })) as any;
+  if (!s || key.length !== 24 || s.key !== key) return Response.json({ wrong: true, at: Date.now() }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ at: Date.now(), ts: s.ts, show: s.v }, { headers: { "cache-control": "no-store" } });
+}
 export async function live(req: Request): Promise<Response> {
   if (req.method !== "GET") return new Response("Method not allowed", { status: 405 });
   return Response.json({ at: Date.now(), live: await going() }, { headers: { "cache-control": "no-store" } });
