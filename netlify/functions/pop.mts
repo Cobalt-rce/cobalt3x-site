@@ -13,7 +13,9 @@ export default async (req: Request) => {
     await store.setJSON("now", { online: n, ts: Date.now() });
     return new Response("ok");
   }
-  const rec: any = (await store.get("now", { type: "json" })) || { online: null, ts: 0 };
+  // The bot sends the count with everything else. Older than 5 minutes means it can't reach the server
+  const s: any = await getStore({ name: "rusty-data", consistency: "strong" }).get("status", { type: "json" });
+  const rec: any = s && Date.now() - s.ts < 5 * 60_000 ? { online: s.players, max: s.max, ts: s.ts } : { online: null, ts: s?.ts ?? 0 };
   return new Response(JSON.stringify(rec), { headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" } });
 };
 export const config: Config = { path: "/api/pop", method: ["GET", "POST"] };

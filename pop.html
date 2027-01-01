@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cobalt 3x live pop</title>
+<style>
+/* For a stream. Add https://cobaltrce.com/pop as a link or browser source, about 800 x 450. See-through round the edges */
+@font-face{font-family:BC;font-style:italic;font-weight:800;src:url(/fonts/barlow-condensed-latin-800-italic.woff2)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:transparent;overflow:hidden;color:#fff;font:italic 800 16px/1 BC,Impact,sans-serif;text-transform:uppercase}
+body{display:grid;place-items:center;container-type:size}
+#f{--u:min(1cqw,1.777cqh);position:relative;width:calc(96*var(--u));height:calc(53*var(--u));filter:drop-shadow(0 0 calc(1.6*var(--u)) #2f7bffb0)}
+#p,#p::before{clip-path:polygon(7% 0,100% 0,100% 72%,93% 100%,0 100%,0 28%)}
+#p{position:absolute;inset:0;background:linear-gradient(120deg,#dce9ff,#2f7bff 22%,#0c3fc4 55%,#9cc6ff 86%,#2f7bff)}
+#p::before{content:"";position:absolute;inset:calc(.55*var(--u));background:radial-gradient(75% 80% at 50% 78%,#12409f,transparent),linear-gradient(#0a1533,#050b1c)}
+canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.65}
+#in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:calc(4*var(--u))}
+h1{font-size:calc(14.5*var(--u));letter-spacing:.01em;line-height:.86;padding:0 .08em;background:linear-gradient(#fff 12%,#b9cdf3 42%,#5d78b0 52%,#e8f1ff 62%,#8fb3f5 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 calc(.35*var(--u)) 0 #0a2a86) drop-shadow(0 0 calc(1.4*var(--u)) #2f7bff)}
+#d{position:relative;display:flex;align-items:center;gap:calc(1.5*var(--u));margin-top:calc(2*var(--u));padding:calc(1.15*var(--u)) calc(4*var(--u));font-size:calc(5*var(--u));text-transform:none;z-index:0}
+#d::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-14deg);background:linear-gradient(#3d86ff,#1b55da);box-shadow:inset 0 calc(.25*var(--u)) 0 #a9cdff99}
+#d svg{width:calc(5.6*var(--u));fill:#fff}
+#c{display:flex;align-items:center;gap:calc(2.4*var(--u));margin-top:calc(2.2*var(--u));height:calc(17*var(--u))}
+#n{position:relative;font-size:calc(21*var(--u));line-height:.8;text-shadow:0 calc(.5*var(--u)) 0 #0a2a86,0 0 calc(3*var(--u)) #4d93ff;font-variant-numeric:tabular-nums}
+#n.hit{animation:hit .7s cubic-bezier(.2,1.6,.4,1)}@keyframes hit{0%{transform:translateY(-35%) scale(1.5);opacity:0}100%{transform:none;opacity:1}}
+#w{display:grid;gap:calc(.9*var(--u));font-size:calc(6.2*var(--u));text-align:left}#w span:last-child{display:flex;align-items:center;gap:calc(1.2*var(--u));color:#6dffb0;font-size:calc(5.2*var(--u))}
+#w i{width:calc(2.3*var(--u));height:calc(2.3*var(--u));border-radius:50%;background:#45e08d;box-shadow:0 0 calc(1.6*var(--u)) #45e08d;animation:beat 1.6s ease-in-out infinite}@keyframes beat{50%{transform:scale(.6);opacity:.55}}
+#plus{position:absolute;left:100%;top:-10%;font-size:calc(6*var(--u));color:#6dffb0;opacity:0;white-space:nowrap}#plus.go{animation:up 1.8s ease-out}@keyframes up{0%{opacity:0;transform:translateY(60%)}20%{opacity:1}100%{opacity:0;transform:translateY(-110%)}}
+#c.quiet #n{display:none}#c.quiet #w{text-align:center;font-size:calc(9*var(--u))}#c.quiet #w span:last-child{justify-content:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="f"><div id="p"></div><canvas id="sky" width="960" height="530"></canvas><div id="in"><h1>Cobalt 3x</h1>
+<div id="d"><svg viewBox="0 0 24 18" aria-hidden="true"><path d="M20.3 1.5A19.800 19.800 0 0015.400 0l-.6 1.300a18.300 18.300 0 00-5.500 0L8.600 0a19.700 19.700 0 00-4.900 1.500C.5 6.100-.3 10.600.1 15a19.900 19.900 0 006 3l1.300-2a13 13 0 01-2-1l.4-.3a14.200 14.200 0 0012.300 0l.4.300c-.6.400-1.300.700-2 1l1.300 2a19.800 19.800 0 006-3c.5-5.100-.8-9.600-3.500-13.500zM8 12.300c-1.200 0-2.100-1.100-2.100-2.400S6.800 7.500 8 7.500s2.200 1.100 2.100 2.400c0 1.300-.9 2.400-2.100 2.400zm8 0c-1.200 0-2.100-1.100-2.100-2.400s.9-2.400 2.100-2.400 2.200 1.100 2.100 2.400c0 1.300-.9 2.400-2.100 2.400z"/></svg>discord.gg/cobalt3x</div>
+<div id="c" class="quiet"><div id="n"><span id="num"></span><b id="plus"></b></div><div id="w"><span id="a">Search “Cobalt 3x”</span><span><i></i><span id="l">Rust Console</span></span></div></div></div></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), sky = $("sky"), x = sky.getContext("2d");
+  function bolt(px, py, a, n, w) {
+    const pts = [[px, py]];
+    for (let i = 0; i < n; i += 1) { const t = a + (Math.random() - 0.5) * 1.5, l = 14 + Math.random() * 30; px += Math.cos(t) * l; py += Math.sin(t) * l; pts.push([px, py]); if (w > 1.4 && Math.random() < 0.28) bolt(px, py, a + (Math.random() < 0.5 ? -0.8 : 0.8), 6, w * 0.5); }
+    for (const [width, colour, blur] of [[w * 3, "#2f7bff66", 20], [w, "#d3e5ff", 8]]) { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.lineWidth = width; x.strokeStyle = colour; x.shadowColor = "#2f7bff"; x.shadowBlur = blur; x.stroke(); }
+  }
+  function storm(n) {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 960, 530); x.save(); x.beginPath(); [[67, 6], [954, 6], [954, 380], [890, 524], [6, 524], [6, 150]].forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.clip();
+    for (let i = 0; i < n; i += 1) { const left = i % 2; bolt(left ? 40 + Math.random() * 190 : 730 + Math.random() * 190, 0, 1.57, 22, 2.4); } x.restore();
+    sky.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 0.85 }, { opacity: 0.5 }], 600);
+  }
+  storm(3); setInterval(() => storm(2 + Math.floor(Math.random() * 2)), 5000);
+
+  let had = null;
+  const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  function show(n) {
+    if (n === had) return;
+    const up = had === null ? 0 : n - had;
+    had = n;
+    const none = n === null || n < 1; // nobody on, or the bot can't see the server: how to join instead of a zero
+    $("c").className = none ? "quiet" : "";
+    $("a").textContent = none ? "Search “Cobalt 3x”" : n === 1 ? "Player" : "Players"; $("l").textContent = none ? "Join now" : "Online now";
+    if (none) return;
+    $("num").textContent = n.toLocaleString("en-GB"); again($("n"), "hit");
+    if (up > 0) { $("plus").textContent = `+${up}`; again($("plus"), "go"); storm(6); }
+  }
+  const demo = location.search.includes("try");
+  if (demo) { let n = 7; show(n); setInterval(() => show(n += Math.random() < 0.7 ? 1 : -1), 4000); return; }
+  let missed = 0;
+  async function ask() {
+    try { const r = await (await fetch("/api/pop", { cache: "no-store" })).json(); missed = 0; show(typeof r.online === "number" ? r.online : null); } catch { missed += 1; if (missed > 12) show(null); }
+    setTimeout(ask, 10000);
+  }
+  ask();
+})();
+</script></body></html>
