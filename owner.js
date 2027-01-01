@@ -813,7 +813,7 @@ const pages = {
     function kitsNow() {
       const left = v.kits.filter((k) => !list.some((p) => p.kit === k.kit)), add = pick([["", "Add a kit…"], ...left.map((k) => [k.kit, k.name])], "");
       add.onchange = () => { const k = left.find((x) => x.kit === add.value); if (k) { list.push({ ...k, chance: 2 }); kitsNow(); } };
-      box.replaceChildren(...list.map((p) => { const c = pick(chances, String(p.chance)); c.onchange = () => { p.chance = Number(c.value); }; return h("div", { cls: "row" }, h("span", { cls: "grow" }, p.name), c, btn("Remove", () => { list.splice(list.indexOf(p), 1); kitsNow(); }, "quiet")); }), ...(list.length < v.most ? [add] : []));
+      box.replaceChildren(...list.map((p) => { const c = pick(chances, String(p.chance), { cls: "slim" }); c.onchange = () => { p.chance = Number(c.value); }; return h("div", { cls: "row" }, h("span", { cls: "grow" }, p.name), c, btn("Remove", () => { list.splice(list.indexOf(p), 1); kitsNow(); }, "quiet")); }), ...(list.length < v.most ? [add] : []));
     }
     function status(x) {
       modes.replaceChildren(...Object.entries({ off: "⏹️ Off", wheel: "🎡 Kit wheel", crates: "📦 Lucky crates" }).map(([k, text]) => btn(text, press("showFlip", { mode: k }), x.mode === k ? "main" : "")));
