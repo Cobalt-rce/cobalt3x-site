@@ -268,24 +268,29 @@ async function builderPage() {
 }
 
 // ---------- How players get the kit ----------
+// Sold once each in the store. Buyers get them with Here Take This, so they have no emote or role of their own
+const STORE_PACKS = new Set(["raid base pack", "test generator", "starter base pack", "metal upgrade pack", "tier 2 bp pack", "satchel pack", "farm pack", "scrap boost pack"]);
 function setupCard(v, refresh) {
   const k = v?.kits.find((x) => x.kit.toLowerCase() === String(kb.kit ?? "").toLowerCase());
   if (!k) return h("section", { cls: "card", id: "kb-setup" }, h("h2", null, "How players get it"), h("p", { cls: "sub out" }, "Add the kit to your server first. Then you can put it on an emote, pick a role, lock it after wipe and sell it in the shop."));
   let emote = k.emote;
   const face = h("b");
-  const showEmote = () => { face.textContent = emote ? emoteName(emote) : "No emote"; };
+    const role = pick([["", "Everyone, for free"], ...(k.role && !v.roles.some(([id]) => id === k.role) ? [[k.role, k.role]] : []), ...v.roles], k.role ?? "");
+  const pack = STORE_PACKS.has(k.name.toLowerCase());
+  // With no emote nobody can claim it in game, so it never says it's free
+  const showEmote = () => { face.textContent = emote ? emoteName(emote) : "No emote"; role.options[0].textContent = emote ? "Everyone, for free" : pack ? "Store buyers, once each" : "Nobody, it has no emote"; };
   showEmote();
-  const role = pick([["", "Everyone, for free"], ...(k.role && !v.roles.some(([id]) => id === k.role) ? [[k.role, k.role]] : []), ...v.roles], k.role ?? "");
   const waits = [0, 30, 60, 120, 240, 360, 480, 720, 1440, 2880, 4320, 10080];
   const wait = pick([...new Set([...waits, k.minutes ?? 240])].sort((a, b) => a - b).map((m) => [m, m ? long(m * 60_000) : "No wait"]), k.minutes ?? 240);
   const lock = pick([...HOURS, ...(HOURS.some(([n]) => n === k.hours) ? [] : [[k.hours, hours(k.hours)]])], k.hours);
   const price = h("input", { type: "number", min: 0, value: k.price ?? "", placeholder: "Not in the shop", inputMode: "numeric" });
   const to = pick([["", v.online.length ? "Pick someone online" : "Nobody's online"], ...v.online.map((n) => [n, n])], "", { "aria-label": "Who gets it" });
-  return h("section", { cls: "card", id: "kb-setup" }, h("div", { cls: "bar" }, h("h2", null, `How players get ${k.name}`), h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? "Locked right now" : "Open right now")),
+  return h("section", { cls: "card", id: "kb-setup" }, h("div", { cls: "bar" }, h("h2", null, `How players get ${k.name}`), h("span", { cls: `tag ${k.locked ? "off" : "on"}` }, k.locked ? "Locked right now" : k.emote ? "Open right now" : pack ? "One-time claim" : "Nobody can claim it")),
+    pack && !k.emote ? h("p", { cls: "sub out" }, "This is a one-time pack. Whoever buys it in the store does Here Take This to get it, so leave the emote and role empty.") : null,
     h("div", { cls: "row" }, h("div", { cls: "grow" }, h("div", { cls: "sub" }, "Emote in game"), face), h("button", { type: "button", onclick: async () => { const e = await emotePick({ emotes: v.emotes, text: `Players do this in game to claim ${k.name}.`, taken: (e) => (!v.used[e] ? v.busy[e] : v.used[e][0].toLowerCase() === k.kit.toLowerCase() ? null : v.used[e][1]) }, emote); if (e !== null) { emote = e; showEmote(); } } }, "Change")),
     h("div", { cls: "two" }, field("Who can claim it", role), field("Wait between claims", wait), field("Locked after wipe", lock), field(`Shop price in ${v.currency}`, price)),
     h("div", { cls: "bar" }, btn("Save", async () => {
-      if (emote && !role.value && k.role && !await confirmBox({ title: "Free for everyone?", text: `Right now you need a role to claim ${k.name}. Anyone will be able to claim it.`, yes: "Make it free", bad: true })) return;
+      if (emote && !role.value && !(k.emote && !k.role) && !await confirmBox({ title: "Free for everyone?", text: `You haven't picked a role, so anyone will be able to claim ${k.name} for free.`, yes: "Make it free", bad: true })) return;
       await call("kitSetup", { kit: k.kit, emote, role: role.value, minutes: Number(wait.value), hours: Number(lock.value), price: price.value === "" ? null : Number(price.value), category: k.category });
       await refresh(); toast("Saved");
     }, "main"), k.emote ? btn("Make a role for it", async () => {
