@@ -30,9 +30,9 @@ const v = pics.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256"))
   if (home.split(link).length !== 2) throw new Error("Couldn't find where index.html lists the kit pictures");
   writeFileSync("dist/index.html", home.replace(link, link.replace(".webp'", `.webp?v=${v}'`)).replace("js.src='/island.js'", `js.src='/island.js?v=${stamp("island.js")}'`));
   const start = home.indexOf("\n items:[");
-  const kits = [...home.slice(start, home.indexOf("}],\n", start) + 2).matchAll(/\{n:'([^']+)',c:'(?:Vip kits|Kits|Subscriptions)',(?:per:'[^']*',)?(o:1,)?p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?img:'([\w-]+)'\}/g)].map(([, name, once, price, every, text, link, img]) => {
+  const kits = [...home.slice(start, home.indexOf("}],\n", start) + 2).matchAll(/\{n:'([^']+)',c:'(?:Vip kits|Kits|Subscriptions)',(?:per:'([^']*)',)?(o:1,)?p:([\d.]+),[^\n]*?cd:'([^']*)',g:'[^']*',d:'([^']*)'[^\n]*?l:'(https:[^']+)'[^\n]*?img:'([\w-]+)'\}/g)].map(([, name, per, once, price, every, text, link, img]) => {
     if (!pics.includes(`kit-${img}.webp`)) throw new Error(`No picture for ${name}: kit-${img}.webp`);
-    return { name, price: Number(price), every, text, link, ...(once && { once: true }), img: `/kit-${img}.webp?v=${v}` };
+    return { name, price: Number(price), every, text, link, ...(once && { once: true }), ...(per && { per }), img: `/kit-${img}.webp?v=${v}` };
   });
   if (kits.length !== pics.length) throw new Error(`${kits.length} kits in index.html but ${pics.length} pictures`);
   // Ones that aren't on sale yet stay out of the portal's shop
