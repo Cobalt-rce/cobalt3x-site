@@ -535,7 +535,7 @@ const pages = {
     const top = h("div"), list = h("div", { cls: "tips" }), news = h("div", { cls: "tips" }), kills = h("div", { cls: "card" });
     const flip = (label, on, job) => { const s = h("input", { type: "checkbox", cls: "switch", checked: on, "aria-label": label }); s.onchange = async () => { s.disabled = true; try { await job(s.checked); } catch (err) { s.checked = !s.checked; failed(err); } s.disabled = false; }; return s; };
     const seen = (text) => ({ title: "Say it now?", text: `Everyone in the server sees it${v.online ? `. ${v.online} on right now.` : ". Nobody's on right now."}\n\n${text}`, yes: "Say it" });
-    const now = async (m) => { if (!await confirmBox(seen(m.text))) return; await call("sayNow", { text: m.text, colours: m.colours, first: m.first }); toast("Sent"); };
+    const now = async (m) => { if (!await confirmBox(seen(m.text))) return; await call("sayNow", { text: m.text, colours: m.colours, first: m.first, bars: m.bars }); toast("Sent"); };
 
     // Your own
     const edit = sayEditor({ text: "", colours: ["#2f7bff", "#ff2d2d"], first: false }, "Join the discord discord.gg/cobalt3x");
@@ -1019,10 +1019,13 @@ function sayBlend(text, colours) {
 function sayEditor(m, hint = "") {
   let colours = [...m.colours];
   const text = h("textarea", { maxLength: 200, rows: 3, value: m.text, placeholder: hint, "aria-label": "The message" }), out = h("div", { cls: "tip-text" }), dots = h("div", { cls: "say-dots" });
-  const first = h("input", { type: "checkbox", cls: "switch", checked: Boolean(m.first), "aria-label": "Only colour the top line" }), firstRow = h("label", { cls: "say-first" }, first, "Only colour the top line");
+  const first = h("input", { type: "checkbox", cls: "switch", checked: Boolean(m.first), "aria-label": "Only colour the top line" }), bars = h("input", { type: "checkbox", cls: "switch", checked: m.bars !== false, "aria-label": "Lines above and below" }), firstRow = h("label", { cls: "say-first" }, first, "Only colour the top line");
   const preview = () => {
     const lines = (text.value || hint || "Your message shows here").split("\n").map((l) => l.trim()).filter(Boolean);
-    out.replaceChildren(...lines.flatMap((l, n) => [n ? h("br") : null, ...(first.checked && n ? [l] : sayBlend(l, colours))]).filter(Boolean));
+    const rule = (c) => sayBlend("-".repeat(32), c);
+    const under = (l) => { const i = Math.max(0, l.search(/[^.!?]+[.!?]?$/)), e = h("span", null, l.slice(i)); if (colours.length) { const light = (x) => parseInt(x.slice(1, 3), 16) * 0.3 + parseInt(x.slice(3, 5), 16) * 0.59 + parseInt(x.slice(5, 7), 16) * 0.11; e.style.color = [...colours].sort((a, b) => light(b) - light(a))[0]; } return [l.slice(0, i), e]; };
+    const body = lines.flatMap((l, n) => [n ? h("br") : null, ...(first.checked && n ? (bars.checked ? under(l) : [l]) : sayBlend(l, colours))]).filter(Boolean);
+    out.replaceChildren(...(bars.checked ? [...rule(colours), h("br"), ...body, h("br"), ...rule([...colours].reverse())] : body));
     firstRow.hidden = lines.length < 2;
   };
   const colourRow = () => {
@@ -1030,10 +1033,10 @@ function sayEditor(m, hint = "") {
       colours.length < 6 ? h("button", { type: "button", cls: "mini", onclick: () => { colours.push(colours.length ? "#ffffff" : "#2f7bff"); colourRow(); preview(); } }, "Add a colour") : "");
   };
   const ready = h("div", { cls: "say-ready" }, BLENDS.map(([name, list]) => { const b = h("button", { type: "button", title: name, "aria-label": name, onclick: () => { colours = [...list]; colourRow(); preview(); } }); b.style.background = `linear-gradient(90deg,${list.join(",")})`; return b; }));
-  text.oninput = first.onchange = preview;
-  const set = (x) => { text.value = x.text; colours = [...x.colours]; first.checked = Boolean(x.first); colourRow(); preview(); };
+  text.oninput = first.onchange = bars.onchange = preview;
+  const set = (x) => { text.value = x.text; colours = [...x.colours]; first.checked = Boolean(x.first); bars.checked = x.bars !== false; colourRow(); preview(); };
   set(m);
-  return { box: h("div", { cls: "say-edit" }, text, h("b", null, "Colours"), ready, dots, firstRow, h("b", null, "How it'll look"), out), get: () => ({ text: text.value, colours: [...colours], first: first.checked }), set };
+  return { box: h("div", { cls: "say-edit" }, text, h("b", null, "Colours"), ready, dots, firstRow, h("label", { cls: "say-first" }, bars, "Lines above and below"), h("b", null, "How it'll look"), out), get: () => ({ text: text.value, colours: [...colours], first: first.checked, bars: bars.checked }), set };
 }
 function inGame(text) {
   const out = [];
