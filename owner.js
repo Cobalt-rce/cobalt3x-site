@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "popcard", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -159,6 +159,8 @@ function over(text = "This link has been used, or it ran out.") {
 }
 
 // ---------- Small parts ----------
+// The live pop picture people put on their stream, shown the way it looks there
+const popCard = () => h("div", { cls: "card popcard" }, h("h2", null, "Your pop on stream"), h("p", { cls: "sub out" }, "This is the real one, and it changes by itself. Add it as a link or browser source in TikTok Live Studio or OBS, about 800 x 450."), h("iframe", { src: "/pop", title: "Live pop" }), h("div", { cls: "bar" }, btn("📋 Copy the link", async () => { await navigator.clipboard.writeText(`${location.origin}/pop`); toast("Copied"); }, "main")));
 const field = (label, input, help) => h("label", { cls: "field" }, label, input, help ? h("span", null, help) : null);
 const pick = (options, value, props) => { const s = h("select", props, options.map(([v, t]) => h("option", { value: v }, t))); s.value = value ?? ""; return s; };
 const toggle = (value, change, label) => {
@@ -860,7 +862,7 @@ const pages = {
   async show() {
     const v = await call("show"), now = h("div"), line = h("div", { cls: "rows" }), log = h("div", { cls: "rows" }), tools = h("div", { cls: "bar" }), modes = h("div", { cls: "bar" });
     const list = v.prizes.map((p) => ({ ...p })), box = h("div", { cls: "rows" }), chances = [["3", "Common"], ["2", "Normal"], ["1", "Rare"]];
-    const hours = h("input", { type: "number", inputMode: "numeric", min: 0, max: 168, value: v.hours }), auto = h("input", { type: "checkbox", checked: v.auto }), who = h("input", { placeholder: "Gamertag", maxLength: 32, autocapitalize: "none", autocomplete: "off", spellcheck: false });
+    const minutes = h("input", { type: "number", inputMode: "numeric", min: 0, max: 10080, value: v.minutes }), held = h("p", { cls: "sub out" }), auto = h("input", { type: "checkbox", checked: v.auto }), who = h("input", { placeholder: "Gamertag", maxLength: 32, autocapitalize: "none", autocomplete: "off", spellcheck: false });
     const again = async () => status(await call("show"));
     const press = (op, a) => async () => { const r = await call(op, a); if (r?.text) toast(r.text); await again(); };
     function kitsNow() {
@@ -869,6 +871,7 @@ const pages = {
       box.replaceChildren(...list.map((p) => { const c = pick(chances, String(p.chance), { cls: "slim" }); c.onchange = () => { p.chance = Number(c.value); }; return h("div", { cls: "row" }, h("span", { cls: "grow" }, p.name), c, btn("Remove", () => { list.splice(list.indexOf(p), 1); kitsNow(); }, "quiet")); }), ...(list.length < v.most ? [add] : []));
     }
     function status(x) {
+      held.textContent = x.waiting ? `${x.waiting} ${x.waiting === 1 ? "person is" : "people are"} waiting to go again.` : "Nobody's waiting. Everyone can have a go.";
       modes.replaceChildren(...Object.entries({ off: "⏹️ Off", wheel: "🎡 Kit wheel", crates: "📦 Lucky crates" }).map(([k, text]) => btn(text, press("showFlip", { mode: k }), x.mode === k ? "main" : "")));
       const t = x.tiktok, on = x.mode !== "off";
       now.replaceChildren(h("h2", { cls: on ? "good" : "" }, on ? `${x.mode === "wheel" ? "🎡 The wheel" : "📦 The crates"} ${x.mode === "wheel" ? "is" : "are"} on` : "Off"), h("p", { cls: "sub out" }, !on ? "Nothing shows on your live. Press one to turn it on." : t.state === "on" ? `🔴 Reading chat on ${t.name}'s live.` : t.state === "joining" ? "Joining your live..." : t.why || `It starts reading chat by itself when ${t.name || "you"} ${t.name ? "goes" : "go"} live. It checks once a minute.`));
@@ -878,12 +881,15 @@ const pages = {
     }
     status(v); kitsNow();
     draw(h("h1", null, "TikTok games"), h("div", { cls: "card" }, now, modes, tools),
+      h("div", { cls: "card" }, h("h2", null, "Time between goes"), held, h("div", { cls: "bar" }, btn("🔄 Reset everyone now", press("showGo", { what: "reset" }), "main")), h("div", { cls: "sg-three" }, field("Minutes each person waits", minutes, "60 is an hour, 1440 is a day, 0 is no wait. It changes for people already waiting too.")), h("div", { cls: "bar" }, btn("Save the time", async () => { const r = await call("showWait", { minutes: minutes.value.trim() === "" ? -1 : Number(minutes.value) }); toast(r.text); await again(); }, "main"))),
       h("div", { cls: "card" }, h("h2", null, "Put it on your live"), h("p", { cls: "sub out" }, "Add this as a link or browser source in TikTok Live Studio or OBS, about 800 x 800. It's see-through when it's off, so you can leave it there. Keep the link to yourself."), h("div", { cls: "bar" }, btn("📋 Copy the link", async () => { await navigator.clipboard.writeText(v.link); toast("Copied"); }, "main"))),
       h("div", { cls: "card" }, h("h2", null, "Queue"), line, h("div", { cls: "bar" }, who, btn("Add them", async () => { const r = await call("showAdd", { name: who.value }); who.value = ""; toast(r.text); await again(); }))),
-      h("div", { cls: "card" }, h("h2", null, "Kits they can win"), h("p", { cls: "sub out" }, "Common comes up about twice as often as Normal, and Rare about a third as often."), box, h("div", { cls: "sg-three" }, field("Hours between goes", hours, "For each person. 0 for no limit.")), h("label", { cls: "bar", style: "flex-wrap:nowrap" }, auto, "Play the next person by itself (off: you press Next person)"), h("div", { cls: "bar" }, btn("Save", async () => { const r = await call("showSet", { prizes: list.map((p) => ({ kit: p.kit, chance: p.chance })), hours: Number(hours.value), auto: auto.checked }); toast(r.text); await again(); }, "main"))),
-      h("div", { cls: "card" }, h("h2", null, "Winners"), log));
+      h("div", { cls: "card" }, h("h2", null, "Kits they can win"), h("p", { cls: "sub out" }, "Common comes up about twice as often as Normal, and Rare about a third as often."), box, h("label", { cls: "bar", style: "flex-wrap:nowrap" }, auto, "Play the next person by itself (off: you press Next person)"), h("div", { cls: "bar" }, btn("Save", async () => { const r = await call("showSet", { prizes: list.map((p) => ({ kit: p.kit, chance: p.chance })), auto: auto.checked }); toast(r.text); await again(); }, "main"))),
+      popCard(), h("div", { cls: "card" }, h("h2", null, "Winners"), log));
     every(3000, async () => { const x = await call("show"); if (go.now === "show") status(x); });
   },
+
+  popcard() { draw(h("h1", null, "Pop on stream"), popCard()); },
 
   async viewers() {
     const v = await call("viewers");
@@ -1434,7 +1440,7 @@ const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["tasks", "Scheduled jobs", "⏰"], ["insights", "Insights", "📊"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["popcard", "Pop on stream", "📺"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {

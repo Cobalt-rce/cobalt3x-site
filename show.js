@@ -71,7 +71,7 @@
   function words() {
     const s = state, t = s.turn, wheelOn = s.mode === "wheel", over = t && (t.phase === "won" || (t.phase === "play" && now() - t.at > (wheelOn ? SPIN + 200 : 2600)));
     const title = over ? "" : !t ? (wheelOn ? "Type your gamertag to spin" : "Type your gamertag & pick a crate") : t.phase === "pick" ? `${t.tag}, pick 1, 2 or 3` : wheelOn ? `${t.tag} is spinning` : `${t.tag} picked ${t.pick}`;
-    const sub = over ? "" : !t ? `In chat, just like it looks in game. Free${s.wait ? `, once every ${s.wait}h` : ""}` : t.phase === "pick" ? `Type the number in chat. ${Math.max(0, Math.ceil((t.until - now()) / 1000))}s` : "Good luck!";
+    const sub = over ? "" : !t ? `In chat, just like it looks in game. Free${s.every ? `, once every ${s.every}` : ""}` : t.phase === "pick" ? `Type the number in chat. ${Math.max(0, Math.ceil((t.until - now()) / 1000))}s` : "Good luck!";
     $("t").textContent = over ? "We have a winner" : title; $("s").textContent = over ? "It goes straight to them in game" : sub;
     $("bar").style.width = t?.phase === "pick" ? `${Math.max(0, Math.min(1, (t.until - now()) / Math.max(1, t.until - t.at))) * 100}%` : 0;
     const win = $("win"); win.classList.toggle("on", Boolean(over)); if (over && win.dataset.id !== t.id) { win.dataset.id = t.id; put(win, h("span", "", `${t.tag} won `), h("i", "", t.prize), h("small", "", "Not in the server? It's waiting for when you join.")); storm(6); }

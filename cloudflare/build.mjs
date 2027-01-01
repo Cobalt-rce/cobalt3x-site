@@ -43,7 +43,7 @@ const v = pics.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256"))
 writeFileSync("dist/_headers", `/portal
 ${PLAY}/portal.html
 ${PLAY}/owner*
-${RULES}/builder.js
+${RULES.replace("connect-src", "frame-src 'self'; connect-src")}/builder.js
 ${RULES}/kit-*.webp
   Cache-Control: public, max-age=31536000, immutable
 `);

@@ -217,3 +217,5 @@ dialog.ig-wide{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px
 .ins-three{display:grid;gap:0 12px;grid-template-columns:repeat(3,minmax(0,1fr))}.ins-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0}.ins-row div{grid-column:1/-1;order:3;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}.ins-row i{display:block;height:100%;border-radius:3px;background:#2f7bff}.ins-row span{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.ins-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-three{grid-template-columns:1fr}.ins-chart{gap:2px}.ins-col span{display:none}}
 .ins>.card{margin-bottom:12px}.ins .ins-three .card{margin-bottom:12px}
+
+.popcard iframe{display:block;width:100%;max-width:640px;aspect-ratio:16/9;border:0;border-radius:12px;background:#060c1c}
