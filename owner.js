@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "live", "viewers", "show", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -530,6 +530,59 @@ const pages = {
   },
 
   // ---------- Messages in game: ones that repeat, news when something big is taken, and the kill feed ----------
+  // ---------- Jobs: commands and restarts at set times ----------
+  async tasks() {
+    let v = await call("tasks"), editing = "";
+    const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], list = h("div", { cls: "tips" });
+    const num2 = (value, min, max, label) => h("input", { type: "number", value, min, max, inputMode: "numeric", "aria-label": label });
+    const name = h("input", { maxLength: 40, placeholder: "Daily restart" }), kind = pick([["restart", "Restart the server"], ["command", "Run console commands"]], "restart");
+    const when = pick([["day", "At a set time"], ["every", "Again and again"]], "day"), time = h("input", { type: "time", value: "05:00" }), every = num2(60, 5, 10080, "Minutes between each one"), players = num2(0, 0, 100, "Players needed");
+    const command = h("textarea", { rows: 3, maxLength: 1500, placeholder: "server.save", "aria-label": "Commands" }), days = DAY.map((d) => { const b = h("button", { type: "button", cls: "mini job-day", "aria-pressed": "true", onclick: () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")) }, d); return b; });
+    const cmdRow = field("Commands", command, "One on each line, 5 at most"), dayRow = h("div", { cls: "bar" }, days), timeRow = field("Time (UK)", time, "Restarts happen at this time. Warnings start 15 minutes before."), everyRow = field("Every how many minutes", every);
+    const fit = () => { cmdRow.hidden = kind.value !== "command"; const d = when.value === "day"; dayRow.hidden = timeRow.hidden = !d; everyRow.hidden = d; };
+    kind.onchange = when.onchange = fit;
+    const title = h("h2", null, "New job"), set = (t) => { editing = t?.id ?? ""; name.value = t?.name ?? ""; kind.value = t?.kind ?? "restart"; when.value = t?.every ? "every" : "day"; time.value = t?.time || "05:00"; every.value = t?.every || 60; players.value = t?.players ?? 0; command.value = t?.command ?? ""; days.forEach((b, n) => b.setAttribute("aria-pressed", String(!t?.days?.length || t.days.includes(n)))); title.textContent = t ? "Change this job" : "New job"; add.textContent = t ? "Save" : "Add it"; cancel.hidden = !t; fit(); };
+    const add = btn("Add it", async () => { const was = editing; v = await call("taskPut", { id: editing || undefined, name: name.value, kind: kind.value, command: command.value, every: when.value === "every" ? Number(every.value) : 0, time: time.value, days: days.flatMap((b, n) => (b.getAttribute("aria-pressed") === "true" ? [n] : [])), players: Number(players.value) }); set(null); show(); toast(was ? "Saved" : "Added. It's on"); }, "main");
+    const cancel = btn("Cancel", () => set(null));
+    const often = (t) => (t.every ? `Every ${long(t.every * 60_000)}` : `${t.days.length === 7 ? "Every day" : t.days.map((d) => DAY[d]).join(", ")} at ${t.time}`);
+    const row = (t) => {
+      const s = h("input", { type: "checkbox", cls: "switch", checked: t.on, "aria-label": t.name });
+      s.onchange = async () => { try { v = await call("taskFlip", { id: t.id, on: s.checked }); show(); } catch (err) { s.checked = !s.checked; failed(err); } };
+      return h("div", { cls: `tip${t.on ? "" : " off"}` }, h("div", { cls: "tip-head" }, h("b", null, `${t.kind === "restart" ? "🔄" : "💻"} ${t.name}`), h("label", null, s)),
+        h("p", { cls: "sub out" }, `${often(t)}${t.players ? `, with ${t.players} or more on` : ""}`, h("br"), t.next ? `Next: ${ago(t.next).replace("just now", "any second")}` : "Off", t.ran ? `. Last ran ${ago(t.ran)}` : ""),
+        t.command && h("div", { cls: "tip-text" }, t.command), t.said && h("p", { cls: "sub out" }, `The server said: ${t.said}`),
+        h("div", { cls: "bar" }, btn("Run it now", async () => { if (!await confirmBox({ title: `Run ${t.name}?`, text: t.kind === "restart" ? `Players get 15 minutes of warnings, then the real server restarts. ${v.online} on right now.` : `This goes straight to the real server:\n\n${t.command}`, yes: "Run it", bad: t.kind === "restart" })) return; v = await call("taskRun", { id: t.id }); show(); toast(v.text); }), btn("Edit", () => { set(t); title.scrollIntoView({ block: "center" }); }),
+          btn("Remove", async () => { if (!await confirmBox({ title: `Remove ${t.name}?`, text: "It won't run any more.", yes: "Remove", bad: true })) return; if (editing === t.id) set(null); v = await call("taskRemove", { id: t.id }); show(); }, "bad")));
+    };
+    const show = () => list.replaceChildren(...(v.list.length ? v.list.map(row) : [h("p", { cls: "sub out" }, "No jobs yet. Nothing runs by itself until you add one.")]));
+    set(null); show();
+    draw(h("h1", null, "Scheduled jobs"), h("p", { cls: "sub" }, "The bot does these on the Rust server by itself."), v.test && h("p", { cls: "sub" }, "⚠️ Test mode is on, so none of these run yet."),
+      h("div", { cls: "card" }, title, h("div", { cls: "fields" }, field("Name", name), field("What it does", kind), field("When", when), timeRow, everyRow, field("Players needed", players, "0 = runs even when it's empty")), dayRow, cmdRow, h("div", { cls: "bar" }, add, cancel)), list);
+  },
+
+  // ---------- Insights: when it's busy, who's new and what gets used ----------
+  async insights() {
+    let days = 7;
+    const body = h("div"), tabs = h("div", { cls: "bar" });
+    const oclock = (n) => `${n % 12 || 12}${n < 12 ? "am" : "pm"}`;
+    const chart = (rows, label) => { const most = Math.max(1, ...rows.map((r) => r[1] ?? 0)); return h("div", { cls: "ins-chart", role: "img", "aria-label": label }, rows.map(([name, n, show]) => { const b = h("i"); b.style.height = `${Math.round(((n ?? 0) / most) * 100)}%`; return h("div", { cls: `ins-col${n === most && n ? " top" : ""}`, title: n === null ? `${name}: nothing yet` : `${name}: ${n}` }, h("span", null, n ? String(Math.round(n * 10) / 10) : ""), h("div", null, b), h("small", null, show === false ? "" : name)); })); };
+    const bars = (title, list, none) => { const most = Math.max(1, ...list.map((x) => x[1])); return h("div", { cls: "card" }, h("h2", null, title), list.length ? list.map(([name, n]) => { const b = h("i"); b.style.width = `${(n / most) * 100}%`; return h("div", { cls: "ins-row" }, h("span", null, name), h("div", null, b), h("b", null, num(n))); }) : h("p", { cls: "sub out" }, none)); };
+    const show = async () => {
+      const v = await call("insights", { days });
+      tabs.replaceChildren(...[[1, "Today"], [7, "7 days"], [28, "28 days"]].map(([n, t]) => { const b = btn(t, async () => { days = n; await show(); }, days === n ? "main" : ""); b.setAttribute("aria-pressed", String(days === n)); return b; }));
+      const facts = [[num(v.seen), "played"], [num(v.fresh), "new players"], [v.fresh ? `${Math.round((v.back / v.fresh) * 100)}%` : "-", "of them came back"], [num(v.kills), "kills"]];
+      const advice = [v.busiest && v.busiest[1] > 0 && `Busiest around ${oclock(v.busiest[0])}. That's the best time for events and going live.`, v.quietest && `Quietest around ${oclock(v.quietest[0])}. That's the best time for a restart.`].filter(Boolean);
+      body.className = "ins"; body.replaceChildren(h("div", { cls: "ins-facts" }, facts.map(([n, t]) => h("div", { cls: "card" }, h("b", null, n), h("span", null, t)))),
+        h("div", { cls: "card" }, h("h2", null, "Players through the day"), h("p", { cls: "sub out" }, "How many are usually on at each hour (UK time)."), chart(v.hours.map((n, i) => [oclock(i), n, i % 3 === 0]), "Average players at each hour"), advice.map((t) => h("p", { cls: "sub out" }, t))),
+        days > 1 && h("div", { cls: "card" }, h("h2", null, "Most on at once"), h("p", { cls: "sub out" }, "Each day's highest."), chart(v.peaks.map(([d, n], i) => [`${Number(d.slice(8))}/${Number(d.slice(5, 7))}`, n, days === 7 || i % 7 === 0]), "Highest player count each day")),
+        h("div", { cls: "ins-three" }, bars("Kits claimed", v.kits, "No kits claimed yet."), bars("Vehicles", v.rides, "No vehicles spawned yet."), bars("Shop", v.shop, "Nothing bought with scrap yet.")),
+        h("p", { cls: "sub" }, `Player counts started being kept ${ago(v.since)}, so this fills in over the next few days.`));
+      if (Date.now() - v.since > 7 * 86_400_000) body.lastChild.remove();
+    };
+    await show();
+    draw(h("h1", null, "Insights"), h("p", { cls: "sub" }, "How the server's doing. Only owners can see this."), tabs, body);
+  },
+
   async says() {
     let v = await call("says"), editing = "";
     const top = h("div"), list = h("div", { cls: "tips" }), news = h("div", { cls: "tips" }), kills = h("div", { cls: "card" });
@@ -573,7 +626,7 @@ const pages = {
         h("div", { cls: "tip-text" }, ...inGame(k.out)),
         field("Words it picks from", words, "With a comma between them"),
         h("div", { cls: "bar" }, shade("Killer", "killer"), shade("Who died", "victim")),
-        line("K/D", "Of whoever died", k.kd, (on) => set({ kd: on })), line("How many times", "\"3rd time killing them\"", k.times, (on) => set({ times: on })), line("Kill streak", "From 3 kills in a row", k.streak, (on) => set({ streak: on })));
+        line("Distance", "How far away the kill was", k.far, (on) => set({ far: on })), line("Clan tags", "Like [CBLT] before the name", k.tags, (on) => set({ tags: on })), line("K/D", "Of whoever died", k.kd, (on) => set({ kd: on })), line("How many times", "\"3rd time killing them\"", k.times, (on) => set({ times: on })), line("Kill streak", "From 3 kills in a row", k.streak, (on) => set({ streak: on })));
     };
     show();
     draw(top, h("div", { cls: "card" }, title, edit.box, h("div", { cls: "say-every" }, "Every", mins, "minutes"), h("div", { cls: "bar" }, add, btn("Say it now", () => { const m = edit.get(); if (!m.text.trim()) throw new Error("Type the message first."); return now(m); }), cancel)), list,
@@ -1378,7 +1431,7 @@ function commandForm(c) {
 
 // ---------- Moving around ----------
 const TABS = [
-  ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["access", "Access", "🔑"]]],
+  ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["tasks", "Scheduled jobs", "⏰"], ["insights", "Insights", "📊"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
   ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],

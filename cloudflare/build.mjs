@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
-for (const f of readdirSync(".")) if ((/\.(html|js|css|png|jpe?g|gif|webp|svg|ico)$/.test(f) || /^map-\d+-\d+\.json$/.test(f))) cpSync(f, `dist/${f}`);
+for (const f of readdirSync(".")) if ((/\.(html|js|css|png|jpe?g|gif|webp|svg|ico|webmanifest)$/.test(f) || /^map-\d+-\d+\.json$/.test(f))) cpSync(f, `dist/${f}`);
 cpSync("fonts", "dist/fonts", { recursive: true });
 // Each panel file's link changes when the file does, so nobody gets an old copy
 const stamp = (f) => createHash("sha256").update(readFileSync(f)).digest("hex").slice(0, 10);
@@ -18,7 +18,7 @@ const RULES = `  Content-Security-Policy: default-src 'none'; script-src 'self';
   Cache-Control: no-store
   Strict-Transport-Security: max-age=31536000
 `;
-const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
+const PLAY = RULES.replace("  X-Robots-Tag: noindex, nofollow\n", "").replace("no-store", "no-cache").replace("font-src 'self';", "font-src 'self'; manifest-src 'self';").replace(" https://files.facepunch.com", "").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
 // The player portal's address is /portal. Old /play links still get there
 rmSync("dist/play.html");
 writeFileSync("dist/portal.html", readFileSync("play.html", "utf8").replace(/"\/(play\.css|play\.js|island\.js)"/g, (_, f) => `"/${f}?v=${stamp(f)}"`));

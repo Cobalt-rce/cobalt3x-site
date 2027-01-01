@@ -210,3 +210,10 @@ dialog.ig-wide{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px
 .ev-ideas{margin-top:12px;flex-wrap:wrap}.ev-name{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}.ev-things{display:grid;gap:8px;justify-items:start}.ev-thing{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;width:100%}.ev-thing input,.ev-thing select{margin:0}.ev-said .out{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#0d1b41;border:1px solid var(--ln)}.tp-xyz.ev-xz{grid-template-columns:1fr 1fr auto;margin:10px 0}.ev-ship{display:grid;gap:14px;margin-top:14px}.ev-ship .two{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 
 .row select.slim{width:auto;min-width:120px;flex:none}
+
+.job-day[aria-pressed=false]{opacity:.45}.job-day[aria-pressed=true]{border-color:#2f7bff}
+.ins-facts{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}.ins-facts .card{margin:0 0 12px}.ins-facts b,.ins-facts span{display:block}.ins-facts b{font-size:28px;line-height:1.2}
+.ins-chart{display:flex;gap:4px;align-items:stretch;margin:12px 0}.ins-col{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center}.ins-col div{height:130px;display:flex;align-items:flex-end}.ins-col i{display:block;width:100%;min-height:2px;background:#2f7bff;border-radius:3px 3px 0 0}.ins-col.top i{background:#ffc53d}.ins-col span,.ins-col small{font-size:11px;height:16px;white-space:nowrap;overflow:visible}
+.ins-three{display:grid;gap:0 12px;grid-template-columns:repeat(3,minmax(0,1fr))}.ins-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0}.ins-row div{grid-column:1/-1;order:3;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}.ins-row i{display:block;height:100%;border-radius:3px;background:#2f7bff}.ins-row span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.ins-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-three{grid-template-columns:1fr}.ins-chart{gap:2px}.ins-col span{display:none}}
+.ins>.card{margin-bottom:12px}.ins .ins-three .card{margin-bottom:12px}
