@@ -624,7 +624,10 @@ const pages = {
   async shop() {
     const v = await look("shop");
     const cats = [...new Set(v.items.map((x) => x.category))];
-    draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`), h("div", { cls: "bar" }, v.items.length ? h("button", { type: "button", cls: "main", onclick: () => shopPrices(v, cats) }, "Change prices") : null, btn("Add an item", () => shopEdit(null, cats), v.items.length ? "" : "main")),
+    draw(h("h1", null, "In-game shop"), h("p", { cls: "sub out" }, `What people buy with ${v.currency} in Discord. This isn't your Tip4Serv store.`),
+      v.state ? h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, v.state.open ? "The shop is open" : "The shop is closed"), h("div", { cls: "sub" }, v.state.open ? "Switch it off to stop people buying. They can still look around."
+        : v.state.off ? "Nobody can buy until you switch it on." : `Shut after wipe. It opens by itself in ${long(Math.max(60_000, v.state.until - Date.now()))}. Switch it on to open it now.`)),
+        toggle(v.state.open, async (want) => { const r = await call("shopOn", { on: want }); toast(want ? "The shop is open" : "The shop is closed"); setTimeout(() => go("shop"), 0); return r; }, "Shop open"))) : null, h("div", { cls: "bar" }, v.items.length ? h("button", { type: "button", cls: "main", onclick: () => shopPrices(v, cats) }, "Change prices") : null, btn("Add an item", () => shopEdit(null, cats), v.items.length ? "" : "main")),
       cats.map((c) => h("div", { cls: "card" }, h("h2", null, c), h("div", { cls: "rows" }, v.items.filter((x) => x.category === c).map((x) => h("div", { cls: "row" }, h("div", { cls: "grow" }, h("b", null, x.name), h("div", { cls: "sub" }, `${num(x.price)} ${v.currency} · ${num(x.amount)} x ${x.code}${x.minutes ? ` · every ${long(x.minutes * 60_000)}` : ""}${x.vip ? " · VIP only" : ""}`)), btn("Edit", () => shopEdit(x, cats))))))),
       v.items.length ? null : h("p", { cls: "mid" }, "The shop is empty."));
   },
