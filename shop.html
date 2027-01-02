@@ -345,7 +345,7 @@ async function island(){const box=$('map'),cv=$('isle'),back=$('mback');
 {const near=new IntersectionObserver(([e])=>{if(e.isIntersecting){near.disconnect();island()}},{rootMargin:'300px'});near.observe($('map'))}
 // The opening video. Phones get their own tall cut
 {const v=$('film'),b=$('hold'),tall=matchMedia('(max-width:700px)');let stopped=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const play=()=>{if(!stopped&&!document.hidden)v.play().catch(()=>{b.textContent='Play the video';stopped=true})},pick=()=>{const k=tall.matches?'tall':'wide';v.poster=`hero-${k}.webp`;v.src=`hero-${k}.mp4`;play()};
+const play=()=>{if(!stopped&&!document.hidden)v.play().catch(e=>{if(e.name==='NotAllowedError'){stopped=true;label()}})},pick=()=>{const k=tall.matches?'tall':'wide';v.poster=`hero-${k}.webp`;v.src=`hero-${k}.mp4`;play()};
 const label=()=>b.textContent=stopped?'Play the video':'Pause the video';
 b.onclick=()=>{stopped=!stopped;stopped?v.pause():play();label()};tall.addEventListener('change',pick);pick();label();
 new IntersectionObserver(([e])=>e.isIntersecting?play():v.pause()).observe(v);document.addEventListener('visibilitychange',()=>document.hidden?v.pause():play())}
