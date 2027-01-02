@@ -40,6 +40,7 @@ const v = pics.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256"))
   const soon = new Set(home.match(/var SOON='([^']*)'/)[1].split(" "));
   writeFileSync("dist/play-kits.json", JSON.stringify(kits.filter((k) => !soon.has(k.img.match(/kit-([\w-]+)\.webp/)[1]))));
 }
+cpSync("shop-items.json", "dist/shop-items.json"); // what the new shop sells
 writeFileSync("dist/_headers", `/portal
 ${PLAY}/portal.html
 ${PLAY}/owner*

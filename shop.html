@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Cobalt 3x own website preview</title>
+<meta name="claude:search" content="A working preview of a new Cobalt 3x website for a Rust Console server: a full-screen night opening with a wipe countdown, a store with kits and memberships, kit pages, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@6.0.3/files/archivo-latin-standard-normal.woff2) format("woff2")}
+:root{--bg:#070b14;--panel:#101a2e;--ink:#f3f6ff;--soft:#b3c0da;--blue:#2f6bff;--pale:#9dc1ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:400 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-stretch:125%;font-weight:800;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,52px)}h3{font-size:19px;letter-spacing:-.01em;line-height:1.2}
+p{margin:0}a{color:inherit}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.in{width:min(1240px,100% - 40px);margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:4px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:#4a80ff}.btn.two{background:#22314f}.btn.two:hover{background:#2e4169}.btn:disabled{opacity:.55;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.tip{background:#fff;color:#0a1222;text-align:center;font-size:14px;font-weight:600;padding:8px 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:76px}
+.top b{font-weight:900;font-stretch:125%;font-size:21px;letter-spacing:-.03em}
+.top a{text-decoration:none;white-space:nowrap}
+.top nav{display:flex;gap:4px}
+.top nav a{padding:12px 11px;font-weight:600}.top nav a[aria-current]{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+.hero{position:relative;height:calc(100svh - 37px);min-height:620px;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+.pic{position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:78% 50%;animation:drift 40s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.07)}}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050913b8,#05091333 50%,#05091300 70%),linear-gradient(#05091359,#05091300 30%,#05091300 60%,#070b14)}
+.giant{position:absolute;z-index:-2;top:9%;left:50%;translate:-50% 0;font:900 20vw/.8 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.05em;color:#8fb2ff;opacity:.3;white-space:nowrap;pointer-events:none}
+#snow{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.say{margin-block:auto 0;padding-bottom:34px}
+.say h1{font-size:clamp(44px,7.4vw,104px);max-width:9.5em}
+.say p{margin:18px 0 26px;font-size:19px;font-weight:500;color:#e2e9fb;max-width:32em}
+.nums{display:flex;gap:44px;padding-bottom:30px}
+.nums div{font-size:15px;color:var(--soft)}.nums strong{display:block;color:#fff;font-size:26px;font-stretch:115%;line-height:1.2;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.wide{display:none}.top nav{margin-right:-11px}.hero .top{height:64px}.pic{object-position:74% 50%;height:76%}.top nav a{padding:12px 8px;font-size:16px}.top b{font-size:19px}.giant{top:11%}.hero{background:var(--bg)}
+.hero::before{background:linear-gradient(#05091366,#05091300 30%,#05091300 42%,#070b14f2 74%,#070b14)}.say{padding-bottom:24px}.say p{font-size:17px;margin:12px 0 18px}.nums{gap:32px;padding-bottom:20px}.nums strong{font-size:22px}}
+</style>
+<p class="tip">Private preview. Nothing can be bought.</p>
+<section id="v-home">
+<div class="hero">
+<img class="pic" src="night.webp" alt="A lit-up base at night under a glowing dome, with snowy mountains behind">
+<div class="giant" aria-hidden="true">COBALT</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<header class="top in"><a href="#home"><b>Cobalt 3x</b></a><nav data-nav></nav></header>
+<div class="say in"><h1>Wipe day starts here</h1><p>Rust Console, 3x, 5 man max. We wipe every Thursday at 6pm UK time.</p><a class="btn" href="#store">Open the store</a></div>
+<div class="nums in"><div>Next wipe<strong id="wipe">&nbsp;</strong></div><div>Playing now<strong id="pop">&nbsp;</strong></div></div>
+</div>
+<style>
+.band{padding:72px 0}
+.head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.head a{font-weight:600;text-underline-offset:5px;padding:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,262px),1fr));gap:30px 18px}
+.kit{display:flex;flex-direction:column}
+.kit>a{display:block;background:var(--panel);border-radius:4px;overflow:hidden}
+.kit img,.noimg{display:block;width:100%;aspect-ratio:1080/1000;object-fit:cover;object-position:top}
+.noimg{display:grid;place-items:center;background:var(--blue);font:900 34px/1 Archivo,sans-serif;font-stretch:125%;text-align:center;padding:20px}
+.kit h3{margin:14px 0 4px}.kit h3 a{text-decoration:none}.kit p{color:var(--soft);font-size:15px;flex:1}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.price{font-weight:800;font-size:20px;font-stretch:112%}.price small{display:block;font-weight:500;font-size:14px;font-stretch:100%;color:var(--soft)}
+.buy .btn{min-height:44px;padding:0 18px}
+.join{background:var(--blue)}
+.join .in{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+.join ol{margin:0;padding:0;list-style:none;counter-reset:a}.join li{counter-increment:a;padding:14px 0 14px 50px;position:relative;font-size:19px;font-weight:600;border-top:1px solid #ffffff55}.join li:first-child{border:0}.join li::before{content:counter(a);position:absolute;left:0;font-weight:900;font-stretch:125%;font-size:24px;line-height:1.2}
+.join .btn{background:#fff;color:#0a1d52;margin-top:24px}.join .btn:hover{background:#dbe6ff}
+@media(max-width:760px){.join .in{grid-template-columns:1fr}.band{padding:52px 0}}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:26px 12px}.kit p{display:none}.kit h3{font-size:16px;flex:1}.buy{flex-direction:column;align-items:stretch}.buy .btn{padding:0 8px}}
+</style>
+<div class="band"><div class="in"><div class="head"><h2>VIP kits</h2><a href="#store">See everything</a></div><div class="grid" id="vips"></div></div></div>
+<div class="join band"><div class="in"><div><h2>Come and play</h2><a class="btn" href="https://discord.gg/cobalt3x">Join our Discord</a></div>
+<ol><li>Open Rust on your PlayStation or Xbox</li><li>Go to the Community tab</li><li>Search for Cobalt 3x and join</li></ol></div></div>
+</section>
+
+<header class="top in" id="bar" hidden><a href="#home"><b>Cobalt 3x</b></a><nav data-nav></nav></header>
+<section id="v-store" class="in page" hidden><h2 tabindex="-1">Store</h2><div class="tabs" id="tabs"></div><div class="grid" id="all"></div></section>
+<section id="v-item" class="in page" hidden></section>
+<style>
+.page{padding:36px 0 90px;min-height:70vh}.page h2{outline:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 30px}
+.tabs button{min-height:44px;padding:0 18px;border:0;border-radius:4px;background:#18243c;font-weight:600;cursor:pointer}.tabs button[aria-pressed=true]{background:#fff;color:#0a1222}
+.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:start}
+.item img,.item .noimg{width:100%;height:auto;aspect-ratio:auto;border-radius:4px;display:block}.item .noimg{aspect-ratio:1}
+.item>div>p{margin:14px 0 20px;font-size:19px;color:#dbe4f8}
+.item .price{font-size:32px;margin-bottom:18px}
+.item dl{margin:28px 0;display:grid;grid-template-columns:auto 1fr;gap:8px 20px}dt{color:var(--soft)}dd{margin:0;font-weight:600}
+.item ul{margin:12px 0 0;padding:0;list-style:none;columns:2;column-gap:24px;font-size:16px;color:#dbe4f8}.item li{padding:4px 0;break-inside:avoid}
+.back{display:inline-block;padding:10px 0;margin-bottom:14px;font-weight:600;text-underline-offset:5px}
+@media(max-width:800px){.item{grid-template-columns:1fr;gap:24px}}@media(max-width:420px){.item ul{columns:1}}
+.pay{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;margin-top:28px;align-items:start}
+.line{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #26344f}.line img,.line i{width:64px;height:64px;object-fit:cover;object-position:top;border-radius:4px;background:var(--blue)}
+.line button{display:block;border:0;background:none;padding:6px 0;color:var(--pale);text-decoration:underline;text-underline-offset:4px;cursor:pointer;font-size:15px}
+.box{background:var(--panel);padding:26px;border-radius:4px}
+.sum{display:flex;justify-content:space-between;font-size:24px;font-weight:800;font-stretch:112%;margin-bottom:20px}
+.box label{display:block;font-weight:600}.box input[type=text]{width:100%;height:50px;margin:8px 0 18px;padding:0 14px;border:1px solid #6e82aa;border-radius:4px;background:#070b14}
+.box .tick{display:grid;grid-template-columns:24px 1fr;gap:12px;font-weight:400;font-size:15px;margin-bottom:18px;cursor:pointer}.tick input{width:24px;height:24px;margin:0;accent-color:var(--blue)}
+.box .btn{width:100%}.err{color:#ffb4a8;font-weight:600;margin-top:14px}.fine{font-size:14px;color:var(--soft);margin-top:14px}
+@media(max-width:800px){.pay{grid-template-columns:1fr;gap:28px}}
+.note{max-width:36em;margin:18px 0 26px;font-size:19px;color:#dbe4f8}
+footer{border-top:1px solid #1d2a44;padding:34px 0 50px;color:var(--soft);font-size:15px}footer .in{display:flex;gap:14px 40px;justify-content:space-between;flex-wrap:wrap}footer p{max-width:44em}
+</style>
+<section id="v-basket" class="in page" hidden><h2 tabindex="-1">Basket</h2>
+<div id="empty"><p class="note">Nothing in here yet.</p><a class="btn" href="#store">Open the store</a></div>
+<div class="pay" id="full"><div id="lines"></div>
+<form class="box" id="form" novalidate><div class="sum"><span>Total</span><span id="total"></span></div>
+<label for="player">Your in-game name</label><input type="text" id="player" autocomplete="off" maxlength="32" placeholder="Exactly as it shows in Rust">
+<label class="tick" for="agree"><input type="checkbox" id="agree"><span>Give me my items straight away. I understand I lose my 14-day right to cancel once I have them. If something doesn’t arrive or doesn’t work, you’ll fix it or refund me.</span></label>
+<button class="btn" id="go">Go to payment</button><p class="err" id="err" role="alert" hidden></p><p class="fine" id="renew" hidden>Your membership renews until you cancel.</p><p class="fine">You’ll pay on Stripe’s secure page. We never see your card.</p></form></div></section>
+<section id="v-pay" class="in page" hidden><h2 tabindex="-1">Stripe’s payment page goes here</h2><p class="note">On the real site, players type their card on Stripe at this point. This is a preview, so there’s no card form.</p><a class="btn" href="#thanks">Pretend I paid</a> <a class="btn two" href="#basket">Back to basket</a></section>
+<section id="v-thanks" class="in page" hidden><h2 tabindex="-1" id="tt"></h2><p class="note" id="tn"></p><div id="claims"></div><a class="btn" href="https://discord.gg/cobalt3x">Need help? Open a ticket</a></section>
+<footer><div class="in"><p>Cobalt 3x isn’t affiliated with Facepunch Studios or Double Eleven. Everything sold is for use on our server and has no cash value.</p><p>Built by Ish</p></div></footer>
+
+<script type="module">
+// On cobaltrce.com this talks to the real APIs. Anywhere else it's a preview and nothing is charged.
+const REAL=/(^|\.)cobaltrce\.com$/.test(location.hostname),$=i=>document.getElementById(i);
+if(REAL)document.querySelector('.tip').remove();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),gbp=p=>'£'+(p/100).toFixed(2);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let items=[],basket=load('basket',[]),tab='All';
+const find=id=>items.find(i=>i.id===id),per=i=>i.per?`every ${i.per}`:'';
+const pic=(i,c='')=>i.img?`<img src="kit-${esc(i.img)}.webp" alt="What’s inside the ${esc(i.name)} kit" loading="lazy">`:`<span class="noimg">${esc(i.name)}</span>`;
+const add=i=>`<button class="btn${basket.includes(i.id)?' two':''}" data-add="${esc(i.id)}">${basket.includes(i.id)?'In basket':'Add'}</button>`;
+const price=i=>`<div class="price">${gbp(i.price)}${i.per?`<small>${per(i)}</small>`:''}</div>`;
+const card=i=>`<article class="kit"><a href="#kit-${esc(i.id)}" tabindex="-1" aria-hidden="true">${pic(i)}</a><h3><a href="#kit-${esc(i.id)}">${esc(i.name)}</a></h3><p>${esc(i.text)}</p><div class="buy">${price(i)}${add(i)}</div></article>`;
+const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Roles','Discord role']];
+function draw(){
+  const n=basket.length;
+  document.querySelectorAll('[data-nav]').forEach(e=>e.innerHTML=[['home','Home','wide'],['store','Store',''],['https://cobaltrce.com/portal','Players',''],['https://cobaltrce.com/support','Help','wide'],['basket',n?`Basket (${n})`:'Basket','']].map(([h,t,c])=>`<a class="${c}" href="${h.startsWith('http')?h:'#'+h}"${h===view?' aria-current="page"':''}>${t}</a>`).join(''));
+  $('vips').innerHTML=items.filter(i=>i.group==='Vip kits').map(card).join('');
+  $('tabs').innerHTML=groups.map(([g,t])=>`<button data-tab="${g}" aria-pressed="${g===tab}">${t}</button>`).join('');
+  $('all').innerHTML=items.filter(i=>tab==='All'||i.group===tab).map(card).join('');
+  const list=basket.map(find);$('empty').hidden=!!n;$('full').hidden=!n;
+  $('lines').innerHTML=list.map(i=>`<div class="line">${i.img?`<img src="kit-${esc(i.img)}.webp" alt="">`:'<i></i>'}<div><h3>${esc(i.name)}</h3><button data-del="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">Remove</button></div>${price(i)}</div>`).join('');
+  $('total').textContent=gbp(list.reduce((s,i)=>s+i.price,0));$('renew').hidden=!list.some(i=>i.per);
+  const it=view.startsWith('kit-')&&find(view.slice(4));
+  if(it)$('v-item').innerHTML=`<a class="back" href="#store">Back to the store</a><div class="item">${pic(it)}<div><h2 tabindex="-1">${esc(it.name)}</h2><p>${esc(it.text)}</p>${price(it)}${add(it)}${it.gesture?`<dl><dt>Claim it</dt><dd>${esc(it.every)}</dd><dt>Gesture</dt><dd>${esc(it.gesture)}</dd></dl>`:'<br><br>'}<h3>What’s inside</h3><ul>${it.inside.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+}
+let view='home';
+function show(first){
+  view=location.hash.slice(1)||'home';
+  const kit=view.startsWith('kit-')&&find(view.slice(4)),v=kit?'item':['store','basket','pay','thanks'].includes(view)?view:'home';if(v==='home')view='home';
+  for(const s of document.querySelectorAll('[id^=v-]'))s.hidden=s.id!=='v-'+v;
+  $('bar').hidden=v==='home';if(v==='thanks')thanks();draw();
+  if(!first){scrollTo(0,0);if(v!=='home')$('v-'+v).querySelector('h2')?.focus({preventScroll:true})}
+}
+function thanks(){
+  const bought=load('bought',[]).map(find).filter(Boolean);
+  const say=(a,b)=>{$('tt').textContent=a;$('tn').textContent=b};
+  const claims=()=>$('claims').innerHTML=bought.filter(i=>i.gesture).map(i=>`<div class="line"><img src="kit-${esc(i.img)}.webp" alt=""><div><h3>${esc(i.name)}</h3></div><div>${esc(i.gesture)}</div></div>`).join('')+'<br>';
+  const done=()=>{say('You’re sorted','Your kits are ready. Get in game and use these gestures to claim them.');claims();basket=[];save('basket',basket)};
+  if(!REAL)return done();
+  const id=new URLSearchParams(location.search).get('order');let tries=0;say('Checking your payment','This usually takes a few seconds.');
+  (async function ask(){let o={};try{o=await(await fetch('/api/order?id='+encodeURIComponent(id||''))).json()}catch{}
+    if(o.given){done();return draw()}
+    if(++tries>40)return say(o.paid?'You’ve paid, but it’s taking a while':'We can’t see your payment yet','Open a ticket in our Discord and we’ll sort it.');
+    if(o.paid)say('Payment received','The bot is giving you your items now.');setTimeout(ask,3000)})();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{add:a,del,tab:t}=b.dataset;
+  if(t){tab=t;draw()}
+  if(del){basket=basket.filter(x=>x!==del);save('basket',basket);draw()}
+  if(a){if(basket.includes(a))return location.hash='basket';
+    const i=find(a);if(i.per)basket=basket.filter(x=>!find(x).per); // one membership at a time
+    basket.push(a);save('basket',basket);draw();document.querySelector(`section:not([hidden]) [data-add="${CSS.escape(a)}"]`)?.focus({preventScroll:true})}});
+$('form').addEventListener('submit',async e=>{e.preventDefault();
+  const name=$('player').value.trim(),err=t=>{$('err').textContent=t;$('err').hidden=!t};
+  if(!/^[\w \-#.]{3,32}$/.test(name)){err('Type your in-game name exactly as it shows in Rust.');return $('player').focus()}
+  if(!$('agree').checked){err('Tick the box about instant delivery first.');return $('agree').focus()}
+  err('');save('bought',basket);if(!REAL)return location.hash='pay';
+  $('go').disabled=true;
+  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:basket,name,agree:true})}),o=await r.json();if(o.url)return location.href=o.url;err(o.error)}catch{err('Couldn’t reach the payment page. You haven’t been charged.')}
+  $('go').disabled=false});
+// Wipe: every Thursday 6pm in the UK, whatever time zone you're in
+const shift=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4};
+const next=now=>{const d=new Date(now+shift(now));for(let i=0;i<9;i++){let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+i,18);if(new Date(t).getUTCDay()!==4)continue;t-=shift(t);if(t>now)return t}};
+const tick=()=>{const m=Math.ceil((next(Date.now())-Date.now())/6e4),d=Math.floor(m/1440),h=Math.floor(m/60)%24;$('wipe').textContent=d?`${d}d ${h}h`:`${h}h ${m%60}m`};tick();setInterval(tick,15000);
+async function pop(){if(!REAL)return $('pop').textContent='Live soon';try{const p=await(await fetch('/api/pop')).json();$('pop').textContent=p.online==null?'Offline':`${p.online} of ${p.max}`}catch{$('pop').textContent='Offline'}}pop();if(REAL)setInterval(pop,60000);
+// A bit of snow
+{const c=$('snow'),g=c.getContext('2d'),f=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:.4+Math.random()}));let on=true;
+const snow=t=>{if(!on)return;const w=c.width=c.clientWidth,h=c.height=c.clientHeight;g.fillStyle='#dfe9ff';for(const p of f){p.y+=p.s*.0011;p.x+=p.s*.0005+Math.sin(t/2500+p.s*9)*.0002;if(p.y>1)p.y=0;if(p.x>1)p.x=0;g.globalAlpha=p.s*.4;g.beginPath();g.arc(p.x*w,p.y*h,p.s*1.5,0,7);g.fill()}requestAnimationFrame(snow)};
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)new IntersectionObserver(([e])=>{const was=on;on=e.isIntersecting;if(on&&(!was||!c.dataset.go)){c.dataset.go=1;requestAnimationFrame(snow)}}).observe(c)}
+items=await(await fetch('shop-items.json')).json();basket=basket.filter(find);
+addEventListener('hashchange',()=>show());show(true);
+window.claude?.hot?.snapshot?.(()=>({name:$('player').value,agree:$('agree').checked}));window.claude?.hot?.ready?.(d=>{$('player').value=d.name??'';$('agree').checked=!!d.agree});
+</script></body></html>

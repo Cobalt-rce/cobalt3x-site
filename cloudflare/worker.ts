@@ -16,6 +16,7 @@ import { relay } from "./relay.ts";
 import { me } from "./me.ts";
 import { live, play, show } from "./play.ts";
 import { map } from "./map.ts";
+import { shop } from "./shop.ts";
 export { OwnerRelay } from "./relay.ts";
 
 const routes = new Map([bot, connections, goal, goalHook, leaderboard, pop, purchaseLog, purchases, rusty, rustyIn, spin, staff]
@@ -46,6 +47,8 @@ export default {
     if (url.pathname === "/api/live") return live(req);
     if (url.pathname === "/api/show") return show(req);
     if (url.pathname === "/api/map") return map(req);
+    const sold = await shop(req, url.pathname);
+    if (sold) return sold;
     const route = routes.get(url.pathname);
     if (!route) return url.pathname.startsWith("/api/") ? new Response("Not found", { status: 404 }) : (env as any).ASSETS.fetch(req);
     if (route.methods.length && !route.methods.includes(req.method)) return new Response("Method not allowed", { status: 405 });
