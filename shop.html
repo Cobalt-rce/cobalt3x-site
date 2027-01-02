@@ -2,13 +2,13 @@
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Cobalt 3x</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A working preview of a new Cobalt 3x website for a Rust Console server: a full-screen night opening with a wipe countdown, a live 3D map of the wipe, a store with kits and memberships, kit pages, a prize wheel demo, server info, supporters, help, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
+<meta name="claude:search" content="The Cobalt 3x website for a Rust Console server: a full-screen video opening with the name Cobalt 3x across it, with a wipe countdown, a live 3D map of the wipe, a store with kits and memberships, kit pages, a prize wheel demo, server info, supporters, help, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@6.0.3/files/archivo-latin-standard-normal.woff2) format("woff2")}
 :root{--bg:#070b14;--panel:#101a2e;--ink:#f3f6ff;--soft:#b3c0da;--blue:#2f6bff;--pale:#9dc1ff}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:20px}
+html{scroll-padding-top:86px}
 body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:400 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;font-stretch:125%;font-weight:800;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
 h2{font-size:clamp(32px,5vw,52px)}h3{font-size:19px;letter-spacing:-.01em;line-height:1.2}
@@ -23,35 +23,42 @@ button,input{font:inherit;color:inherit}
 
 <style>
 .tip{background:#fff;color:#0a1222;text-align:center;font-size:14px;font-weight:600;padding:8px 20px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:76px}
-.top b{font-weight:900;font-stretch:125%;font-size:21px;letter-spacing:-.03em}
-.top a{text-decoration:none;white-space:nowrap}
-.top nav{display:flex;gap:2px}.mb{display:none;border:0;background:none;font-weight:700;min-height:44px;padding:0 4px;cursor:pointer}
-@media(max-width:960px){.mb{display:block}.top{position:relative;z-index:5}.top nav{display:none;position:absolute;right:0;top:66px;width:min(280px,100%);padding:10px;background:#101a2e;border-radius:4px;flex-direction:column;box-shadow:0 20px 50px #000a}.top nav.open{display:flex}.top nav a{padding:13px 14px!important;font-size:18px!important}}
-.top nav a{padding:12px 11px;font-weight:600}.top nav a[aria-current]{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
-.hero{position:relative;height:calc(100svh - 37px);min-height:620px;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
-.pic{position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:78% 50%;animation:drift 40s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.07)}}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050913b8,#05091333 50%,#05091300 70%),linear-gradient(#05091359,#05091300 30%,#05091300 60%,#070b14)}
-.giant{position:absolute;z-index:-2;top:9%;left:50%;translate:-50% 0;font:900 20vw/.8 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.05em;color:#8fb2ff;opacity:.3;white-space:nowrap;pointer-events:none}
-#snow{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.hero{position:relative;height:calc(100svh - 108px);min-height:620px;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+.pic{position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:42% 40%}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#050913b3,#05091300 24%,#05091300 42%,#070b14d9 82%,#070b14)}
+.giant{position:absolute;z-index:0;top:14%;left:0;right:0;text-align:center;font:900 13.4vw/.86 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.045em;color:#fff;opacity:.5;white-space:nowrap;pointer-events:none}@media(max-width:700px){.giant{top:15%;font-size:19vw}.giant span{display:block}.giant span+span{font-size:2.1em;line-height:.8}}.hero>.in{position:relative;z-index:1}
 .say{margin-block:auto 0;padding-bottom:34px}
-.say h1{font-size:clamp(44px,7.4vw,104px);max-width:9.5em}
-.say p{margin:18px 0 26px;font-size:19px;font-weight:500;color:#e2e9fb;max-width:32em}
+.say h1{font-size:clamp(40px,5vw,72px)}#hold{margin-left:auto;align-self:end;border:0;background:none;min-height:44px;padding:0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+.say p{margin:12px 0 20px;font-size:19px;font-weight:500;color:#e2e9fb;max-width:32em}
 .nums{display:flex;gap:44px;padding-bottom:30px}
 .nums div{font-size:15px;color:var(--soft)}.nums strong{display:block;color:#fff;font-size:26px;font-stretch:115%;line-height:1.2;font-variant-numeric:tabular-nums}
-@media(max-width:700px){.hero .top{height:64px}.pic{object-position:74% 50%;height:76%}.top b{font-size:19px}.giant{top:11%}.hero{background:var(--bg)}
-.hero::before{background:linear-gradient(#05091366,#05091300 30%,#05091300 42%,#070b14f2 74%,#070b14)}.say{padding-bottom:24px}.say p{font-size:17px;margin:12px 0 18px}.nums{gap:32px;padding-bottom:20px}.nums strong{font-size:22px}}
+@media(max-width:700px){.pic{object-position:50% 30%;height:78%}.top b{font-size:19px}.hero{background:var(--bg)}
+.hero::before{background:linear-gradient(#05091380,#05091300 22%,#05091300 46%,#070b14e6 68%,#070b14 77%)}.say{padding-bottom:24px}.say p{font-size:17px;margin:12px 0 18px}.nums{gap:32px;padding-bottom:20px}.nums strong{font-size:22px}}
 </style>
 <p class="tip">Private preview. Nothing can be bought.</p>
+<style>
+#bar{position:sticky;top:0;z-index:30;background:#070b14f5;border-bottom:1px solid #1d2a44}
+#bar .in{width:min(1400px,100% - 40px);display:flex;align-items:center;gap:22px;height:70px}
+.logo{font-weight:900;font-stretch:125%;font-size:21px;letter-spacing:-.03em;text-decoration:none;white-space:nowrap}
+#menu{display:flex;flex:1}.g{position:relative}.g>button{min-height:70px;padding:0 11px;border:0;background:none;font-weight:600;font-size:16px;cursor:pointer;white-space:nowrap}
+.g>button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 7px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.g.on>button{box-shadow:inset 0 -3px var(--blue)}
+.drop{position:absolute;top:100%;left:-8px;display:none;gap:0 8px;padding:10px;background:#0d1528;border:1px solid #26344f;border-radius:0 0 6px 6px;box-shadow:0 24px 50px #000b}
+.g.open .drop{display:flex}@media(hover:hover) and (min-width:1101px){.g:hover .drop{display:flex}#menu.hush .drop{display:none}}
+.drop>div{width:236px}.drop h4{margin:8px 12px 6px;font-size:17px;font-stretch:115%}.drop h4 small{font-weight:500;font-size:14px;color:var(--soft);margin-left:6px}
+.drop a{display:block;padding:9px 12px;border-radius:4px;text-decoration:none;font-weight:700;line-height:1.3}.drop a small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.drop a:hover,.drop a:focus-visible{background:#1b2945}
+.act{display:flex;gap:8px;align-items:center}.act>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #33456b;border-radius:4px;background:none;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap;cursor:pointer}.act>*:hover{background:#1b2945}.act .log{background:var(--blue);border-color:var(--blue)}#burger{display:none}
+@media(max-width:1100px){#bar .in{height:62px;justify-content:space-between;gap:8px}#burger{display:inline-flex}.act .far{display:none}.act>*{padding:0 11px}
+#menu{display:none;position:absolute;left:0;right:0;top:100%;max-height:calc(100svh - 62px);overflow:auto;flex-direction:column;background:#0a1020;padding:6px 20px 24px;border-bottom:1px solid #26344f}#menu.open{display:flex}
+.g{border-bottom:1px solid #1d2a44}.g>button{width:100%;min-height:54px;text-align:left;padding:0;font-size:18px}.g.on>button{box-shadow:none;color:var(--pale)}.g>button::after{float:right;margin-top:6px}.drop{position:static;border:0;background:none;box-shadow:none;padding:0 0 12px;flex-wrap:wrap}.drop>div{width:100%}.drop a,.drop h4{padding-left:0;margin-left:0}}
+@media(max-width:420px){.logo{font-size:18px}#bar .in{width:calc(100% - 28px)}.act{gap:6px}.act>*{padding:0 9px;font-size:14px}}
+</style>
+<header id="bar"><div class="in"><a class="logo" href="#home">Cobalt 3x</a><nav id="menu" aria-label="Main"></nav><div class="act"><button id="find" type="button">Search</button><a class="far" href="https://discord.gg/cobalt3x">Join Discord</a><a class="log far" href="https://cobaltrce.com/portal#me">Log in</a><a href="#basket" id="bk">Basket</a><button id="burger" type="button" aria-expanded="false">Menu</button></div></div></header>
 <section id="v-home">
 <div class="hero">
-<img class="pic" src="night.webp" alt="A lit-up base at night under a glowing dome, with snowy mountains behind">
-<div class="giant" aria-hidden="true">COBALT</div>
-<canvas id="snow" aria-hidden="true"></canvas>
-<header class="top in"><a href="#home"><b>Cobalt 3x</b></a><button class="mb" data-menu aria-expanded="false">Menu</button><nav data-nav></nav></header>
+<video class="pic" id="film" muted loop playsinline preload="auto" aria-label="Rust moments"></video><div class="giant" id="giant" aria-hidden="true"><span>COBALT</span> <span>3X</span></div>
 <div class="say in"><h1>Wipe day starts here</h1><p>Rust Console, 3x, 5 man max. We wipe every Thursday at 6pm UK time.</p><a class="btn" href="#store">Open the store</a></div>
-<div class="nums in"><div>Next wipe<strong id="wipe">&nbsp;</strong></div><div>Playing now<strong id="pop">&nbsp;</strong></div></div>
+<div class="nums in"><div>Next wipe<strong id="wipe">&nbsp;</strong></div><div>Playing now<strong id="pop">&nbsp;</strong></div><button id="hold" type="button">Pause the video</button></div>
 </div>
 <style>
 .band{padding:72px 0}
@@ -81,22 +88,21 @@ button,input{font:inherit;color:inherit}
 .mt{position:absolute;top:44px;left:0;right:0;pointer-events:none;z-index:2}.mt p{margin-top:12px;font-size:18px;color:#dbe4f8;max-width:24em}.near .mt{visibility:hidden}
 .mback{position:absolute;z-index:3;top:20px;left:50%;translate:-50% 0}
 .mfoot{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:60px 0 26px;background:linear-gradient(#070b1400,#070b14);pointer-events:none}.mfoot p{font-weight:600;font-size:18px}.mfoot small{display:block;color:var(--soft);font-size:14px;font-weight:400}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tile{display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:28px;border-radius:4px;text-decoration:none;background:var(--blue);position:relative;overflow:hidden;isolation:isolate}.tile h2{font-size:clamp(28px,3.4vw,40px)}.tile p{margin-top:10px;font-size:18px;max-width:24em}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.tile.im::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#05091333,#050913e6)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tile{display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:28px;border-radius:4px;text-decoration:none;background:var(--blue);position:relative;overflow:hidden;isolation:isolate}.tile h2{font-size:clamp(28px,3.4vw,40px)}.tile p{margin-top:10px;font-size:18px;max-width:24em}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.tile.im::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#05091333,#050913e6)}
 .rows{border-top:1px solid #26344f}.rows>div{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #26344f}.rows small{display:block;color:var(--soft);font-size:15px}.rows b{font-weight:700}.rows span:last-child{text-align:right;flex:none;max-width:50%}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:56px 64px;align-items:start}.cols h3{font-size:24px;margin:0 0 16px}.cols .sub,.sub{font-size:24px;margin:52px 0 16px}#demo,#buyspin{margin:0 6px 8px 0}
 .smp{display:inline-block;background:#3a2d06;color:#ffe08a;font-size:14px;font-weight:600;padding:4px 10px;border-radius:4px;margin-bottom:16px}
 .news{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.news h3{margin-bottom:8px;font-size:22px}.news p{color:var(--soft)}
-@media(max-width:800px){.two,.cols,.news{grid-template-columns:1fr}.cols{gap:44px}.tile{min-height:240px}}
+@media(max-width:800px){.pair,.cols,.news{grid-template-columns:1fr}.cols{gap:44px}.tile{min-height:240px}}
 </style>
 <div class="map" id="map"><canvas id="isle" role="img" aria-label="This wipe’s map in 3D. Drag to spin it, press a place to fly there."></canvas><div class="pins"></div><div class="mt in"><h2>This week’s map</h2><p>Drag to spin it. Press a place to fly there.</p></div><button class="btn mback" id="mback" hidden>Back to the whole map</button><div class="mfoot"><div class="in"><p id="busy"></p></div></div></div>
 <div class="band"><div class="in"><div class="head"><h2>VIP kits</h2><a href="#store">See everything</a></div><div class="grid" id="vips"></div></div></div>
-<div class="band" style="padding-top:0"><div class="in two"><a class="tile im" href="https://cobaltrce.com/portal"><img src="play-shop.webp" alt="" loading="lazy"><h2>Player portal</h2><p>Link your account to see your scrap, stats, kits and the in-game shop.</p></a><a class="tile" href="#spin"><h2>Spin The Wheel</h2><p>See every prize and its chance, and have a free demo spin.</p></a></div></div>
+<div class="band" style="padding-top:0"><div class="in pair"><a class="tile im" href="https://cobaltrce.com/portal"><img src="play-shop.webp" alt="" loading="lazy"><h2>Player portal</h2><p>Link your account to see your scrap, stats, kits and the in-game shop.</p></a><a class="tile" href="#spin"><h2>Spin The Wheel</h2><p>See every prize and its chance, and have a free demo spin.</p></a></div></div>
 <div class="band" style="padding-top:0"><div class="in"><div class="head"><h2>News</h2></div><div class="news"><div><h3>Fresh wipe every Thursday</h3><p>We wipe weekly, at 6pm UK time.</p></div><div><h3>New kits releasing soon</h3><p>Have a look at what’s coming in the store.</p></div><div><h3>Top buyer competition</h3><p>Ends 31 January. First place gets a bonus role and a permanent SKS kit.</p></div></div></div></div>
 <div class="join band"><div class="in"><div><h2>Come and play</h2><a class="btn" href="https://discord.gg/cobalt3x">Join our Discord</a></div>
 <ol><li>Open Rust on your PlayStation or Xbox</li><li>Go to the Community tab</li><li>Search for Cobalt 3x and join</li></ol></div></div>
 </section>
 
-<header class="top in" id="bar" hidden><a href="#home"><b>Cobalt 3x</b></a><button class="mb" data-menu aria-expanded="false">Menu</button><nav data-nav></nav></header>
 <section id="v-store" class="in page" hidden><h2 tabindex="-1">Store</h2><div class="tabs" id="tabs"></div><div class="grid" id="all"></div></section>
 <section id="v-spin" class="in page" hidden><h2 tabindex="-1">Spin The Wheel</h2><p class="note">Every spin wins something. Pick a tier to see its prizes and the chance of each one.</p><div class="tabs" id="tiers"></div>
 <div class="reel"><div id="strip"></div><i></i></div><p class="won" id="won" role="status">&nbsp;</p><button class="btn" id="demo">Free demo spin</button><p class="fine">A demo spin doesn’t win you anything.</p><h3 class="sub">Prizes and chances</h3><div class="rows" id="odds"></div></section>
@@ -139,7 +145,44 @@ footer{border-top:1px solid #1d2a44;padding:34px 0 50px;color:var(--soft);font-s
 <button class="btn" id="go">Go to payment</button><p class="err" id="err" role="alert" hidden></p><p class="fine" id="renew" hidden>Your membership renews until you cancel.</p><p class="fine">You’ll pay on Stripe’s secure page. We never see your card.</p></form></div></section>
 <section id="v-pay" class="in page" hidden><h2 tabindex="-1">Stripe’s payment page goes here</h2><p class="note">On the real site, players type their card on Stripe at this point. This is a preview, so there’s no card form.</p><a class="btn" href="#thanks">Pretend I paid</a> <a class="btn two" href="#basket">Back to basket</a></section>
 <section id="v-thanks" class="in page" hidden><h2 tabindex="-1" id="tt"></h2><p class="note" id="tn"></p><div id="claims"></div><a class="btn" href="https://discord.gg/cobalt3x">Need help? Open a ticket</a></section>
-<footer><div class="in"><p>Cobalt 3x isn’t affiliated with Facepunch Studios or Double Eleven. Everything sold is for use on our server and has no cash value.</p><p>Built by Ish</p></div></footer>
+<style>
+.band2{background:linear-gradient(#070b1440,#070b14),url(map-flat.webp) 60% 42%/cover;padding:84px 0 0}.band2 h2{outline:0;font-size:clamp(44px,7vw,84px)}.band2 p{font-size:19px;margin:10px 0 34px;color:#e2e9fb}
+.sub2{display:flex;gap:26px;overflow-x:auto;border-bottom:1px solid #33456b}.sub2 a{flex:none;padding:12px 0;font-weight:700;text-decoration:none;color:var(--soft)}.sub2 a[aria-current]{color:#fff;box-shadow:inset 0 -3px var(--blue)}
+.sec{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px 64px;padding:60px 0;border-bottom:1px solid #1d2a44}.sec:last-child{border:0}.sec>div:first-child{align-self:start}@media(min-width:861px){.sec>div:first-child{position:sticky;top:100px}}.sec h3{font-size:clamp(30px,3.6vw,42px);line-height:1.04;letter-spacing:-.025em}.sec>div:first-child p{margin-top:12px;color:var(--soft)}
+@media(max-width:860px){.sec{grid-template-columns:1fr;padding:44px 0}.band2{padding-top:56px}}
+.num{display:grid;grid-template-columns:56px 1fr;padding:0 0 26px;margin-bottom:26px;border-bottom:1px solid #1d2a44}.num:last-child{border:0;margin:0;padding:0}.num>b{font:900 46px/1 Archivo,sans-serif;font-stretch:115%;color:#5b8cff}.num h4,.ln h4{margin:0 0 6px;font-size:21px;font-stretch:115%}.num p{color:#dbe4f8;margin-bottom:14px}.num p:last-child{margin:0}
+.chk{display:grid;grid-template-columns:24px 1fr;gap:12px;margin-top:18px}.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--blue)}.chk small{display:block;color:var(--soft);font-size:15px}
+.ln{display:grid;grid-template-columns:minmax(0,210px) 1fr;gap:6px 24px;padding:18px 0;border-bottom:1px solid #1d2a44}.ln h4{margin:0;font-size:18px}@media(max-width:560px){.ln{grid-template-columns:1fr}}
+code{background:#16264a;color:#bcd3ff;padding:2px 7px;border-radius:3px;font:600 .92em ui-monospace,Consolas,monospace}
+.mean{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.mean a{padding:18px 0;border-bottom:1px solid #1d2a44;text-decoration:none}.mean b{display:block;font-size:20px;font-stretch:115%;color:#8fb2ff}.mean a:hover b{text-decoration:underline}@media(max-width:560px){.mean{grid-template-columns:1fr}}
+.up{position:relative;padding:28px;border-radius:6px;background:linear-gradient(90deg,#101a2e 30%,#101a2e66),url(map-flat.webp) 70% 50%/cover}.up strong{display:block;font-size:52px;font-weight:900;font-stretch:120%;line-height:1.1;margin:8px 0 14px}.up strong small{font-size:.45em;color:var(--soft);font-weight:700}.bar{height:8px;max-width:420px;background:#26344f;border-radius:4px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:#5b8cff}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 18px}.seg button{min-height:46px;padding:0 20px;border:0;border-radius:4px;background:#18243c;font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{background:var(--blue)}.seg.sm{margin:0}.seg.sm button[aria-pressed=true]{background:#fff;color:#0a1222}
+.flt{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:30px}.flt input,.sbox input{flex:1 1 260px;height:48px;padding:0 16px;border:1px solid #33456b;border-radius:4px;background:#0d1528}
+.gs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:14px;align-items:start}.gc{background:var(--panel);border-radius:6px;padding:18px}.gc h4{margin:0 0 12px;font-size:18px;font-stretch:115%}.gc p{color:var(--soft);font-size:15px}.gc strong{display:block;color:#8fb2ff;font-size:22px;line-height:1.2;margin-bottom:12px}.gc summary,.gc .ev{font-size:15px;color:#dbe4f8}.gc summary{cursor:pointer;padding:10px 0 0;margin-top:10px;border-top:1px solid #26344f;font-weight:700}.gc ul{margin:8px 0 0;padding:0;list-style:none;font-size:15px}.gc li{padding:2px 0}.fr{float:right;background:#fff;color:#0a1222;font:700 13px/1 Archivo,sans-serif;padding:6px 8px;border-radius:3px}
+.cd{display:flex;gap:clamp(18px,4vw,52px);margin:10px 0 18px}.cd b{display:block;font:900 clamp(46px,9vw,104px)/1 Archivo,sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}.cd span{color:var(--soft);font-weight:600}.when{font-size:clamp(22px,3.4vw,36px);font-weight:800;font-stretch:120%;color:#8fb2ff;line-height:1.15}
+.zone{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:20px}.zone b{display:block;font-size:28px;font-stretch:115%}
+.rw{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:44px 0}.rw article{padding:30px;border-radius:6px;background:var(--panel)}.rw .big{grid-column:1/-1;background:linear-gradient(110deg,#1740b0,#101a2e 75%)}.rw h3{font-size:clamp(26px,3vw,36px);margin-bottom:10px}.rw p{color:#dbe4f8;max-width:40em}.rw .rows{margin-top:18px;border-color:#ffffff26}.rw .rows>div{border-color:#ffffff26}.rw .btn{margin-top:22px}@media(max-width:760px){.rw{grid-template-columns:1fr}.rw article{padding:22px}}
+.job{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;border-bottom:1px solid #1d2a44}.job h4{margin:0 0 6px;font-size:22px;font-stretch:115%}.job p{color:var(--soft)}.job .btn{flex:none}
+.sbox{width:min(640px,100% - 28px);margin:12vh auto auto;padding:18px;border:1px solid #33456b;border-radius:6px;background:#0a1020;color:var(--ink)}.sbox::backdrop{background:#03060ecc}.sbox form{display:flex;gap:10px}.sbox ul{list-style:none;margin:14px 0 0;padding:0;max-height:52vh;overflow:auto}.sbox li a{display:flex;justify-content:space-between;gap:16px;padding:12px;border-radius:4px;text-decoration:none;font-weight:700}.sbox li a:hover{background:#1b2945}.sbox li span{color:var(--soft);font-weight:400;text-align:right}
+.toast{position:fixed;right:16px;top:90px;z-index:25;max-width:min(330px,100% - 32px);padding:14px 44px 14px 16px;border:1px solid #33456b;border-radius:6px;background:#0d1528;font-size:15px}.toast small{display:block;color:var(--soft)}.toast button{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:20px}
+.cols4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:30px;padding-bottom:36px;margin-bottom:28px;border-bottom:1px solid #1d2a44}.cols4 h4{margin:0 0 8px;color:#fff;font-size:17px;font-stretch:115%}.cols4 a{display:block;padding:6px 0;text-decoration:none}.cols4 a:hover{text-decoration:underline;color:#fff}
+</style>
+<section id="v-start" hidden><div class="band2"><div class="in"><h2 tabindex="-1">Start here</h2><p>Four steps and you’re playing.</p><div class="sub2" data-sub></div></div></div><div class="in">
+<div class="sec"><div><h3>Get set up</h3><p>Tick these off as you go.</p><label class="chk" for="c1"><input type="checkbox" id="c1"><span><b>Join our Discord</b><small>It’s where kits and help live</small></span></label><label class="chk" for="c2"><input type="checkbox" id="c2"><span><b>Link your gamertag</b><small>So your kits and scrap find you in game</small></span></label></div>
+<div><div class="num"><b>1</b><div><h4>Join the server</h4><p>Open Rust on PlayStation or Xbox, go to the Community tab and search for <b>Cobalt 3x</b>.</p></div></div><div class="num"><b>2</b><div><h4>Join our Discord</h4><p>Wipe news, kit claims and support all happen there.</p><a class="btn two" href="https://discord.gg/cobalt3x">Join Discord</a></div></div><div class="num"><b>3</b><div><h4>Link your account</h4><p>Type <code>/link</code> in our Discord with your gamertag, then do the two quick chats it gives you in game. Do it once and you’re done.</p></div></div><div class="num"><b>4</b><div><h4>Claim a free kit</h4><p id="fk"></p><a class="btn" href="#gestures">See every gesture</a></div></div></div></div>
+<div class="sec"><div><h3>How do I get what I bought?</h3><p>Be in the server with space in your inventory. If you’re not on, nothing’s lost.</p></div><div><div class="ln"><h4>VIPs, kits and memberships</h4><p>Use the kit’s gesture in game. They’re all on the <a href="#gestures">gestures page</a>.</p></div><div class="ln"><h4>One-time claims</h4><p>Do <b>Here Take This</b> in game and it lands in your inventory.</p></div><div class="ln"><h4>Scrap shop</h4><p>Type <code>/shop</code> in our Discord and spend your Cobalt Scrap.</p></div><div class="ln"><h4>Discord role</h4><p>Open a ticket and staff will set it up with you.</p></div></div></div>
+<div class="sec"><div><h3>What does it all mean?</h3></div><div class="mean"><a href="#rewards"><b>Cobalt Scrap</b>Our free currency. You earn it by playing.</a><a href="#wipe"><b>Wipe</b>The map and everyone’s bases reset, so we all start again.</a><a href="#gestures"><b>Gestures</b>The emote wheel. It’s how you claim kits and vehicles.</a><a href="#gestures-base"><b>Base protection</b>Your base can’t be raided while your whole team is off.</a></div></div>
+<div class="sec"><div><h3>Is the server up?</h3></div><div class="up"><b id="u1">Checking</b><strong id="u2">&nbsp;</strong><div class="bar"><i id="u3" style="width:0"></i></div>PlayStation and Xbox play together.</div></div></div></section>
+<section id="v-gestures" hidden><div class="band2"><div class="in"><h2 tabindex="-1">Gestures</h2><p>Open the emote wheel in game and pick the one shown. No typing.</p><div class="sub2" data-sub></div></div></div><div class="in" style="padding-bottom:80px"><div class="seg" id="gt"></div><div class="flt" id="gf"><input type="search" id="gq" placeholder="Search kits" aria-label="Search kits"><div class="seg sm" id="gw"></div></div><div id="gl"></div></div></section>
+<section id="v-wipe" hidden><div class="band2"><div class="in"><h2 tabindex="-1">Wipe times</h2><p>Every Thursday at 6pm UK time.</p><div class="sub2" data-sub></div></div></div><div class="in"><div style="padding:44px 0 50px;border-bottom:1px solid #1d2a44"><p class="when" id="w1"></p><div class="cd" id="w2" role="timer"></div><p id="w3" style="color:var(--soft)"></p></div>
+<div class="sec"><div><h3>Where you are</h3><p>The next wipe around the world.</p></div><div class="zone" id="w4"></div></div>
+<div class="sec"><div><h3>How wipe day goes</h3></div><div><div class="ln"><h4>6pm</h4><p>New map. Everyone starts from nothing.</p></div><div class="ln"><h4>First hour</h4><p>The scrap shop is shut, so nobody can buy a head start.</p></div><div class="ln"><h4>7pm</h4><p>The scrap shop opens.</p></div><div class="ln"><h4>All week</h4><p>A new wipe pass, with challenges that pay by themselves.</p></div></div></div>
+<div class="sec"><div><h3>Coming up</h3></div><div class="rows" id="w5"></div></div></div></section>
+<section id="v-rewards" hidden><div class="band2"><div class="in"><h2 tabindex="-1">Free rewards</h2><p>Everything here is free. Most of it pays Cobalt Scrap, which you spend with <code>/shop</code> in our Discord.</p></div></div><div class="in rw" id="rw"></div></section>
+<section id="v-jobs" hidden><div class="band2"><div class="in"><h2 tabindex="-1">Join the team</h2><p>Open a ticket in our Discord and tell us why you’d be good at it.</p></div></div><div class="in"><div class="sec"><div><h3>Creators</h3><p>We’re after more streamers, especially on TikTok.</p></div><div><div class="job"><div><h4>Streamer</h4><p>Go live on Cobalt 3x. TikTok streamers can use our live games with viewers.</p></div><a class="btn" href="https://discord.gg/cobalt3x">Apply</a></div><div class="job"><div><h4>Promoter</h4><p>Get the word out and bring players in.</p></div><a class="btn" href="https://discord.gg/cobalt3x">Apply</a></div></div></div><div class="sec"><div><h3>Staff</h3><p>You’ll do some training first.</p></div><div><div class="job"><div><h4>Discord staff</h4><p>Answer tickets and keep things friendly.</p></div><a class="btn" href="https://discord.gg/cobalt3x">Apply</a></div><div class="job"><div><h4>Server mod</h4><p>Look after the game server.</p></div><a class="btn" href="https://discord.gg/cobalt3x">Apply</a></div></div></div></div></section>
+<dialog class="sbox" id="sd" aria-label="Search"><form method="dialog"><input type="search" id="sq" placeholder="Search kits, gestures and pages" aria-label="Search"><button class="btn two">Close</button></form><ul id="sr"></ul></dialog>
+<div class="toast" id="toast" hidden><b id="t1"></b> bought <b id="t2"></b><small id="t3"></small><button type="button" id="t4" aria-label="Close">×</button></div>
+<footer><div class="in" style="display:block"><div class="cols4" id="ft"></div></div><div class="in"><p>Cobalt 3x isn’t affiliated with Facepunch Studios or Double Eleven. Everything sold is for use on our server and has no cash value.</p><p>Built by Ish</p></div></footer>
 
 <script type="module">
 // On cobaltrce.com this talks to the real APIs. Anywhere else it's a preview and nothing is charged.
@@ -158,7 +201,7 @@ const card=i=>`<article class="kit"><a href="#kit-${esc(i.id)}" tabindex="-1" ar
 const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Once','One-time claims'],['Roles','Discord role']];
 function draw(){
   const n=basket.length;
-  document.querySelectorAll('[data-nav]').forEach(e=>e.innerHTML=[['home','Home',''],['store','Store',''],['server','Server',''],['spin','Spin',''],['supporters','Supporters',''],['https://cobaltrce.com/portal','Player portal',''],['help','Help',''],['basket',n?`Basket (${n})`:'Basket','']].map(([h,t,c])=>`<a class="${c}" href="${h.startsWith('http')?h:'#'+h}"${h===view?' aria-current="page"':''}>${t}</a>`).join(''));
+  menu(n);
   $('vips').innerHTML=items.filter(i=>i.group==='Vip kits').map(card).join('');
   $('tabs').innerHTML=groups.map(([g,t])=>`<button data-tab="${g}" aria-pressed="${g===tab}">${t}</button>`).join('');
   $('all').innerHTML=items.filter(i=>tab==='All'||(tab==='Once'?i.once:i.group===tab&&!i.once)).map(card).join('');
@@ -171,10 +214,11 @@ function draw(){
 let view='home';
 function show(first){
   view=location.hash.slice(1)||'home';
-  const kit=view.startsWith('kit-')&&find(view.slice(4)),v=kit?'item':['store','basket','pay','thanks','spin','server','supporters','help'].includes(view)?view:'home';if(v==='home')view='home';
+  const shelf={'store-vip':'Vip kits','store-kits':'Kits','store-members':'Subscriptions','store-once':'Once','store-role':'Roles'}[view];if(shelf)tab=shelf;else if(view==='store')tab='All';
+  const kit=view.startsWith('kit-')&&find(view.slice(4)),v=kit?'item':shelf?'store':view==='gestures-base'?'gestures':view==='map'?'home':['store','basket','pay','thanks','spin','server','supporters','help','start','gestures','wipe','rewards','jobs'].includes(view)?view:'home';const toMap=view==='map';if(v==='home')view='home';
   for(const s of document.querySelectorAll('[id^=v-]'))s.hidden=s.id!=='v-'+v;
-  $('bar').hidden=v==='home';document.querySelectorAll('[data-nav]').forEach(e=>e.classList.remove('open'));if(v==='thanks')thanks();pages(v);draw();
-  if(!first){scrollTo(0,0);if(v!=='home')$('v-'+v).querySelector('h2')?.focus({preventScroll:true})}
+  shut();if(v==='thanks')thanks();pages(v);draw();
+  if(!first){scrollTo(0,0);if(toMap)$('map').scrollIntoView();else if(v!=='home')$('v-'+v).querySelector('h2')?.focus({preventScroll:true})}else if(toMap)setTimeout(()=>$('map').scrollIntoView(),300)
 }
 function thanks(){
   const bought=load('bought',[]).map(find).filter(Boolean);
@@ -188,7 +232,7 @@ function thanks(){
     if(++tries>40)return say(o.paid?'You’ve paid, but it’s taking a while':'We can’t see your payment yet','Open a ticket in our Discord and we’ll sort it.');
     if(o.paid)say('Payment received','The bot is giving you your items now.');setTimeout(ask,3000)})();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('menu'in b.dataset){const n=b.nextElementSibling,o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)}if(b.dataset.tier){tier=+b.dataset.tier;wheel()}if(b.dataset.when){when=b.dataset.when;people()}const{add:a,del,tab:t}=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.gt){gtab=b.dataset.gt;gest()}if(b.dataset.gw){gway=b.dataset.gw;gest()}if(b.dataset.tier){tier=+b.dataset.tier;wheel()}if(b.dataset.when){when=b.dataset.when;people()}const{add:a,del,tab:t}=b.dataset;
   if(t){tab=t;draw()}
   if(del){basket=basket.filter(x=>x!==del);save('basket',basket);draw()}
   if(a){if(basket.includes(a))return location.hash='basket';
@@ -229,7 +273,65 @@ async function people(load){if(load||!buys){buys=REAL?await ask('/api/purchases'
   const list=l=>l?.length?tag+rows(l.map((p,i)=>row(`${i+1}. ${p.name}`,cash(p.total)))):none('Nobody yet. Could be you.');
   $('when').innerHTML=[['day','Today'],['month','This month'],['all','All time']].map(([k,t])=>`<button data-when="${k}" aria-pressed="${k===when}">${t}</button>`).join('');
   $('board').innerHTML=list(buys?.[when]);$('comp').innerHTML=list(buys?.comp?.standings?.slice(0,5));$('recent').innerHTML=buys?.recent?.length?tag+rows(buys.recent.slice(0,10).map(b=>row(b.name,cash(b.amount),b.item))):none('No purchases yet.')}
-function pages(v){if(v==='spin')wheel();if(v==='server')server();if(v==='supporters')people(true);if(v==='help')$('gest').innerHTML=items.filter(i=>i.gesture&&!i.soon).map(i=>row(i.name,i.gesture,i.every)).join('')}
+function pages(v){if(v==='start')botNow.then(start);if(v==='gestures'){if(view==='gestures-base')gtab='Base protection';botNow.then(gest)}if(v==='wipe')wipes();if(v==='rewards')botNow.then(rewards);if(v==='spin')wheel();if(v==='server')server();if(v==='supporters')people(true);if(v==='help')$('gest').innerHTML=items.filter(i=>i.gesture&&!i.soon).map(i=>row(i.name,i.gesture,i.every)).join('')}
+// Menus. Each one is [name, pages it covers, columns of links]
+const P='https://cobaltrce.com/portal',DC='https://discord.gg/cobalt3x';
+const MENU=[['How to play',['start','gestures','wipe'],[['',[['#start','Start here','How to join and get set up'],['#gestures','Gestures','Kits, vehicles and base protection'],['#wipe','Wipe times','When we wipe next'],[DC,'Rules','Read them in our Discord']]]]],
+['Shop',['store'],[['Free|Costs nothing',[['#gestures','Free kits','Claim them with a gesture'],['#rewards','Earn scrap','Just by playing'],[P+'#shop','Scrap shop','Spend the scrap you’ve earned']]],['Buy|With your card',[['#store-vip','VIP kits','Super, Champion, Elite and Ultra'],['#store-kits','Kits','Resources, Oil Rig, Bradley and more'],['#store-members','Memberships','Bigger kits, again and again'],['#store-once','One-time claims','Pay once, claim it once'],['#store-role','Discord role','Your own name and colour']]]]],
+['Rewards',['rewards','spin'],[['',[['#rewards','Free rewards','Every way to earn for free'],['#spin','Spin The Wheel','See the prizes, try a demo'],[P+'#bounties','Bounties','Who’s got a price on their head']]]]],
+['Server',['server'],[['',[['#map','Live map','This week’s map in 3D'],['#server','Server info','Who’s on and what’s running']]]]],
+['Community',['supporters'],[['',[['#supporters','Supporters','Top buyers and newest purchases'],[P+'#boards','Leaderboards','Kills, hours and clans'],['#jobs','Join the team','Streamers and staff']]]]],
+['Help',['help'],[['',[['#start','Get what I bought','How to claim it in game'],['#help','Help and refunds','Tickets, payments and refunds'],[DC,'Open a ticket','Talk to staff']]]]]];
+MENU[4][1].push('jobs');
+function menu(n){$('bk').textContent=n?`Basket (${n})`:'Basket';if(!$('menu').children.length){$('menu').innerHTML=MENU.map(([t,,c],i)=>`<div class="g"><button type="button" data-g="${i}" aria-expanded="false">${t}</button><div class="drop">${c.map(([h,l])=>`<div>${h?`<h4>${h.split('|')[0]}<small>${h.split('|')[1]}</small></h4>`:''}${l.map(([u,a,b])=>`<a href="${u}">${a}<small>${b}</small></a>`).join('')}</div>`).join('')}</div></div>`).join('');
+  $('ft').innerHTML=MENU.map(([t,,c])=>`<div><h4>${t}</h4>${c.flatMap(x=>x[1]).map(([u,a])=>`<a href="${u}">${a}</a>`).join('')}</div>`).join('')}
+  [...$('menu').children].forEach((e,i)=>e.classList.toggle('on',MENU[i][1].includes(view.split('-')[0])));
+  document.querySelectorAll('[data-sub]').forEach(e=>e.innerHTML=[['start','Start here'],['gestures','Gestures'],['wipe','Wipe times']].map(([h,t])=>`<a href="#${h}"${view.split('-')[0]===h?' aria-current="page"':''}>${t}</a>`).join(''))}
+function shut(){for(const g of $('menu').children){g.classList.remove('open');g.firstChild.setAttribute('aria-expanded','false')}$('menu').classList.remove('open');$('burger').setAttribute('aria-expanded','false')}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b){if(e.target.closest('a')){shut();$('menu').classList.add('hush')}return}const g=b.parentElement,o=!g.classList.contains('open');for(const x of $('menu').children)if(x!==g){x.classList.remove('open');x.firstChild.setAttribute('aria-expanded','false')}g.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+$('menu').addEventListener('pointerleave',()=>$('menu').classList.remove('hush'));
+$('burger').onclick=()=>{$('menu').classList.remove('hush');const o=$('menu').classList.toggle('open');$('burger').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!e.target.closest('#bar'))shut()});document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+// What the bot says right now. These are from 2 January 2027, and the live ones replace them on the real site
+let BOT={pay:{kill:2000,playtime:15,minutes:250,daily:1000},extras:{invite:5000,minutes:60,week:10000,pass:12},bounty:{streak:5,reward:4000},
+kits:[['Free kit','I need Wood',120,1],['Free kit 2','I need Water',60,1],['Super VIP','I need Metal Fragments',240],['Champion VIP','I need High Quality Metal',360],['Elite VIP','I need Scrap',480],['Ultra VIP','I have High Quality Metal',600],['Resource Kit V1','I need Low Grade Fuel',720],['Resource Kit V2','I need Food',1200],['Bradley Kit','I have Hatchet',240],['Oil Rig Kit','I have Scrap',360],['Component Kit','I have Low Grade Fuel',1440],['Electrical Kit','I have Food',2880],['Homestead','I need Stone',1440],['Predator','I have Hunting Bow',2160],['Quarry Boss','I have Pickaxe',2160],['Fortress','Going For Stone',1440],['Headstart','Going For Wood',1440],['Warlord','Going For Metal',4320]].map(([name,gesture,minutes,free])=>({name,gesture,minutes,free:!!free})),
+vehicles:[['Horse','Yes',60],['RHIB','Goodbye',60],['Minicopter','No',180],['Modular Car','Hello',60],['Motor','I’m Sorry',60]].map(([name,gesture,minutes])=>({name,gesture,minutes}))};
+const botNow=ask('/api/play').then(p=>{if(p?.portal?.kits)BOT={...BOT,...p.portal}});
+const every=m=>m<60?`${m} minutes`:m===60?'hour':m%1440===0?(m===1440?'24 hours':`${m/1440} days`):`${Math.round(m/60)} hours`,n0=x=>Number(x||0).toLocaleString('en-GB');
+let gtab='Kits',gway='All';
+const ways=[['All',''],['I need','i need'],['I have','i have'],['Going for','going for']];
+function gest(){const q=$('gq').value.trim().toLowerCase();$('gf').hidden=gtab!=='Kits';
+  $('gt').innerHTML=['Kits','Vehicles','Base protection'].map(t=>`<button data-gt="${t}" aria-pressed="${t===gtab}">${t}</button>`).join('');$('gw').innerHTML=ways.map(([t])=>`<button data-gw="${t}" aria-pressed="${t===gway}">${t}</button>`).join('');
+  const box=(h,l)=>l.length?`<h3 class="sub">${h}</h3><div class="gs">${l.join('')}</div>`:'';
+  if(gtab==='Vehicles')return $('gl').innerHTML='<p class="note">Do <b>Let’s Go</b> first, then the gesture.</p><div class="gs">'+BOT.vehicles.map(v=>`<div class="gc"><h4>${esc(v.name)}</h4><strong>${esc(v.gesture)}</strong><span class="ev">Every ${every(v.minutes)}</span></div>`).join('')+'</div>';
+  if(gtab!=='Kits')return $('gl').innerHTML='<p class="note">Stand at your base. The team leader does <b>Can I Build Around Here?</b> then <b>Yes</b>. Do <b>Goodbye</b> instead of Yes to take it off.</p><div class="rows" style="max-width:760px">'+[['#4be39f','Green','Someone in your team is on. You can be raided.'],['#5a94ff','Blue','You’ve all just logged off. It’s 5 minutes until you’re protected, and you can still be raided.'],['#ff6b66','Red','Protected. Nobody can damage your base.']].map(([c,a,b])=>`<div><span><b><i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};margin-right:10px"></i>${a}</b><small>${b}</small></span></div>`).join('')+'</div>';
+  const w=ways.find(x=>x[0]===gway)[1],onsale=new Set(items.filter(i=>!i.soon).map(i=>i.name.toLowerCase())),soon=new Set(items.filter(i=>i.soon).map(i=>i.name.toLowerCase()));
+  const list=BOT.kits.filter(k=>!soon.has(k.name.toLowerCase())&&!/promoter/i.test(k.name)&&(!q||(k.name+' '+k.gesture).toLowerCase().includes(q))&&k.gesture.toLowerCase().includes(w));
+  const c=k=>{const i=items.find(x=>x.name.toLowerCase()===k.name.toLowerCase());return`<div class="gc">${k.free?'<span class="fr">Free</span>':''}<h4>${esc(k.name)}</h4><strong>${esc(k.gesture)}</strong><span class="ev">Every ${every(k.minutes)}</span>${i?`<details><summary>What’s inside</summary><ul>${i.inside.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p style="margin-top:10px"><a href="#kit-${esc(i.id)}">See it in the store</a></p></details>`:''}</div>`};
+  $('gl').innerHTML=box('Free kits',list.filter(k=>k.free).map(c))+box('Kits from the store',list.filter(k=>!k.free).map(c))||'<p class="note">Nothing with that name.</p>'}
+$('gq').oninput=gest;
+function wipes(){let t=next(Date.now());const day=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'long',day:'numeric',month:'long'});$('w1').textContent=day.format(t)+', 6pm UK';
+  $('w3').textContent='On your device that’s '+new Intl.DateTimeFormat('en-GB',{weekday:'long',hour:'numeric',minute:'2-digit',hour12:true}).format(t)+'.';
+  $('w4').innerHTML=[['UK','Europe/London'],['Central Europe','Europe/Paris'],['US Eastern','America/New_York'],['US Central','America/Chicago'],['US Pacific','America/Los_Angeles']].map(([n,z])=>`<div><b>${new Intl.DateTimeFormat('en-US',{timeZone:z,hour:'numeric'}).format(t).replace(/\s/g,'').toLowerCase()}</b>${n}</div>`).join('');
+  const l=[];for(let i=0;i<6;i++){l.push(row(day.format(t),'6pm UK'));t=next(t+6e4)}$('w5').innerHTML=l.join('')}
+setInterval(()=>{if(view!=='wipe')return;const s=Math.max(0,Math.floor((next(Date.now())-Date.now())/1000));$('w2').innerHTML=[[Math.floor(s/86400),'Days'],[Math.floor(s/3600)%24,'Hours'],[Math.floor(s/60)%60,'Mins'],[s%60,'Secs']].map(([n,t])=>`<div><b>${String(n).padStart(2,'0')}</b><span>${t}</span></div>`).join('')},250);
+function rewards(){const p=BOT.pay,x=BOT.extras,f=BOT.kits.filter(k=>k.free);$('rw').innerHTML=`<article class="big"><h3>Free kits, all wipe</h3><p>Be in game with space in your inventory and do the gesture.</p><div class="rows">${f.map(k=>row(k.gesture,`Every ${every(k.minutes)}`,k.name)).join('')}</div></article>
+<article><h3>Just by playing</h3><div class="rows">${row('Every kill',n0(p.kill)+' scrap')+row(`Every ${p.playtime} minutes`,n0(p.minutes)+' scrap')+row('Claim a bounty',n0(BOT.bounty.reward)+' scrap')}</div></article>
+<article><h3>Every day</h3><p>Type <code>/daily</code> in our Discord for ${n0(p.daily)} scrap. It’s worth more each day in a row, and day 7 gives you a free spin.</p></article>
+<article><h3>Bring a mate</h3><p>Play together for ${x.minutes} minutes over 2 days and you both get ${n0(x.invite)} scrap, plus a free spin for you.</p></article>
+<article><h3>Win the week</h3><p>Most kills and most hours each win ${n0(x.week)} scrap and a Tier 2 spin.</p></article>
+<article><h3>Wipe pass</h3><p>${x.pass} challenges every wipe. They pay by themselves while you play.</p></article>
+<article><h3>Bounties</h3><p>Get ${BOT.bounty.streak} kills without dying and there’s a price on your head. Whoever kills you gets paid.</p><a class="btn two" href="${P}#bounties">See who’s wanted</a></article>`}
+function start(){const f=BOT.kits.find(k=>k.free);$('fk').innerHTML=f?`Open the emote wheel in game and do <b>${esc(f.gesture)}</b>. You can do it every ${every(f.minutes)}.`:'Have a look at the free kits on the gestures page.';
+  ask('/api/pop').then(p=>{if(!REAL)p={online:0,max:100};const on=p?.online!=null;$('u1').textContent=on?'Cobalt 3x is online':'We can’t see the server right now';$('u2').innerHTML=on?`${p.online} <small>of ${p.max} players</small>`:'Check Discord';$('u3').style.width=on?p.online/p.max*100+'%':0})}
+for(const i of['c1','c2']){$(i).checked=load(i,false);$(i).onchange=()=>save(i,$(i).checked)}
+// Search
+const hits=q=>{q=q.trim().toLowerCase();const a=[...new Map(MENU.flatMap(m=>m[2].flatMap(c=>c[1])).map(x=>[x[1],x])).values()].map(([u,t,d])=>[u,t,d]),b=items.map(i=>['#kit-'+i.id,i.name,i.soon?'Coming soon':gbp(i.price)]),c=BOT.kits.map(k=>['#gestures',k.gesture,'Gesture for '+k.name]);return(q?[...b,...c,...a].filter(x=>(x[1]+' '+x[2]).toLowerCase().includes(q)):a).slice(0,14)};
+const look=()=>$('sr').innerHTML=hits($('sq').value).map(([u,t,d])=>`<li><a href="${esc(u)}">${esc(t)}<span>${esc(d)}</span></a></li>`).join('')||'<li class="note">Nothing found.</li>';
+$('find').onclick=()=>{shut();$('sq').value='';look();$('sd').showModal()};$('sq').oninput=look;$('sr').onclick=e=>{if(e.target.closest('a'))$('sd').close()};$('sd').onclick=e=>{if(e.target===$('sd'))$('sd').close()};
+// Real purchases pop up in the corner now and then
+if(REAL)ask('/api/purchases').then(j=>{const l=(j?.recent??[]).filter(b=>b.item&&b.item!=='Store order'&&Date.now()-b.ts<14*864e5).slice(0,6);let i=0,off=false;$('t4').onclick=()=>{off=true;$('toast').hidden=true};
+  const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?'just now':h<24?`${h}h ago`:`${Math.round(h/24)}d ago`},go=()=>{if(off||!l.length)return;if(!document.hidden&&view==='home'&&scrollY>innerHeight*.6){const b=l[i++%l.length];$('t1').textContent=b.name;$('t2').textContent=b.item;$('t3').textContent=ago(b.ts);$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,6000)}setTimeout(go,16000)};setTimeout(go,5000)});
 // The live 3D map. It only starts once you scroll near it, and the picture stays if a phone can't draw it
 async function island(){const box=$('map'),cv=$('isle'),back=$('mback');
   const say=l=>{const b=[...(l?.busy??[]),...(l?.hot??[])].sort((a,c)=>c[3]-a[3])[0];$('busy').innerHTML=b?`Most fights: ${esc(b[0])}${REAL?'':'<small>From your server earlier today</small>'}`:''};
@@ -241,10 +343,12 @@ async function island(){const box=$('map'),cv=$('isle'),back=$('mback');
     if(!ok)throw 0;back.onclick=()=>Island.show.back();
     if(REAL)setInterval(async()=>{if(document.hidden)return;const v=await ask('/api/live');if(v){Island.live(v.live);say(v.live)}},15000)}catch(e){console.warn('No 3D map',e);fail()}}
 {const near=new IntersectionObserver(([e])=>{if(e.isIntersecting){near.disconnect();island()}},{rootMargin:'300px'});near.observe($('map'))}
-// A bit of snow
-{const c=$('snow'),g=c.getContext('2d'),f=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:.4+Math.random()}));let on=true;
-const snow=t=>{if(!on)return;const w=c.width=c.clientWidth,h=c.height=c.clientHeight;g.fillStyle='#dfe9ff';for(const p of f){p.y+=p.s*.0011;p.x+=p.s*.0005+Math.sin(t/2500+p.s*9)*.0002;if(p.y>1)p.y=0;if(p.x>1)p.x=0;g.globalAlpha=p.s*.4;g.beginPath();g.arc(p.x*w,p.y*h,p.s*1.5,0,7);g.fill()}requestAnimationFrame(snow)};
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)new IntersectionObserver(([e])=>{const was=on;on=e.isIntersecting;if(on&&(!was||!c.dataset.go)){c.dataset.go=1;requestAnimationFrame(snow)}}).observe(c)}
+// The opening video. Phones get their own tall cut
+{const v=$('film'),b=$('hold'),tall=matchMedia('(max-width:700px)');let stopped=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const play=()=>{if(!stopped&&!document.hidden)v.play().catch(()=>{b.textContent='Play the video';stopped=true})},pick=()=>{const k=tall.matches?'tall':'wide';v.poster=`hero-${k}.webp`;v.src=`hero-${k}.mp4`;play()};
+const label=()=>b.textContent=stopped?'Play the video':'Pause the video';
+b.onclick=()=>{stopped=!stopped;stopped?v.pause():play();label()};tall.addEventListener('change',pick);pick();label();
+new IntersectionObserver(([e])=>e.isIntersecting?play():v.pause()).observe(v);document.addEventListener('visibilitychange',()=>document.hidden?v.pause():play())}
 items=await(await fetch('shop-items.json')).json();basket=basket.filter(id=>find(id)&&!find(id).soon);
 addEventListener('hashchange',()=>show());show(true);
 window.claude?.hot?.snapshot?.(()=>({name:$('player').value,agree:$('agree').checked}));window.claude?.hot?.ready?.(d=>{$('player').value=d.name??'';$('agree').checked=!!d.agree});
