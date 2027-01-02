@@ -11,7 +11,7 @@ import { BOT_PUBLIC_KEY } from "../netlify/bot-key.ts";
 import items from "../shop-items.json";
 
 const SITE = "https://cobaltrce.com";
-const byId = new Map((items as any[]).map((i) => [i.id, i]));
+const byId = new Map((items as any[]).filter((i) => !i.soon).map((i) => [i.id, i]));
 const json = (v: unknown, status = 200) => Response.json(v, { status, headers: { "cache-control": "no-store" } });
 const todo = () => getStore("shop-todo"), orders = () => getStore("shop-orders");
 

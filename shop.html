@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Cobalt 3x own website preview</title>
-<meta name="claude:search" content="A working preview of a new Cobalt 3x website for a Rust Console server: a full-screen night opening with a wipe countdown, a store with kits and memberships, kit pages, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
+<meta name="claude:search" content="A working preview of a new Cobalt 3x website for a Rust Console server: a full-screen night opening with a wipe countdown, a live 3D map of the wipe, a store with kits and memberships, kit pages, a prize wheel demo, server info, supporters, help, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@6.0.3/files/archivo-latin-standard-normal.woff2) format("woff2")}
@@ -25,7 +25,8 @@ button,input{font:inherit;color:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:76px}
 .top b{font-weight:900;font-stretch:125%;font-size:21px;letter-spacing:-.03em}
 .top a{text-decoration:none;white-space:nowrap}
-.top nav{display:flex;gap:4px}
+.top nav{display:flex;gap:2px}.mb{display:none;border:0;background:none;font-weight:700;min-height:44px;padding:0 4px;cursor:pointer}
+@media(max-width:960px){.mb{display:block}.top{position:relative;z-index:5}.top nav{display:none;position:absolute;right:0;top:66px;width:min(280px,100%);padding:10px;background:#101a2e;border-radius:4px;flex-direction:column;box-shadow:0 20px 50px #000a}.top nav.open{display:flex}.top nav a{padding:13px 14px!important;font-size:18px!important}}
 .top nav a{padding:12px 11px;font-weight:600}.top nav a[aria-current]{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
 .hero{position:relative;height:calc(100svh - 37px);min-height:620px;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
 .pic{position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:78% 50%;animation:drift 40s ease-in-out infinite alternate}
@@ -38,7 +39,7 @@ button,input{font:inherit;color:inherit}
 .say p{margin:18px 0 26px;font-size:19px;font-weight:500;color:#e2e9fb;max-width:32em}
 .nums{display:flex;gap:44px;padding-bottom:30px}
 .nums div{font-size:15px;color:var(--soft)}.nums strong{display:block;color:#fff;font-size:26px;font-stretch:115%;line-height:1.2;font-variant-numeric:tabular-nums}
-@media(max-width:700px){.wide{display:none}.top nav{margin-right:-11px}.hero .top{height:64px}.pic{object-position:74% 50%;height:76%}.top nav a{padding:12px 8px;font-size:16px}.top b{font-size:19px}.giant{top:11%}.hero{background:var(--bg)}
+@media(max-width:700px){.hero .top{height:64px}.pic{object-position:74% 50%;height:76%}.top b{font-size:19px}.giant{top:11%}.hero{background:var(--bg)}
 .hero::before{background:linear-gradient(#05091366,#05091300 30%,#05091300 42%,#070b14f2 74%,#070b14)}.say{padding-bottom:24px}.say p{font-size:17px;margin:12px 0 18px}.nums{gap:32px;padding-bottom:20px}.nums strong{font-size:22px}}
 </style>
 <p class="tip">Private preview. Nothing can be bought.</p>
@@ -47,7 +48,7 @@ button,input{font:inherit;color:inherit}
 <img class="pic" src="night.webp" alt="A lit-up base at night under a glowing dome, with snowy mountains behind">
 <div class="giant" aria-hidden="true">COBALT</div>
 <canvas id="snow" aria-hidden="true"></canvas>
-<header class="top in"><a href="#home"><b>Cobalt 3x</b></a><nav data-nav></nav></header>
+<header class="top in"><a href="#home"><b>Cobalt 3x</b></a><button class="mb" data-menu aria-expanded="false">Menu</button><nav data-nav></nav></header>
 <div class="say in"><h1>Wipe day starts here</h1><p>Rust Console, 3x, 5 man max. We wipe every Thursday at 6pm UK time.</p><a class="btn" href="#store">Open the store</a></div>
 <div class="nums in"><div>Next wipe<strong id="wipe">&nbsp;</strong></div><div>Playing now<strong id="pop">&nbsp;</strong></div></div>
 </div>
@@ -71,13 +72,38 @@ button,input{font:inherit;color:inherit}
 @media(max-width:760px){.join .in{grid-template-columns:1fr}.band{padding:52px 0}}
 @media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:26px 12px}.kit p{display:none}.kit h3{font-size:16px;flex:1}.buy{flex-direction:column;align-items:stretch}.buy .btn{padding:0 8px}}
 </style>
+<style>
+.map{position:relative;height:min(900px,100svh);min-height:600px;background:#070c20;overflow:hidden;isolation:isolate}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:grab;touch-action:pan-y}.map canvas.up{opacity:1;transition:opacity .6s}.map canvas.held{cursor:grabbing}
+.pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}.pins button{position:absolute;left:0;top:0;padding:5px 10px 6px;border:0;border-radius:4px;background:#070c20d9;color:#fff;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;opacity:0;cursor:pointer;transition:opacity .25s}.pins button::before{content:"";position:absolute;left:50%;top:100%;width:2px;height:14px;margin-left:-1px;background:#fffc}.pins button::after{content:"";position:absolute;inset:-7px}
+.up~.pins button.on{opacity:1;pointer-events:auto}.pins button:hover{background:var(--blue)}.pins button i{font-style:normal;font-weight:800}.pins .moving{background:#1f63e8}.pins .fight{background:#a3240f}.pins .taking{background:#b85c00}
+.mt{position:absolute;top:44px;left:0;right:0;pointer-events:none;z-index:2}.mt p{margin-top:12px;font-size:18px;color:#dbe4f8;max-width:24em}.near .mt{visibility:hidden}
+.mback{position:absolute;z-index:3;top:20px;left:50%;translate:-50% 0}
+.mfoot{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:60px 0 26px;background:linear-gradient(#070b1400,#070b14);pointer-events:none}.mfoot p{font-weight:600;font-size:18px}.mfoot small{display:block;color:var(--soft);font-size:14px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.tile{display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:28px;border-radius:4px;text-decoration:none;background:var(--blue);position:relative;overflow:hidden;isolation:isolate}.tile h2{font-size:clamp(28px,3.4vw,40px)}.tile p{margin-top:10px;font-size:18px;max-width:24em}.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.tile.im::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#05091333,#050913e6)}
+.rows{border-top:1px solid #26344f}.rows>div{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #26344f}.rows small{display:block;color:var(--soft);font-size:15px}.rows b{font-weight:700}.rows span:last-child{text-align:right;flex:none;max-width:50%}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:56px 64px;align-items:start}.cols h3{font-size:24px;margin:0 0 16px}.cols .sub,.sub{font-size:24px;margin:52px 0 16px}#demo,#buyspin{margin:0 6px 8px 0}
+.smp{display:inline-block;background:#3a2d06;color:#ffe08a;font-size:14px;font-weight:600;padding:4px 10px;border-radius:4px;margin-bottom:16px}
+.news{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.news h3{margin-bottom:8px;font-size:22px}.news p{color:var(--soft)}
+@media(max-width:800px){.two,.cols,.news{grid-template-columns:1fr}.cols{gap:44px}.tile{min-height:240px}}
+</style>
+<div class="map" id="map"><canvas id="isle" role="img" aria-label="This wipe’s map in 3D. Drag to spin it, press a place to fly there."></canvas><div class="pins"></div><div class="mt in"><h2>This week’s map</h2><p>Drag to spin it. Press a place to fly there.</p></div><button class="btn mback" id="mback" hidden>Back to the whole map</button><div class="mfoot"><div class="in"><p id="busy"></p></div></div></div>
 <div class="band"><div class="in"><div class="head"><h2>VIP kits</h2><a href="#store">See everything</a></div><div class="grid" id="vips"></div></div></div>
+<div class="band" style="padding-top:0"><div class="in two"><a class="tile im" href="https://cobaltrce.com/portal"><img src="play-shop.webp" alt="" loading="lazy"><h2>Player portal</h2><p>Link your account to see your scrap, stats, kits and the in-game shop.</p></a><a class="tile" href="#spin"><h2>Spin The Wheel</h2><p>See every prize and its chance, and have a free demo spin.</p></a></div></div>
+<div class="band" style="padding-top:0"><div class="in"><div class="head"><h2>News</h2></div><div class="news"><div><h3>Fresh wipe every Thursday</h3><p>We wipe weekly, at 6pm UK time.</p></div><div><h3>New kits releasing soon</h3><p>Have a look at what’s coming in the store.</p></div><div><h3>Top buyer competition</h3><p>Ends 31 January. First place gets a bonus role and a permanent SKS kit.</p></div></div></div></div>
 <div class="join band"><div class="in"><div><h2>Come and play</h2><a class="btn" href="https://discord.gg/cobalt3x">Join our Discord</a></div>
 <ol><li>Open Rust on your PlayStation or Xbox</li><li>Go to the Community tab</li><li>Search for Cobalt 3x and join</li></ol></div></div>
 </section>
 
-<header class="top in" id="bar" hidden><a href="#home"><b>Cobalt 3x</b></a><nav data-nav></nav></header>
+<header class="top in" id="bar" hidden><a href="#home"><b>Cobalt 3x</b></a><button class="mb" data-menu aria-expanded="false">Menu</button><nav data-nav></nav></header>
 <section id="v-store" class="in page" hidden><h2 tabindex="-1">Store</h2><div class="tabs" id="tabs"></div><div class="grid" id="all"></div></section>
+<section id="v-spin" class="in page" hidden><h2 tabindex="-1">Spin The Wheel</h2><p class="note">Every spin wins something. Pick a tier to see its prizes and the chance of each one.</p><div class="tabs" id="tiers"></div>
+<div class="reel"><div id="strip"></div><i></i></div><p class="won" id="won" role="status">&nbsp;</p><button class="btn" id="demo">Free demo spin</button> <a class="btn two" id="buyspin" style="display:inline-flex" href="https://cobaltrce.com/#spin"></a><p class="fine">A demo spin doesn’t win you anything.</p><h3 class="sub">Prizes and chances</h3><div class="rows" id="odds"></div></section>
+<style>.reel{position:relative;overflow:hidden;background:var(--panel);border-radius:4px;height:128px}.reel i{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}#strip{display:flex;gap:8px;padding:10px 0;height:100%;width:max-content}#strip div{width:150px;display:grid;place-items:center;text-align:center;padding:10px;border-radius:4px;background:#1b3a8c;font-weight:700;line-height:1.2}#strip .rare{background:#fff;color:#0a1d52}.won{font-size:24px;font-weight:800;font-stretch:112%;margin:18px 0}</style>
+<section id="v-server" class="in page" hidden><h2 tabindex="-1">Server</h2><p class="note">Search “Cobalt 3x” in the Community tab.</p><div class="cols"><div><h3>Right now</h3><div class="rows" id="srv"></div></div><div><h3>Top killers</h3><div id="kills"></div></div><div><h3>Running on the map</h3><div id="events"></div></div><div><h3>What to look out for</h3><div class="rows" id="kinds"></div></div></div></section>
+<section id="v-supporters" class="in page" hidden><h2 tabindex="-1">Supporters</h2><p class="note" id="raised"></p><div class="cols"><div><h3>Top supporters</h3><div class="tabs" id="when" style="margin-top:0"></div><div id="board"></div></div><div><h3>Newest purchases</h3><div id="recent"></div></div></div><h3 class="sub">Top buyer competition</h3><div class="cols"><div><p>Spend the most before 31 January 2027 and win a bonus role and a permanent SKS kit.</p><ul><li>Every purchase from our store counts.</li><li>Staff hand out the prize in Discord after it ends.</li><li>Your Discord has to be linked to get the SKS kit.</li></ul></div><div id="comp"></div></div></section>
+<section id="v-help" class="in page" hidden><h2 tabindex="-1">Help</h2><div class="cols" style="margin-top:30px"><div><h3>How to get your kit</h3><ol class="steps"><li>Join our Discord and link your account.</li><li>Buy your kit in the store.</li><li>Get in game with space in your inventory.</li><li>Open the emote wheel and use the kit’s gesture.</li></ol><a class="btn" href="https://discord.gg/cobalt3x">Open a ticket</a><h3 class="sub">Refunds</h3><p>Kits are given straight away, so you can’t cancel once you have them. If something doesn’t arrive or doesn’t work, open a ticket and we’ll fix it or refund you. This doesn’t affect your legal rights.</p></div><div><h3>Kit gestures</h3><div class="rows" id="gest"></div></div></div></section>
+<style>.steps{margin:0 0 24px;padding-left:22px;font-size:18px}.steps li{padding:6px 0}</style>
 <section id="v-item" class="in page" hidden></section>
 <style>
 .page{padding:36px 0 90px;min-height:70vh}.page h2{outline:0}
@@ -123,16 +149,16 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 let items=[],basket=load('basket',[]),tab='All';
 const find=id=>items.find(i=>i.id===id),per=i=>i.per?`every ${i.per}`:'';
 const pic=(i,c='')=>i.img?`<img src="kit-${esc(i.img)}.webp" alt="What’s inside the ${esc(i.name)} kit" loading="lazy">`:`<span class="noimg">${esc(i.name)}</span>`;
-const add=i=>`<button class="btn${basket.includes(i.id)?' two':''}" data-add="${esc(i.id)}">${basket.includes(i.id)?'In basket':'Add'}</button>`;
+const add=i=>i.soon?`<button class="btn two" disabled>Coming soon</button>`:`<button class="btn${basket.includes(i.id)?' two':''}" data-add="${esc(i.id)}">${basket.includes(i.id)?'In basket':'Add'}</button>`;
 const price=i=>`<div class="price">${gbp(i.price)}${i.per?`<small>${per(i)}</small>`:''}</div>`;
 const card=i=>`<article class="kit"><a href="#kit-${esc(i.id)}" tabindex="-1" aria-hidden="true">${pic(i)}</a><h3><a href="#kit-${esc(i.id)}">${esc(i.name)}</a></h3><p>${esc(i.text)}</p><div class="buy">${price(i)}${add(i)}</div></article>`;
-const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Roles','Discord role']];
+const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Once','One-time claims'],['Roles','Discord role'],['Donations','Donate']];
 function draw(){
   const n=basket.length;
-  document.querySelectorAll('[data-nav]').forEach(e=>e.innerHTML=[['home','Home','wide'],['store','Store',''],['https://cobaltrce.com/portal','Players',''],['https://cobaltrce.com/support','Help','wide'],['basket',n?`Basket (${n})`:'Basket','']].map(([h,t,c])=>`<a class="${c}" href="${h.startsWith('http')?h:'#'+h}"${h===view?' aria-current="page"':''}>${t}</a>`).join(''));
+  document.querySelectorAll('[data-nav]').forEach(e=>e.innerHTML=[['home','Home',''],['store','Store',''],['server','Server',''],['spin','Spin',''],['supporters','Supporters',''],['https://cobaltrce.com/portal','Player portal',''],['help','Help',''],['basket',n?`Basket (${n})`:'Basket','']].map(([h,t,c])=>`<a class="${c}" href="${h.startsWith('http')?h:'#'+h}"${h===view?' aria-current="page"':''}>${t}</a>`).join(''));
   $('vips').innerHTML=items.filter(i=>i.group==='Vip kits').map(card).join('');
   $('tabs').innerHTML=groups.map(([g,t])=>`<button data-tab="${g}" aria-pressed="${g===tab}">${t}</button>`).join('');
-  $('all').innerHTML=items.filter(i=>tab==='All'||i.group===tab).map(card).join('');
+  $('all').innerHTML=items.filter(i=>tab==='All'||(tab==='Once'?i.once:i.group===tab&&!i.once)).map(card).join('');
   const list=basket.map(find);$('empty').hidden=!!n;$('full').hidden=!n;
   $('lines').innerHTML=list.map(i=>`<div class="line">${i.img?`<img src="kit-${esc(i.img)}.webp" alt="">`:'<i></i>'}<div><h3>${esc(i.name)}</h3><button data-del="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">Remove</button></div>${price(i)}</div>`).join('');
   $('total').textContent=gbp(list.reduce((s,i)=>s+i.price,0));$('renew').hidden=!list.some(i=>i.per);
@@ -142,9 +168,9 @@ function draw(){
 let view='home';
 function show(first){
   view=location.hash.slice(1)||'home';
-  const kit=view.startsWith('kit-')&&find(view.slice(4)),v=kit?'item':['store','basket','pay','thanks'].includes(view)?view:'home';if(v==='home')view='home';
+  const kit=view.startsWith('kit-')&&find(view.slice(4)),v=kit?'item':['store','basket','pay','thanks','spin','server','supporters','help'].includes(view)?view:'home';if(v==='home')view='home';
   for(const s of document.querySelectorAll('[id^=v-]'))s.hidden=s.id!=='v-'+v;
-  $('bar').hidden=v==='home';if(v==='thanks')thanks();draw();
+  $('bar').hidden=v==='home';document.querySelectorAll('[data-nav]').forEach(e=>e.classList.remove('open'));if(v==='thanks')thanks();pages(v);draw();
   if(!first){scrollTo(0,0);if(v!=='home')$('v-'+v).querySelector('h2')?.focus({preventScroll:true})}
 }
 function thanks(){
@@ -159,7 +185,7 @@ function thanks(){
     if(++tries>40)return say(o.paid?'You’ve paid, but it’s taking a while':'We can’t see your payment yet','Open a ticket in our Discord and we’ll sort it.');
     if(o.paid)say('Payment received','The bot is giving you your items now.');setTimeout(ask,3000)})();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{add:a,del,tab:t}=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('menu'in b.dataset){const n=b.nextElementSibling,o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)}if(b.dataset.tier){tier=+b.dataset.tier;wheel()}if(b.dataset.when){when=b.dataset.when;people()}const{add:a,del,tab:t}=b.dataset;
   if(t){tab=t;draw()}
   if(del){basket=basket.filter(x=>x!==del);save('basket',basket);draw()}
   if(a){if(basket.includes(a))return location.hash='basket';
@@ -177,12 +203,46 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
 const shift=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4};
 const next=now=>{const d=new Date(now+shift(now));for(let i=0;i<9;i++){let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+i,18);if(new Date(t).getUTCDay()!==4)continue;t-=shift(t);if(t>now)return t}};
 const tick=()=>{const m=Math.ceil((next(Date.now())-Date.now())/6e4),d=Math.floor(m/1440),h=Math.floor(m/60)%24;$('wipe').textContent=d?`${d}d ${h}h`:`${h}h ${m%60}m`};tick();setInterval(tick,15000);
-async function pop(){if(!REAL)return $('pop').textContent='Live soon';try{const p=await(await fetch('/api/pop')).json();$('pop').textContent=p.online==null?'Offline':`${p.online} of ${p.max}`}catch{$('pop').textContent='Offline'}}pop();if(REAL)setInterval(pop,60000);
+async function pop(){if(!REAL)return $('pop').textContent='0 of 100';try{const p=await(await fetch('/api/pop')).json();$('pop').textContent=p.online==null?'Offline':`${p.online} of ${p.max}`}catch{$('pop').textContent='Offline'}}pop();if(REAL)setInterval(pop,60000);
+// The other pages. Numbers come from the bot; the preview shows made-up names
+const ask=async u=>{if(!REAL)return null;try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch{return null}};
+const row=(a,b,c='')=>`<div><span><b>${esc(a)}</b>${c?`<small>${esc(c)}</small>`:''}</span><span>${esc(b)}</span></div>`,rows=l=>`<div class="rows">${l.join('')}</div>`,tag=REAL?'':'<span class="smp">Made-up names for the preview</span>',none=t=>`<p style="color:var(--soft)">${t}</p>`,cash=n=>'£'+Number(n).toFixed(2);
+const TIERS=[['Tier 1',2,[['10K Cobalt Scrap',35],['15K Cobalt Scrap',25],['20K Cobalt Scrap',18],['Bradley Kit',12],['3x Tommy Kit',6],['AK + Bullets',4]]],['Tier 2',3,[['25K Cobalt Scrap',35],['30K Cobalt Scrap',25],['35K Cobalt Scrap',18],['2x Coffee Can Kit',12],['AK + Bullets',6],['Custom Recycler',4]]],['Tier 3',4,[['40K Cobalt Scrap',30],['45K Cobalt Scrap',25],['50K Cobalt Scrap',18],['5x Coffee Can Kit',12],['Full AK Kit',7],['Component Kit',4],['Electrical Kit',4]]]];
+let tier=0,when='month',buys=null;
+const roll=p=>{let n=Math.random()*100;return p.find(x=>(n-=x[1])<0)??p[0]},cell=x=>`<div class="${x[1]<=7?'rare':''}">${x[0]}</div>`;
+function wheel(){const[n,c,p]=TIERS[tier];$('tiers').innerHTML=TIERS.map((t,i)=>`<button data-tier="${i}" aria-pressed="${i===tier}">${t[0]}, £${t[1]}</button>`).join('');$('odds').innerHTML=p.map(x=>row(x[0],x[1]+'%')).join('');$('strip').getAnimations().forEach(a=>a.cancel());$('strip').innerHTML=Array.from({length:16},()=>cell(roll(p))).join('');$('won').innerHTML='&nbsp;';$('buyspin').textContent=`Buy a ${n} spin`}
+$('demo').onclick=()=>{const p=TIERS[tier][2],win=roll(p),s=$('strip'),list=Array.from({length:50},(_,i)=>i===42?win:roll(p));s.innerHTML=list.map(cell).join('');const to=42*158+75-s.parentElement.clientWidth/2;$('demo').disabled=true;$('won').innerHTML='&nbsp;';
+  const a=s.animate([{transform:'translateX(0)'},{transform:`translateX(${-to}px)`}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?1:4200,easing:'cubic-bezier(.12,.75,.12,1)',fill:'forwards'});a.onfinish=()=>{$('won').textContent=`You’d have won: ${win[0]}`;$('demo').disabled=false};a.oncancel=()=>$('demo').disabled=false};
+const KINDS=[['Patrol Helicopter','Take it down for the loot. Bring rockets or rifles.'],['Cargo Ship','Locked crates and heavy PvP.'],['Chinook','Drops a locked crate. Be first to the landing zone.'],['Airdrop','Supply plane overhead. Get there first.'],['Bradley APC','Respawns at Launch Site. Crates when it falls.'],['Oil Rigs','Hack the locked crate on Small or Large Oil Rig.']];
+async function server(){$('kinds').innerHTML=KINDS.map(k=>row(k[0],'',k[1])).join('');
+  const[s,k,e]=await Promise.all([ask('/api/pop'),ask('/api/rusty?r=kills'),ask('/api/rusty?r=events')]);
+  $('srv').innerHTML=row('Players',REAL?(s?.online==null?'Offline':`${s.online} of ${s.max}`):'0 of 100')+row('Next wipe',$('wipe').textContent)+row('Wipes','Thursdays, 6pm UK')+row('Rates','3x')+row('Team limit','5')+row('Platform','PlayStation and Xbox');
+  const top=REAL?k?.top:[['Player one',41],['Player two',33],['Player three',20]].map(([name,kills])=>({name,kills}));
+  $('kills').innerHTML=top?.length?tag+rows(top.slice(0,5).map((p,i)=>row(`${i+1}. ${p.name}`,`${p.kills} kills`))):none('No kills yet this wipe.');
+  $('events').innerHTML=e?.events?.length?rows(e.events.map(x=>row(x.name,x.at?new Date(x.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'',x.status))):none(REAL?'Nothing running right now.':'Live events show here on the real site.')}
+async function people(load){if(load||!buys){buys=REAL?await ask('/api/purchases'):{day:[['Player two',7.5]],month:[['Player one',62.49],['Player two',47.5],['Player three',20]],all:[['Player one',98.99],['Player two',74],['Player three',45.49]],recent:[['Player two','Super Vip',7.5],['Player one','Oil Rig Kit',12.49],['Player three','Ultra Vip',25]]};
+    if(!REAL){for(const k of['day','month','all'])buys[k]=buys[k].map(([name,total])=>({name,total}));buys.recent=buys.recent.map(([name,item,amount])=>({name,item,amount}));buys.comp={standings:buys.month}}
+    const g=await ask('/api/goal');$('raised').textContent=g?`You’ve put ${cash(g.raised)} into the server this month. Thank you.`:'The people who keep the server running.'}
+  const list=l=>l?.length?tag+rows(l.map((p,i)=>row(`${i+1}. ${p.name}`,cash(p.total)))):none('Nobody yet. Could be you.');
+  $('when').innerHTML=[['day','Today'],['month','This month'],['all','All time']].map(([k,t])=>`<button data-when="${k}" aria-pressed="${k===when}">${t}</button>`).join('');
+  $('board').innerHTML=list(buys?.[when]);$('comp').innerHTML=list(buys?.comp?.standings?.slice(0,5));$('recent').innerHTML=buys?.recent?.length?tag+rows(buys.recent.slice(0,10).map(b=>row(b.name,cash(b.amount),b.item))):none('No purchases yet.')}
+function pages(v){if(v==='spin')wheel();if(v==='server')server();if(v==='supporters')people(true);if(v==='help')$('gest').innerHTML=items.filter(i=>i.gesture&&!i.soon).map(i=>row(i.name,i.gesture,i.every)).join('')}
+// The live 3D map. It only starts once you scroll near it, and the picture stays if a phone can't draw it
+async function island(){const box=$('map'),cv=$('isle'),back=$('mback');
+  const say=l=>{const b=[...(l?.busy??[]),...(l?.hot??[])].sort((a,c)=>c[3]-a[3])[0];$('busy').innerHTML=b?`Most fights: ${esc(b[0])}${REAL?'':'<small>From your server earlier today</small>'}`:''};
+  const fail=()=>{cv.style.display='none';box.querySelector('.pins').style.display='none';box.style.background='#070c20 url(map-flat.webp) center/cover'};
+  try{if(!window.WebGL2RenderingContext)throw 0;
+    await new Promise((y,n)=>{const s=document.createElement('script');s.src='island.js';s.onload=y;s.onerror=n;document.head.append(s)});
+    const p=REAL?await ask('/api/play'):await(await fetch('map-live.json')).json(),m=p.map,q=encodeURIComponent(m.id);say(p.live);Island.live(p.live);
+    const ok=await Island.show(cv,{height:REAL?'/api/map?p=height&m='+q:'map-height.png',colour:REAL?'/api/map?p=colour&m='+q:'map-colour.webp',extra:fetch(`map-${m.seed}-${m.size}.json`).then(r=>r.ok?r.json():null),pins:{box:box.querySelector('.pins'),heat:true,avoid:()=>box.querySelectorAll('.mt h2,.mt p,.mfoot p'),chosen:x=>{back.hidden=!x;box.classList.toggle('near',!!x)}},lost:fail});
+    if(!ok)throw 0;back.onclick=()=>Island.show.back();
+    if(REAL)setInterval(async()=>{if(document.hidden)return;const v=await ask('/api/live');if(v){Island.live(v.live);say(v.live)}},15000)}catch(e){console.warn('No 3D map',e);fail()}}
+{const near=new IntersectionObserver(([e])=>{if(e.isIntersecting){near.disconnect();island()}},{rootMargin:'300px'});near.observe($('map'))}
 // A bit of snow
 {const c=$('snow'),g=c.getContext('2d'),f=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:.4+Math.random()}));let on=true;
 const snow=t=>{if(!on)return;const w=c.width=c.clientWidth,h=c.height=c.clientHeight;g.fillStyle='#dfe9ff';for(const p of f){p.y+=p.s*.0011;p.x+=p.s*.0005+Math.sin(t/2500+p.s*9)*.0002;if(p.y>1)p.y=0;if(p.x>1)p.x=0;g.globalAlpha=p.s*.4;g.beginPath();g.arc(p.x*w,p.y*h,p.s*1.5,0,7);g.fill()}requestAnimationFrame(snow)};
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)new IntersectionObserver(([e])=>{const was=on;on=e.isIntersecting;if(on&&(!was||!c.dataset.go)){c.dataset.go=1;requestAnimationFrame(snow)}}).observe(c)}
-items=await(await fetch('shop-items.json')).json();basket=basket.filter(find);
+items=await(await fetch('shop-items.json')).json();basket=basket.filter(id=>find(id)&&!find(id).soon);
 addEventListener('hashchange',()=>show());show(true);
 window.claude?.hot?.snapshot?.(()=>({name:$('player').value,agree:$('agree').checked}));window.claude?.hot?.ready?.(d=>{$('player').value=d.name??'';$('agree').checked=!!d.agree});
 </script></body></html>
