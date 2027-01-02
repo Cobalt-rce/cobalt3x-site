@@ -6,10 +6,12 @@
 // Secrets, set in Cloudflare: STRIPE_KEY and STRIPE_WEBHOOK_KEY. Without them the shop stays shut.
 import { env } from "cloudflare:workers";
 import { getStore } from "@netlify/blobs";
-import { createHmac, createPublicKey, timingSafeEqual, verify } from "node:crypto";
+import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import { BOT_PUBLIC_KEY } from "../netlify/bot-key.ts";
 import items from "../shop-items.json";
 
+// While Stripe is in test mode only the owner can use the shop. This is a fingerprint of their code, not the code
+const TEST_CODE = "ca29c73dacc3aa36b140ec1a6c19f92e77d015b280ad64fe7917b1c24a823b1e";
 const SITE = "https://cobaltrce.com";
 const byId = new Map((items as any[]).filter((i) => !i.soon).map((i) => [i.id, i]));
 const json = (v: unknown, status = 200) => Response.json(v, { status, headers: { "cache-control": "no-store" } });
@@ -28,6 +30,7 @@ async function checkout(req: Request) {
   const key = (env as any).STRIPE_KEY;
   if (!key) return json({ error: "The shop isn't open yet." }, 503);
   let b: any; try { b = await req.json(); } catch { return json({ error: "Something went wrong. Refresh and try again." }, 400); }
+  if (!/^(sk|rk)_live_/.test(key) && createHash("sha256").update(String(b?.code ?? "")).digest("hex") !== TEST_CODE) return json({ error: "The shop isn't open yet." }, 403);
   const name = String(b?.name ?? "").trim();
   if (!/^[\w \-#.]{3,32}$/.test(name)) return json({ error: "Type your in-game name exactly as it shows in Rust." }, 400);
   if (b.agree !== true) return json({ error: "Tick the box about instant delivery first." }, 400);

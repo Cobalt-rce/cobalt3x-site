@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<title>Cobalt 3x own website preview</title>
+<title>Cobalt 3x</title>
+<meta name="robots" content="noindex">
 <meta name="claude:search" content="A working preview of a new Cobalt 3x website for a Rust Console server: a full-screen night opening with a wipe countdown, a live 3D map of the wipe, a store with kits and memberships, kit pages, a prize wheel demo, server info, supporters, help, a basket and a pretend checkout. Nothing can be bought here. Also called a game server store or landing page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -98,7 +99,7 @@ button,input{font:inherit;color:inherit}
 <header class="top in" id="bar" hidden><a href="#home"><b>Cobalt 3x</b></a><button class="mb" data-menu aria-expanded="false">Menu</button><nav data-nav></nav></header>
 <section id="v-store" class="in page" hidden><h2 tabindex="-1">Store</h2><div class="tabs" id="tabs"></div><div class="grid" id="all"></div></section>
 <section id="v-spin" class="in page" hidden><h2 tabindex="-1">Spin The Wheel</h2><p class="note">Every spin wins something. Pick a tier to see its prizes and the chance of each one.</p><div class="tabs" id="tiers"></div>
-<div class="reel"><div id="strip"></div><i></i></div><p class="won" id="won" role="status">&nbsp;</p><button class="btn" id="demo">Free demo spin</button> <a class="btn two" id="buyspin" style="display:inline-flex" href="https://cobaltrce.com/#spin"></a><p class="fine">A demo spin doesn’t win you anything.</p><h3 class="sub">Prizes and chances</h3><div class="rows" id="odds"></div></section>
+<div class="reel"><div id="strip"></div><i></i></div><p class="won" id="won" role="status">&nbsp;</p><button class="btn" id="demo">Free demo spin</button><p class="fine">A demo spin doesn’t win you anything.</p><h3 class="sub">Prizes and chances</h3><div class="rows" id="odds"></div></section>
 <style>.reel{position:relative;overflow:hidden;background:var(--panel);border-radius:4px;height:128px}.reel i{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}#strip{display:flex;gap:8px;padding:10px 0;height:100%;width:max-content}#strip div{width:150px;display:grid;place-items:center;text-align:center;padding:10px;border-radius:4px;background:#1b3a8c;font-weight:700;line-height:1.2}#strip .rare{background:#fff;color:#0a1d52}.won{font-size:24px;font-weight:800;font-stretch:112%;margin:18px 0}</style>
 <section id="v-server" class="in page" hidden><h2 tabindex="-1">Server</h2><p class="note">Search “Cobalt 3x” in the Community tab.</p><div class="cols"><div><h3>Right now</h3><div class="rows" id="srv"></div></div><div><h3>Top killers</h3><div id="kills"></div></div><div><h3>Running on the map</h3><div id="events"></div></div><div><h3>What to look out for</h3><div class="rows" id="kinds"></div></div></div></section>
 <section id="v-supporters" class="in page" hidden><h2 tabindex="-1">Supporters</h2><p class="note" id="raised"></p><div class="cols"><div><h3>Top supporters</h3><div class="tabs" id="when" style="margin-top:0"></div><div id="board"></div></div><div><h3>Newest purchases</h3><div id="recent"></div></div></div><h3 class="sub">Top buyer competition</h3><div class="cols"><div><p>Spend the most before 31 January 2027 and win a bonus role and a permanent SKS kit.</p><ul><li>Every purchase from our store counts.</li><li>Staff hand out the prize in Discord after it ends.</li><li>Your Discord has to be linked to get the SKS kit.</li></ul></div><div id="comp"></div></div></section>
@@ -143,7 +144,9 @@ footer{border-top:1px solid #1d2a44;padding:34px 0 50px;color:var(--soft);font-s
 <script type="module">
 // On cobaltrce.com this talks to the real APIs. Anywhere else it's a preview and nothing is charged.
 const REAL=/(^|\.)cobaltrce\.com$/.test(location.hostname),$=i=>document.getElementById(i);
-if(REAL)document.querySelector('.tip').remove();
+// Test time: only someone with the private link gets in. The server checks the code again before any checkout
+const code=(()=>{const m=location.hash.match(/^#test-([0-9a-f]{24})$/);if(m){try{localStorage.setItem('shop-test',m[1])}catch{}history.replaceState(null,'',location.pathname);return m[1]}try{return localStorage.getItem('shop-test')}catch{}})();
+if(REAL){if(!code){document.body.innerHTML='<div class="in" style="padding:20vh 0"><h1 style="font-size:48px">Opening soon</h1><p class="note">Our new shop isn’t ready yet.</p><a class="btn" href="/">Back to Cobalt 3x</a></div>';throw new Error('locked')}document.querySelector('.tip').textContent='Test shop. Fake money only.'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),gbp=p=>'£'+(p/100).toFixed(2);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let items=[],basket=load('basket',[]),tab='All';
@@ -152,7 +155,7 @@ const pic=(i,c='')=>i.img?`<img src="kit-${esc(i.img)}.webp" alt="What’s insid
 const add=i=>i.soon?`<button class="btn two" disabled>Coming soon</button>`:`<button class="btn${basket.includes(i.id)?' two':''}" data-add="${esc(i.id)}">${basket.includes(i.id)?'In basket':'Add'}</button>`;
 const price=i=>`<div class="price">${gbp(i.price)}${i.per?`<small>${per(i)}</small>`:''}</div>`;
 const card=i=>`<article class="kit"><a href="#kit-${esc(i.id)}" tabindex="-1" aria-hidden="true">${pic(i)}</a><h3><a href="#kit-${esc(i.id)}">${esc(i.name)}</a></h3><p>${esc(i.text)}</p><div class="buy">${price(i)}${add(i)}</div></article>`;
-const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Once','One-time claims'],['Roles','Discord role'],['Donations','Donate']];
+const groups=[['All','All'],['Vip kits','VIP kits'],['Kits','Kits'],['Subscriptions','Memberships'],['Once','One-time claims'],['Roles','Discord role']];
 function draw(){
   const n=basket.length;
   document.querySelectorAll('[data-nav]').forEach(e=>e.innerHTML=[['home','Home',''],['store','Store',''],['server','Server',''],['spin','Spin',''],['supporters','Supporters',''],['https://cobaltrce.com/portal','Player portal',''],['help','Help',''],['basket',n?`Basket (${n})`:'Basket','']].map(([h,t,c])=>`<a class="${c}" href="${h.startsWith('http')?h:'#'+h}"${h===view?' aria-current="page"':''}>${t}</a>`).join(''));
@@ -197,7 +200,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   if(!$('agree').checked){err('Tick the box about instant delivery first.');return $('agree').focus()}
   err('');save('bought',basket);if(!REAL)return location.hash='pay';
   $('go').disabled=true;
-  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:basket,name,agree:true})}),o=await r.json();if(o.url)return location.href=o.url;err(o.error)}catch{err('Couldn’t reach the payment page. You haven’t been charged.')}
+  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:basket,name,agree:true,code})}),o=await r.json();if(o.url)return location.href=o.url;err(o.error)}catch{err('Couldn’t reach the payment page. You haven’t been charged.')}
   $('go').disabled=false});
 // Wipe: every Thursday 6pm in the UK, whatever time zone you're in
 const shift=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4};
@@ -210,7 +213,7 @@ const row=(a,b,c='')=>`<div><span><b>${esc(a)}</b>${c?`<small>${esc(c)}</small>`
 const TIERS=[['Tier 1',2,[['10K Cobalt Scrap',35],['15K Cobalt Scrap',25],['20K Cobalt Scrap',18],['Bradley Kit',12],['3x Tommy Kit',6],['AK + Bullets',4]]],['Tier 2',3,[['25K Cobalt Scrap',35],['30K Cobalt Scrap',25],['35K Cobalt Scrap',18],['2x Coffee Can Kit',12],['AK + Bullets',6],['Custom Recycler',4]]],['Tier 3',4,[['40K Cobalt Scrap',30],['45K Cobalt Scrap',25],['50K Cobalt Scrap',18],['5x Coffee Can Kit',12],['Full AK Kit',7],['Component Kit',4],['Electrical Kit',4]]]];
 let tier=0,when='month',buys=null;
 const roll=p=>{let n=Math.random()*100;return p.find(x=>(n-=x[1])<0)??p[0]},cell=x=>`<div class="${x[1]<=7?'rare':''}">${x[0]}</div>`;
-function wheel(){const[n,c,p]=TIERS[tier];$('tiers').innerHTML=TIERS.map((t,i)=>`<button data-tier="${i}" aria-pressed="${i===tier}">${t[0]}, £${t[1]}</button>`).join('');$('odds').innerHTML=p.map(x=>row(x[0],x[1]+'%')).join('');$('strip').getAnimations().forEach(a=>a.cancel());$('strip').innerHTML=Array.from({length:16},()=>cell(roll(p))).join('');$('won').innerHTML='&nbsp;';$('buyspin').textContent=`Buy a ${n} spin`}
+function wheel(){const[n,c,p]=TIERS[tier];$('tiers').innerHTML=TIERS.map((t,i)=>`<button data-tier="${i}" aria-pressed="${i===tier}">${t[0]}</button>`).join('');$('odds').innerHTML=p.map(x=>row(x[0],x[1]+'%')).join('');$('strip').getAnimations().forEach(a=>a.cancel());$('strip').innerHTML=Array.from({length:16},()=>cell(roll(p))).join('');$('won').innerHTML='&nbsp;'}
 $('demo').onclick=()=>{const p=TIERS[tier][2],win=roll(p),s=$('strip'),list=Array.from({length:50},(_,i)=>i===42?win:roll(p));s.innerHTML=list.map(cell).join('');const to=42*158+75-s.parentElement.clientWidth/2;$('demo').disabled=true;$('won').innerHTML='&nbsp;';
   const a=s.animate([{transform:'translateX(0)'},{transform:`translateX(${-to}px)`}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?1:4200,easing:'cubic-bezier(.12,.75,.12,1)',fill:'forwards'});a.onfinish=()=>{$('won').textContent=`You’d have won: ${win[0]}`;$('demo').disabled=false};a.oncancel=()=>$('demo').disabled=false};
 const KINDS=[['Patrol Helicopter','Take it down for the loot. Bring rockets or rifles.'],['Cargo Ship','Locked crates and heavy PvP.'],['Chinook','Drops a locked crate. Be first to the landing zone.'],['Airdrop','Supply plane overhead. Get there first.'],['Bradley APC','Respawns at Launch Site. Crates when it falls.'],['Oil Rigs','Hack the locked crate on Small or Large Oil Rig.']];

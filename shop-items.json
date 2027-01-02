@@ -999,53 +999,5 @@
    "Your own exclusive role on our Discord"
   ],
   "img": ""
- },
- {
-  "id": "donate-2",
-  "name": "£2 donation",
-  "group": "Donations",
-  "price": 200,
-  "per": "",
-  "every": "",
-  "gesture": "",
-  "text": "Helps pay for the server, new features and events.",
-  "inside": [],
-  "img": ""
- },
- {
-  "id": "donate-5",
-  "name": "£5 donation",
-  "group": "Donations",
-  "price": 500,
-  "per": "",
-  "every": "",
-  "gesture": "",
-  "text": "Helps pay for the server, new features and events.",
-  "inside": [],
-  "img": ""
- },
- {
-  "id": "donate-10",
-  "name": "£10 donation",
-  "group": "Donations",
-  "price": 1000,
-  "per": "",
-  "every": "",
-  "gesture": "",
-  "text": "Helps pay for the server, new features and events.",
-  "inside": [],
-  "img": ""
- },
- {
-  "id": "donate-25",
-  "name": "£25 donation",
-  "group": "Donations",
-  "price": 2500,
-  "per": "",
-  "every": "",
-  "gesture": "",
-  "text": "Helps pay for the server, new features and events.",
-  "inside": [],
-  "img": ""
  }
 ]
