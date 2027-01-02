@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "popcard", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "popcard", "hosttest", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -889,6 +889,29 @@ const pages = {
     every(3000, async () => { const x = await call("show"); if (go.now === "show") status(x); });
   },
 
+  // Try the bot on any host's server: G-Portal, Nitrado or another one
+  hosttest() {
+    const host = h("input", { placeholder: "5.123.45.67", autocomplete: "off", autocapitalize: "off", spellcheck: false });
+    const port = h("input", { type: "number", inputMode: "numeric", min: 1, max: 65535, placeholder: "28016" });
+    const password = h("input", { type: "password", autocomplete: "off" });
+    const list = h("ul", { cls: "hostlist", role: "status" }), top = h("h2", null, "Results"), card = h("div", { cls: "card", hidden: true }, top, list);
+    const ICONS = { good: "✅", bad: "❌", maybe: "❔" };
+    async function watch(r) {
+      for (card.hidden = false; ; r = await call("hostTestState")) {
+        if (!card.isConnected) return;
+        list.replaceChildren(...r.steps.map((s) => h("li", null, `${ICONS[s.state]} `, h("b", null, s.name), s.note ? h("span", null, s.note) : null)));
+        top.textContent = r.running ? "Testing..." : r.works ? "The bot works on this server" : "The bot can't fully run on this server yet";
+        if (!r.running) return;
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
+    }
+    const go = btn("Test it", async () => { const a = { host: host.value, port: Number(port.value), password: password.value }; password.value = ""; await watch(await call("hostTest", a)); }, "main");
+    draw(h("h1", null, "Test a server"),
+      h("div", { cls: "card" }, h("h2", null, "Will the bot work on it?"), h("p", { cls: "sub out" }, "For G-Portal, Nitrado or any other host. It only looks, so nothing on the server changes. Your password is used once and never saved."),
+        field("Server address", host), field("RCON port", port, "Not the game port. Your host shows it next to the RCON password."), field("RCON password", password),
+        h("div", { cls: "bar" }, go, btn("Test my server now", async () => watch(await call("hostTest", { own: true }))))), card);
+  },
+
   popcard() { draw(h("h1", null, "Pop on stream"), popCard()); },
 
   async viewers() {
@@ -1440,7 +1463,7 @@ const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["tasks", "Scheduled jobs", "⏰"], ["insights", "Insights", "📊"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
   ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
-  ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["popcard", "Pop on stream", "📺"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"]]],
+  ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["popcard", "Pop on stream", "📺"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"], ["hosttest", "Test a server", "🔌"]]],
 ];
 // On a phone the menu slides in from the left
 function menu(open) {
