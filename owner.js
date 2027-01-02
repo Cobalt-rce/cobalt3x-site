@@ -79,7 +79,7 @@ const spot = { player: "", x: "", y: "", z: "" }, quick = { entity: "codelockedh
 const sign = { lines: [{ text: "COBALT 3X", entity: "stone-ore" }], scale: 1, align: "centre", side: "south", distance: 10, raise: 0, gap: 1.25, flat: false };
 const THING_COLOURS = { "stone-ore": "#c9ced6", "stone-collectable": "#c9ced6", "metal-ore": "#d98a4e", "metal-collectable": "#d98a4e", "sulfur-ore": "#f0d23c", "sulfur-collectable": "#f0d23c" };
 const PAGES = ["kits", "builder", "vehicles", "purge", "broadcasts", "players", "data", "settings", "commands", "shop", "channels", "logs", "access", "home"];
-const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "tasks", "insights", "live", "viewers", "show", "popcard", "hosttest", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
+const LOOKS = new Set([...PAGES, "ingame", "tps", "tips", "says", "rust", "entities", "events", "arena", "prison", "tasks", "insights", "live", "viewers", "show", "popcard", "hosttest", "hello", "player", "kitItems", "kitOpen", "suggest", "members", "roles"]);
 const kept = new Map(); // page -> { text, at }
 let changes = 0, used = null, touched = false, refill = null;
 async function call(op, a = {}) {
@@ -451,10 +451,11 @@ const pages = {
     const again = async () => { v = await call("events"); show(); };
     const sees = () => (v.online ? `${v.online} on right now.` : "Nobody's on right now.");
 
+    const every = (e) => e.every ?? (e.hours ?? 0) * 60, spotsOf = (e) => e.spots ?? [{ place: e.place, at: e.at ?? null, n: null }];
     const row = (e) => h("div", { cls: "tip" },
-      h("div", { cls: "tip-head" }, h("b", null, `${e.emoji} ${e.name}`), e.until ? h("span", { cls: "tag on" }, `On now, ends ${ago(e.until).replace("just now", "any second")}`) : e.hours ? h("label", null, flip(`${e.name} timer`, e.on, async (on) => { v = await call("eventFlip", { id: e.id, on }); show(); toast(on ? `Starts by itself every ${e.hours}h` : "Timer off"); })) : null),
-      h("p", { cls: "sub out" }, `${e.place || "Your own spot"}: ${e.what}`, h("br"), e.hours ? `Every ${e.hours} hour${e.hours === 1 ? "" : "s"}${e.players ? `, with ${e.players} or more on` : ""}${e.on ? "" : " (timer off)"}` : "Only when you press Start"),
-      e.lost && h("span", { cls: "tag bad" }, "That spot's gone. Press Edit and pick a new one"),
+      h("div", { cls: "tip-head" }, h("b", null, `${e.emoji} ${e.name}`), e.until ? h("span", { cls: "tag on" }, `On now, ends ${ago(e.until).replace("just now", "any second")}`) : every(e) ? h("label", null, flip(`${e.name} timer`, e.on, async (on) => { v = await call("eventFlip", { id: e.id, on }); show(); toast(on ? `Starts by itself every ${long(every(e) * 60_000)}` : "Timer off"); })) : null),
+      h("p", { cls: "sub out" }, `${e.place || "Your own spot"}: ${e.what}${spotsOf(e).length > 1 ? (e.one ? ", at one of them each time" : ", at each one") : ""}`, h("br"), every(e) ? `Every ${long(every(e) * 60_000)}${e.players ? `, with ${e.players} or more on` : ""}${e.on ? "" : " (timer off)"}` : "Only when you press Start"),
+      e.lost && h("span", { cls: "tag bad" }, spotsOf(e).length > 1 ? "One of its spots is gone. Press Edit and pick a new one" : "That spot's gone. Press Edit and pick a new one"),
       h("div", { cls: "tip-text" }, ...inGame(e.out)),
       h("div", { cls: "bar" },
         e.until ? btn("End it", async () => { v = await call("eventEnd", { id: e.id }); show(); toast("Told everyone it's over"); })
@@ -466,31 +467,42 @@ const pages = {
       const things = e.things.map((t) => ({ ...t })), kinds = h("div", { cls: "ev-things" });
       const n = (value, min, max, label) => h("input", { type: "number", value, min, max, inputMode: "numeric", "aria-label": label });
       const name = h("input", { value: e.name, maxLength: 30, placeholder: "Crate Rush" }), emoji = h("input", { value: e.emoji, maxLength: 8, "aria-label": "Emoji" });
-      const place = pick([...v.places.map((p) => [p, p]), ["", "My own spot"]], e.at ? "" : v.places.includes(e.place) ? e.place : v.places[0] ?? "");
-      const xyz = ["X", "Y (height)", "Z"].map((l, i) => { const x = h("input", { type: "number", step: "any", inputMode: "decimal", value: e.at?.[i] ?? "" }); return [l, x]; });
-      const own = h("div", { cls: "fields" }, h("div", { cls: "sg-three" }, xyz.map(([l, x]) => field(l, x))), btn("📍 Use where I'm standing", async () => { const r = await call("whereIs", { player: v.me }); xyz.forEach(([, x], i) => { x.value = Math.round(r.at[i] * 10) / 10; }); toast("Got your spot"); }));
-      place.onchange = () => { own.hidden = place.value !== ""; };
-      place.onchange();
+      // Up to 5 spots. Each can have its own amounts
+      const spots = spotsOf(e).map((s) => ({ place: s.place || "", at: s.at ? [...s.at] : null, n: s.n ? [...s.n] : null })), where = h("div", { cls: "ev-spots" }), one = h("input", { type: "checkbox", cls: "switch", checked: Boolean(e.one), "aria-label": "Only one of them each time" });
+      const oneRow = h("label", { cls: "say-first" }, h("span", null, "Only one of them each time, picked at random"), one);
+      const thingName = (code) => v.groups.flatMap((g) => g.items).find((i) => i.code === code)?.name ?? code;
+      const drawSpots = () => {
+        where.replaceChildren(...spots.map((s, i) => {
+          const place = pick([...v.places.map((p) => [p, p]), ["", "My own spot"]], s.at ? "" : v.places.includes(s.place) ? s.place : v.places[0] ?? "", { "aria-label": `Spot ${i + 1}` });
+          if (!s.at) s.place = place.value;
+          const xyz = ["X", "Y (height)", "Z"].map((l, a) => { const x = h("input", { type: "number", step: "any", inputMode: "decimal", value: Number.isFinite(s.at?.[a]) ? s.at[a] : "" }); x.oninput = () => { s.at ??= [NaN, NaN, NaN]; s.at[a] = x.value.trim() === "" ? NaN : Number(x.value); }; return [l, x]; });
+          const own = h("div", { cls: "fields", hidden: !s.at && Boolean(s.place) }, h("div", { cls: "sg-three" }, xyz.map(([l, x]) => field(l, x))), btn("📍 Use where I'm standing", async () => { const r = await call("whereIs", { player: v.me }); s.at = r.at.map((x) => Math.round(x * 10) / 10); drawSpots(); toast("Got your spot"); }));
+          place.onchange = () => { if (place.value) { s.place = place.value; s.at = null; } else { s.place = ""; s.at = [NaN, NaN, NaN]; } own.hidden = Boolean(place.value); };
+          if (!s.at && !s.place) s.at = [NaN, NaN, NaN];
+          const amounts = spots.length > 1 && h("div", { cls: "ev-amounts" }, things.map((t, a) => { const x = h("input", { type: "number", min: 0, max: 20, inputMode: "numeric", placeholder: String(t.n), value: s.n?.[a] ?? "", "aria-label": `How many ${thingName(t.entity)} here` }); x.oninput = () => { s.n = things.map((_, b) => s.n?.[b] ?? null); s.n[a] = x.value.trim() === "" ? null : Number(x.value); }; return h("label", null, thingName(t.entity), x); }));
+          return h("div", { cls: "ev-spot" }, h("div", { cls: "ev-thing ev-where" }, place, spots.length > 1 ? h("button", { type: "button", cls: "mini", "aria-label": `Take spot ${i + 1} off`, onclick: () => { spots.splice(i, 1); drawSpots(); } }, "×") : null), own, amounts);
+        }), ...(spots.length < 5 ? [h("button", { type: "button", cls: "mini", onclick: () => { spots.push({ place: v.places[0] ?? "", at: null, n: null }); drawSpots(); } }, "Add another spot")] : []), ...(spots.length > 1 ? [h("p", { cls: "sub out" }, "Leave an amount empty for the normal one. 0 skips it at that spot.")] : []));
+        oneRow.hidden = spots.length < 2;
+      };
       const drawThings = () => kinds.replaceChildren(...things.map((t, i) => { const many = n(t.n, 1, 20, "How many"); many.oninput = () => { t.n = Number(many.value); };
-        return h("div", { cls: "ev-thing" }, many, thingSelect(v, t.entity, (x) => { t.entity = x; }, "What to spawn"), things.length > 1 ? h("button", { type: "button", cls: "mini", "aria-label": "Take this off", onclick: () => { things.splice(i, 1); drawThings(); } }, "×") : null); }),
-      things.length < 5 ? h("button", { type: "button", cls: "mini", onclick: () => { things.push({ entity: "crate_elite", n: 1 }); drawThings(); } }, "Add something else") : "");
-      drawThings();
-      const spread = n(e.spread, 0, 60), hours = n(e.hours, 0, 168), players = n(e.players, 0, 100), minutes = n(e.minutes, 0, 240), say = sayEditor(e.say, "CRATE RUSH AT LAUNCH SITE!");
+        return h("div", { cls: "ev-thing" }, many, thingSelect(v, t.entity, (x) => { t.entity = x; drawSpots(); }, "What to spawn"), things.length > 1 ? h("button", { type: "button", cls: "mini", "aria-label": "Take this off", onclick: () => { things.splice(i, 1); for (const s of spots) s.n?.splice(i, 1); drawThings(); drawSpots(); } }, "×") : null); }),
+      things.length < 5 ? h("button", { type: "button", cls: "mini", onclick: () => { things.push({ entity: "crate_elite", n: 1 }); drawThings(); drawSpots(); } }, "Add something else") : "");
+      drawThings(); drawSpots();
+      const spread = n(e.spread, 0, 60), mins = n(every(e), 0, 10_080), players = n(e.players, 0, 100), minutes = n(e.minutes, 0, 240), say = sayEditor(e.say, "CRATE RUSH AT LAUNCH SITE!");
       const box = askBox(h("div", { cls: "say-box" }, h("h2", null, e.id ? `Edit ${e.name}` : "New event"),
-        h("div", { cls: "ev-name" }, field("Emoji", emoji), field("Name", name)), field("Where", place), own,
-        h("b", null, "What spawns"), kinds, field("How spread out, in metres", spread),
-        h("div", { cls: "sg-three" }, field("Every how many hours", hours, "0 = only when you press it"), field("Players needed", players, "For the timer"), field("Ends after, minutes", minutes, "0 = never says it's over")),
+        h("div", { cls: "ev-name" }, field("Emoji", emoji), field("Name", name)),
+        h("b", null, "What spawns"), kinds, h("b", null, "Where"), where, oneRow, field("How spread out, in metres", spread),
+        h("div", { cls: "sg-three" }, field("Every how many minutes", mins, "60 = every hour. 0 = only when you press it"), field("Players needed", players, "For the timer"), field("Ends after, minutes", minutes, "0 = never says it's over")),
         h("b", null, "Message in game"), say.box,
         h("div", { cls: "bar" }, btn("Save", async () => {
-          const at = place.value ? null : xyz.map(([, x]) => (x.value.trim() === "" ? NaN : Number(x.value)));
-          if (at && at.some((x) => !Number.isFinite(x))) return void toast("Press Use where I'm standing, or type all three numbers", true);
-          v = await call("eventPut", { id: e.id, name: name.value, emoji: emoji.value, place: place.value, at, things, spread: Number(spread.value), hours: Number(hours.value), players: Number(players.value), minutes: Number(minutes.value), say: say.get() });
+          if (spots.some((s) => s.at && s.at.some((x) => !Number.isFinite(x)))) return void toast("Press Use where I'm standing, or type all three numbers", true);
+          v = await call("eventPut", { id: e.id, name: name.value, emoji: emoji.value, spots, one: spots.length > 1 && one.checked, things, spread: Number(spread.value), every: Number(mins.value), players: Number(players.value), minutes: Number(minutes.value), say: say.get() });
           box.close(); show(); toast(e.id ? "Saved" : "Saved. Nothing's started yet");
         }, "main"), shut())));
       box.classList.add("ig-wide");
       box.onclose = () => box.classList.remove("ig-wide");
     };
-    const NEW = (name, emoji, place, things, text, colours, o = {}) => ({ name, emoji, place, at: null, things: things.map(([entity, n]) => ({ entity, n })), spread: 10, hours: 0, players: 0, minutes: 30, say: { text, colours, first: true }, ...o });
+    const NEW = (name, emoji, place, things, text, colours, o = {}) => ({ name, emoji, place, at: null, things: things.map(([entity, n]) => ({ entity, n })), spread: 10, every: 0, players: 0, minutes: 30, say: { text, colours, first: true }, ...o });
     const IDEAS = [
       NEW("Crate Rush", "📦", "Launch Site", [["codelockedhackablecrate", 1], ["crate_elite", 4]], "CRATE RUSH AT LAUNCH SITE!\nA locked crate and 4 elites. Go fight for it!", ["#2f7bff", "#7fd4ff"]),
       NEW("Drop Party", "🪂", "Airfield", [["supply_drop", 5]], "DROP PARTY AT AIRFIELD!\n5 supply drops, first come first served.", ["#ffd23c", "#ff9a00"], { spread: 40 }),
@@ -529,6 +541,90 @@ const pages = {
     };
     show();
     draw(top, h("div", { cls: "card" }, h("h2", null, "Your events"), h("p", { cls: "sub out" }, "Press one of these to start from it. Nothing happens until you save it and press Start."), ideas), mine, ship, games);
+  },
+
+  // ---------- Arena games ----------
+  async arena() {
+    let v = await call("arena");
+    const top = h("div"), now = h("div"), list = h("div", { cls: "tips" }), quick = h("div", { cls: "tips" }), extra = h("div", { cls: "card" });
+    const sees = () => (v.online ? `${v.online} on right now.` : "Nobody's on right now.");
+    const num2 = (value, min, max, label) => h("input", { type: "number", value, min, max, inputMode: "numeric", "aria-label": label });
+    const said = (k) => { const s = k.set; return [s.score && `First to ${s.score}${k.open ? " seconds" : " kills"}`, s.guns && `${s.guns} guns`, s.best && `Best of ${s.best}`, s.laps > 1 && `${s.laps} laps`, s.ride && v.rides.find(([id]) => id === s.ride)?.[1], s.place, s.count && `${s.count} ${{ brawl: "locked crates", planes: "airdrops", nodes: "nodes", oil: "extra crates each" }[k.kind] ?? ""}`, !k.quick && s.prize > 0 && `${num(s.prize)} scrap prize`, s.hours ? `every ${s.hours}h with ${s.players} or more on${s.on ? "" : " (timer off)"}` : ""].filter(Boolean).join(", "); };
+    const row = (k) => h("div", { cls: "tip" },
+      h("div", { cls: "tip-head" }, h("b", null, `${k.emoji} ${k.name}`), v.live?.kind === k.kind ? h("span", { cls: "tag on" }, "On now") : k.needs ? h("span", { cls: "tag off" }, "Needs setting up") : k.set.hours ? h("label", null, toggle(k.set.on, async (on) => { v = await call("arenaFlip", { kind: k.kind, on }); show(); toast(on ? `Starts by itself every ${k.set.hours}h` : "Timer off"); return {}; }, `${k.name} timer`)) : h("span", { cls: "tag on" }, "Ready")),
+      h("p", { cls: "sub out" }, k.about), h("p", { cls: "sub out" }, k.needs || said(k)),
+      h("div", { cls: "bar" }, !k.needs && btn("Start it", async () => {
+        if (!await confirmBox({ title: `Start ${k.name}?`, text: `${k.quick || k.open ? "It starts straight away and everyone's told in game and in Discord." : `Sign up opens for ${k.set.join} minutes, and everyone's told in game and in Discord.`}${k.fights ? " People go in with nothing, and what they're carrying stays where they're standing. They're warned first." : ""} ${sees()}`, yes: "Start it" })) return;
+        v = await call("arenaStart", { kind: k.kind }); show(); toast(v.text);
+      }, "main"), btn(k.needs ? "Set it up" : "Set up", () => edit(k), k.needs ? "main" : ""))); 
+
+    const edit = (k) => {
+      const s = k.set, get = {}, spots = Object.fromEntries(k.spots.map(([key]) => [key, (s.spots[key] ?? []).map((at) => [...at])]));
+      const inputs = k.fields.map(([f, label, min, max, help]) => {
+        let x;
+        if (f === "load") { x = pick([...v.loads, ...v.kits.map(([id, name]) => [`kit:${id}`, `Your kit: ${name}`])], s.load); get.load = () => x.value; return field("What they fight with", x, "The bot makes the first ones itself. Or use one of your own kits"); }
+        if (f === "ride") { x = pick(v.rides, s.ride); get.ride = () => x.value; return field("What they race", x); }
+        if (f === "place") { x = pick(v.places.map((p) => [p, p]), v.places.includes(s.place) ? s.place : v.places[0] ?? ""); get.place = () => x.value; return field("Where", x); }
+        x = num2(s[f], min, max, label);
+        get[f] = () => Number(x.value);
+        return field(f === "score" ? (k.open ? "Seconds to win" : "Kills to win") : f === "size" && k.kind === "race" ? "How close to a checkpoint counts, in metres" : f === "minutes" && k.kind === "ring" ? "Minutes before it shrinks" : label, x, help || undefined);
+      });
+      const spotBox = ([key, what, least, most]) => {
+        const box = h("div", { cls: "ar-spots" }), typed = h("input", { placeholder: "Or type X, Y, Z", "aria-label": `Coordinates for ${what}`, autocomplete: "off" });
+        const add = (at) => { if (most === 1) spots[key] = [at]; else if (spots[key].length >= most) return void toast(`${most} is the most`, true); else spots[key].push(at); typed.value = ""; fill(); };
+        const fill = () => box.replaceChildren(h("div", { cls: "row" }, h("b", { cls: "grow" }, what), h("span", { cls: `tag${spots[key].length >= least ? " on" : " off"}` }, most === 1 ? (spots[key].length ? "Saved" : "Not set") : `${spots[key].length} saved${spots[key].length < least ? `, needs ${least}` : ""}`)),
+          ...spots[key].map((at, i) => h("div", { cls: "ar-spot" }, h("span", { cls: "grow" }, `${most > 1 ? `${i + 1}.  ` : ""}${at.map((n) => Math.round(n)).join(", ")}`), h("button", { type: "button", cls: "mini", "aria-label": `Take spot ${i + 1} off`, onclick: () => { spots[key].splice(i, 1); fill(); } }, "×"))),
+          h("div", { cls: "ar-add" }, btn(`📍 ${most === 1 && spots[key].length ? "Move it to" : "Add"} where I'm standing`, async () => { const r = await call("whereIs", { player: v.me }); add(r.at.map((n) => Math.round(n * 100) / 100)); toast("Got your spot"); }, "main"), typed, h("button", { type: "button", onclick: () => { const at = typed.value.split(/[\s,]+/).filter(Boolean).map(Number); if (at.length !== 3 || at.some((n) => !Number.isFinite(n))) return void toast("Type three numbers, like 120, 15, -340", true); add(at); } }, "Add")));
+        fill();
+        return box;
+      };
+      const box = askBox(h("div", { cls: "say-box" }, h("h2", null, `${k.emoji} ${k.name}`), h("p", { cls: "sub out" }, k.about),
+        k.spots.length > 0 && h("p", { cls: "out" }, v.me ? `Get on the server as ${v.me}, stand where you want each one, then press the button.` : "Link your gamertag with /link first, so the bot knows where you're standing."),
+        k.spots.map(spotBox), inputs.length > 0 && h("div", { cls: "ar-fields" }, inputs),
+        h("div", { cls: "bar" }, btn("Save", async () => { v = await call("arenaPut", { kind: k.kind, ...Object.fromEntries(Object.entries(get).map(([f, g]) => [f, g()])), ...(k.spots.length && { spots }) }); box.close(); show(); const left = v.list.find((x) => x.kind === k.kind).needs; toast(left ? `Saved. ${left}` : "Saved, and it's ready to go"); }, "main"), shut())));
+      box.classList.add("ig-wide");
+      box.onclose = () => box.classList.remove("ig-wide");
+    };
+    const live = () => {
+      const l = v.live;
+      if (!l) return now.replaceChildren();
+      now.replaceChildren(h("div", { cls: "card hot" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, `${l.emoji} ${l.name}${l.phase === "join" ? ": signing up" : " is on"}`), h("p", { cls: "sub out" }, [l.where && `It's ${l.where}.`, l.teams && `Hazmats ${l.teams.haz} v ${l.teams.wood} Woodies.`, l.kind === "duel" && l.phase !== "join" ? "Goes on until there's a winner." : `${l.phase === "join" ? "Starts" : "Ends"} ${ago(l.ends).replace("just now", "any second")}.`].filter(Boolean).join(" "))),
+        l.phase === "join" && btn("Start now", async () => { v = await call("arenaHurry"); show(); }), btn("Stop it", async () => { if (!await confirmBox({ title: `Stop ${l.name}?`, text: "Everyone's told it's over, people in it are sent home, and nobody gets a prize.", yes: "Stop it", bad: true })) return; v = await call("arenaStop"); show(); }, "bad")),
+        l.people.length ? h("div", { cls: "rows" }, l.people.map((p, i) => h("div", { cls: "row" }, h("span", { cls: "grow" }, `${l.phase === "join" ? "" : `${i + 1}. `}${p.name}${p.team ? ` (${p.team})` : ""}`), l.phase !== "join" && h("span", { cls: `tag${p.out ? " bad" : ""}` }, p.out ? "Out" : p.done || (l.kind === "ring" ? "Still in" : num(p.score)))))) : h("p", { cls: "sub out" }, l.phase === "join" ? "Nobody's signed up yet." : "Nobody's scored yet.")));
+    };
+    const show = () => {
+      top.replaceChildren(h("h1", null, "Arena games"), h("p", { cls: "sub" }, v.connected ? `The bot does the sign up, kits, scores and prizes. One at a time. ${sees()}` : "The Rust server isn't connected right now."));
+      live();
+      list.replaceChildren(...v.list.filter((k) => !k.quick).map(row));
+      quick.replaceChildren(...v.list.filter((k) => k.quick).map(row));
+      const g = pick([["", `Let the bot pick (${v.gestureName})`], ...v.gestures], "");
+      extra.replaceChildren(h("h2", null, "How people join"), h("p", { cls: "sub out" }, `They do ${v.gestureName} in game while sign up's open, or press Join in the events channel. It only does something while sign up's open.`), h("div", { cls: "bar" }, g, btn("Save", async () => { v = await call("arenaGesture", { emote: g.value }); show(); toast(`It's ${v.gestureName} now`); })));
+    };
+    show();
+    every(4000, async () => { if (!v.live && !document.hidden && Math.random() > 0.3) return; v = await call("arena"); if (!$("ask").open) show(); });
+    draw(top, now, h("h2", { cls: "say-h" }, "Games"), list, h("h2", { cls: "say-h" }, "Quick ones"), h("p", { cls: "sub out" }, "Nothing to set up. They start straight away."), quick, extra);
+  },
+
+  // ---------- Prison ----------
+  async prison() {
+    let v = await call("prison");
+    const top = h("div"), inside = h("div", { cls: "card" }), cells = h("div", { cls: "card" });
+    const TIMES = [[0, "Until I let them out"], [10, "10 minutes"], [30, "30 minutes"], [60, "1 hour"], [180, "3 hours"], [720, "12 hours"], [1440, "1 day"], [4320, "3 days"], [10_080, "1 week"]];
+    const who = h("input", { placeholder: "Gamertag", maxLength: 40, autocomplete: "off", "aria-label": "Gamertag" }), names = h("datalist", { id: "jail-names" }), time = pick(TIMES, 60), why = h("input", { placeholder: "Everyone in game sees it", maxLength: 100, "aria-label": "Why" });
+    who.setAttribute("list", "jail-names");
+    const jail = h("div", { cls: "card" }, h("h2", null, "Send someone to prison"), h("p", { cls: "sub out" }, "Dying, logging out or getting teleported doesn't get them out. They can't claim kits or vehicles in there either."), h("div", { cls: "ar-fields" }, field("Who", who), field("How long", time), field("Why", why)), names,
+      h("div", { cls: "bar" }, btn("⛓️ Send them", async () => { v = await call("prisonJail", { name: who.value, minutes: Number(time.value), reason: why.value }); who.value = why.value = ""; show(); toast(v.text); }, "main")));
+    const typed = h("input", { placeholder: "Or type X, Y, Z", "aria-label": "Cell coordinates", autocomplete: "off" });
+    const show = () => {
+      top.replaceChildren(h("h1", null, "Prison"), h("p", { cls: "sub" }, "Somewhere to put people who break the rules, without banning them."), h("div", { cls: "card" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, "On or off"), h("p", { cls: "sub out" }, v.on ? "On. Anyone in prison is kept in their cell." : "Off. People on the list can walk around.")), toggle(v.on, async (value) => { await call("setting", { key: "prison_on", value }); v = await call("prison"); show(); return {}; }, "Prison"))));
+      names.replaceChildren(...v.online.map((n) => h("option", { value: n })));
+      inside.replaceChildren(h("h2", null, `In prison (${v.people.length})`), v.people.length ? h("div", { cls: "rows" }, v.people.map((p) => h("div", { cls: "row" }, h("span", { cls: "grow" }, h("b", null, p.name), h("p", { cls: "sub out" }, [p.on ? "On now" : "Not on", p.cell >= 0 && `cell ${p.cell + 1}`, p.until ? `out ${ago(p.until).replace("just now", "any second")}` : "until you let them out", p.reason].filter(Boolean).join(", "))), btn("Let them out", async () => { v = await call("prisonFree", { name: p.name }); show(); toast(`${p.name} is out`); })))) : h("p", { cls: "sub out" }, "Nobody's in prison."));
+      cells.replaceChildren(h("h2", null, `Cells (${v.cells.length})`), ...(v.old ? [h("p", { cls: "tag bad" }, "These are from the last map. Save a new one and the old ones go.")] : []), h("p", { cls: "sub out" }, "Stand where you want a cell in game, then press the button. Build it with no way out, or they'll keep being put back."),
+        h("div", { cls: "rows" }, v.cells.map((c, n) => h("div", { cls: "row" }, h("span", { cls: "grow" }, h("b", null, `Cell ${n + 1}`), h("p", { cls: "sub out" }, `${c.at.map((x) => Math.round(x)).join(", ")}${c.who.length ? `. ${c.who.join(", ")}` : ""}`)), btn("Remove", async () => { if (!await confirmBox({ title: `Remove cell ${n + 1}?`, text: c.who.length ? "Whoever's in it gets moved to another one." : "Nobody can be put in it any more.", yes: "Remove", bad: true })) return; v = await call("prisonCellGone", { n }); show(); }, "bad")))),
+        h("div", { cls: "ar-add" }, btn("📍 Add where I'm standing", async () => { v = await call("prisonCell", {}); show(); toast("Cell saved"); }, "main"), typed, btn("Add", async () => { const at = typed.value.split(/[\s,]+/).filter(Boolean).map(Number); if (at.length !== 3 || at.some((n) => !Number.isFinite(n))) return void toast("Type three numbers, like 120, 15, -340", true); v = await call("prisonCell", { at }); typed.value = ""; show(); toast("Cell saved"); })));
+    };
+    show();
+    draw(top, jail, inside, cells);
   },
 
   // ---------- Messages in game: ones that repeat, news when something big is taken, and the kill feed ----------
@@ -1462,7 +1558,7 @@ function commandForm(c) {
 const TABS = [
   ["Core", [["home", "Home", "🏠"], ["ingame", "In game", "🟢"], ["rust", "Server settings", "🛠️"], ["settings", "Bot settings", "⚙️"], ["players", "Players", "👥"], ["console", "Console", "💻"], ["tasks", "Scheduled jobs", "⏰"], ["insights", "Insights", "📊"], ["access", "Access", "🔑"]]],
   ["Economy", [["shop", "Shop", "💰"], ["kits", "Kits and wipe", "🎒"], ["builder", "Kit builder", "🧰"]]],
-  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
+  ["Gameplay", [["vehicles", "Vehicles", "🏍️"], ["events", "Events", "🎉"], ["arena", "Arena games", "🏟️"], ["prison", "Prison", "⛓️"], ["purge", "Purge event", "☠️"], ["teleports", "Teleports", "📍"], ["entities", "Entities", "📦"], ["signs", "Signs", "🪧"]]],
   ["Server & community", [["says", "Messages in game", "💬"], ["broadcast", "Broadcast", "📢"], ["tips", "Tips on the side", "💡"], ["live", "Live announcements", "🔴"], ["viewers", "Viewers vs you", "🎮"], ["show", "TikTok games", "🎡"], ["popcard", "Pop on stream", "📺"], ["channels", "Channels", "#️⃣"], ["commands", "Commands", "🤖"], ["data", "Look through", "📜"], ["hosttest", "Test a server", "🔌"]]],
 ];
 // On a phone the menu slides in from the left

@@ -221,3 +221,11 @@ dialog.ig-wide{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px
 .popcard iframe{display:block;width:100%;max-width:640px;aspect-ratio:16/9;border:0;border-radius:12px;background:#060c1c;color-scheme:light}
 
 .hostlist{list-style:none;margin:0;padding:0;display:grid;gap:12px}.hostlist span{display:block;opacity:.75;font-size:.9em;margin-top:2px}
+
+/* Arena games, prison and events with more than one spot */
+.ev-spots{display:grid;gap:10px}.ev-spot{display:grid;gap:10px;border:1px solid var(--ln);border-radius:12px;padding:12px}.ev-where{grid-template-columns:minmax(0,1fr) auto!important}.ev-spots>.mini{justify-self:start}
+.ev-amounts{display:flex;flex-wrap:wrap;gap:10px}.ev-amounts label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu)}.ev-amounts input{width:72px}
+.ar-spots{display:grid;gap:8px;border:1px solid var(--ln);border-radius:12px;padding:12px}.ar-spots>.row{border:0;padding:0}.ar-spot{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.ar-add{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}.ar-fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:start}
+.cards .ar-add{margin-top:12px}.card>.ar-add{margin-top:14px}
+@media (max-width:560px){.ar-add{grid-template-columns:minmax(0,1fr) auto}.ar-add button.main{grid-column:1/-1}}
