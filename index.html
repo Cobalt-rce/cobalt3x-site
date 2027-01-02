@@ -350,6 +350,12 @@ nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
 }
 
 .cn-quick{display:none}
+.shopnav{max-width:1400px;margin:0 auto;padding:22px 18px 0}
+.shopnav[hidden]{display:none}
+.shopnav h2{margin:0 0 12px}
+.shopnav div{display:flex;flex-wrap:wrap;gap:8px}
+.shopnav a{padding:9px 14px;border:1px solid var(--ln);border-radius:999px;color:#fff;text-decoration:none;font-size:.92rem}
+.shopnav a.on{background:var(--a);border-color:var(--a)}
 @media(max-width:960px){
  nav.cn{display:flex;align-items:stretch;height:56px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));gap:6px}
  .cn-in{display:contents}
@@ -497,7 +503,7 @@ nav.cn *,nav.cn *::before,nav.cn *::after{box-sizing:border-box}
 </head>
 <body>
 <div class="pp-bar"><a href="/portal">Go to your player portal <i aria-hidden="true">&rarr;</i></a><span>Built by Ish</span></div>
-<nav class="cn" aria-label="Main navigation"><div class="cn-in"><a class="cn-brand" href="#home" aria-label="Cobalt 3x home"><img id="nl" width="40" height="40" alt=""><b id="lg"></b></a><button type="button" class="cn-burger" id="menu-toggle" aria-expanded="false" aria-controls="nav-links"><span class="cn-bars" aria-hidden="true"></span><span>Menu</span></button><div class="cn-links" id="nav-links"><ul class="cn-tabs" id="tabs"></ul><div class="cn-right"><a class="cn-dc" id="dc" target="_blank" rel="noopener">Discord</a></div></div></div><div class="cn-quick" id="cn-quick"><a href="#home" data-pg="home">Home</a><a href="#vip-kits" data-pg="vip-kits">VIP Kits</a><a href="#kits" data-pg="kits">Kits</a><a href="#subscriptions" data-pg="subscriptions">Subscriptions</a><a href="#one-time-claims" data-pg="one-time-claims">One-time claims</a><a href="#roles" data-pg="roles">Roles</a><a href="#donations" data-pg="donations">Donations</a><a href="#spin" data-pg="spin">Spin The Wheel</a><a href="/portal">Player portal</a><a href="/servers">Server</a><a href="/events">Events</a><a href="/support">Support</a><a href="/leaderboards">Top Supporters</a><a href="/competition">Competition</a><a href="/purchases">Live Purchases</a></div></nav><script>
+<nav class="cn" aria-label="Main navigation"><div class="cn-in"><a class="cn-brand" href="#home" aria-label="Cobalt 3x home"><img id="nl" width="40" height="40" alt=""><b id="lg"></b></a><button type="button" class="cn-burger" id="menu-toggle" aria-expanded="false" aria-controls="nav-links"><span class="cn-bars" aria-hidden="true"></span><span>Menu</span></button><div class="cn-links" id="nav-links"><ul class="cn-tabs" id="tabs"></ul><div class="cn-right"><a class="cn-dc" id="dc" target="_blank" rel="noopener">Discord</a></div></div></div><div class="cn-quick" id="cn-quick"><a href="#home" data-pg="home">Home</a><a href="#shop" data-pg="shop">Shop</a><a href="#spin" data-pg="spin">Spin The Wheel</a><a href="/portal">Player portal</a><a href="/servers">Server</a><a href="/events">Events</a><a href="/support">Support</a><a href="/leaderboards">Top Supporters</a><a href="/competition">Competition</a><a href="/purchases">Live Purchases</a></div></nav><script>
 (function(){
  var s=document.getElementById('cn-strip');if(!s)return;
  var k='c3strip';try{if(sessionStorage.getItem(k))return}catch(e){}
@@ -636,7 +642,7 @@ function navTabs(cs){
  var sv=CN_SV.map(function(x){return cnItem(x[0],x[1],x[2],x[3],'')}).join('');
  var lb=CN_LB.map(function(x){return cnItem(x[0],x[1],x[2],x[3],'')}).join('');
  return '<li><a class="cn-a" href="#home" data-pg="home">Home</a></li>'
-  +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-store">Store '+CN_CHEV+'</button><ul class="cn-menu" id="dd-store">'+st+'</ul></li>'
+  +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-store">Shop '+CN_CHEV+'</button><ul class="cn-menu" id="dd-store">'+cnItem('#shop','🛒','Everything','All kits and roles','shop')+st+'</ul></li>'
   +'<li><a class="cn-a" href="#spin" data-pg="spin">Spin The Wheel</a></li>'
   +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-sv">Server '+CN_CHEV+'</button><ul class="cn-menu" id="dd-sv">'+sv+'</ul></li>'
   +'<li class="cn-dd"><button type="button" class="cn-a cn-b" aria-expanded="false" aria-controls="dd-lb">Leaderboards '+CN_CHEV+'</button><ul class="cn-menu" id="dd-lb">'+lb+'</ul></li>';
@@ -658,7 +664,7 @@ function paint(){
  $('hv').href='#'+slug(cs[0]||'spin');$('hv').innerHTML=esc(cs[0]||'Cobalt-Spins')+' <b>&rarr;</b>';
  $('tabs').innerHTML=navTabs(cs);
  $('how').innerHTML=D.steps.map(function(s,i){return '<div class="hw"><i>'+(i+1)+'</i><p><b>'+esc(s[0])+'</b>'+esc(s[1])+'</p></div>'}).join('');
- $('sale').innerHTML=SALE.on?'<div class="salebar has-sc"><i class="sc" aria-hidden="true"></i>&#128293; <b>WIPE SALE</b> &mdash; 20% off VIP and kits, 15% off Super Vip, Resource Kit V1 and Roles. Ends '+SALE.until+'.</div>':''; $('app').innerHTML=cs.map(sect).join('');
+ $('sale').innerHTML=SALE.on?'<div class="salebar has-sc"><i class="sc" aria-hidden="true"></i>&#128293; <b>WIPE SALE</b> &mdash; 20% off VIP and kits, 15% off Super Vip, Resource Kit V1 and Roles. Ends '+SALE.until+'.</div>':''; $('app').innerHTML=shopNav(cs)+cs.map(sect).join('');
  $('bt').href=D.tokenLink||D.store;tok();dash();
  draw(rot);route();
 }
@@ -674,15 +680,20 @@ function sect(c){
 }
 /* Parts of a page that have their own link */
 var PART={'one-time-claims':'kits'};
-function pgs(){var cs=[];D.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});return [['home','Dashboard']].concat(cs.map(function(c){return [slug(c),c]}),[['spin','Spin The Wheel']])}
+/* The Shop: every category on one page, with buttons to narrow it down */
+function shopNav(cs){return '<nav class="shopnav" id="shopnav" aria-label="Shop sections" hidden><h2>Shop</h2><div><a href="#shop">Everything</a>'+cs.map(function(c){return '<a href="#'+slug(c)+'">'+esc(c)+'</a>'}).join('')+'</div></nav>'}
+function pgs(){var cs=[];D.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});return [['home','Dashboard'],['shop','Shop']].concat(cs.map(function(c){return [slug(c),c]}),[['spin','Spin The Wheel']])}
 var lastPg='';
 function route(){
  var pg=pgs(),h=(location.hash||'#home').slice(1),i=-1,part=PART[h]&&$(h)?h:'';if(part)h=PART[h];
  pg.forEach(function(p,k){if(p[0]===h)i=k});if(i<0){i=0;h='home'}
- [].forEach.call(document.querySelectorAll('.pg'),function(e){e.classList.toggle('on',e.id===h)});
+ var cats=pg.slice(2,-1).map(function(p){return p[0]}),inShop=h==='shop'||cats.indexOf(h)>=0;
+ [].forEach.call(document.querySelectorAll('.pg'),function(e){e.classList.toggle('on',e.id===h||(h==='shop'&&cats.indexOf(e.id)>=0))});
+ var sn=$('shopnav');if(sn){sn.hidden=!inShop;[].forEach.call(sn.querySelectorAll('a'),function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+(part||h))})}
  $('hero').style.display=h==='home'?'':'none';var fb=$('fsb');if(fb)fb.style.display=h==='home'?'':'none';
- $('how').style.display=(h==='home'||h==='spin')?'none':'';
+ $('how').style.display=(h==='home'||h==='spin'||h==='shop')?'none':'';
  navActive(part||h);
+ if(inShop){var sq=document.querySelector('#cn-quick a[data-pg="shop"]');if(sq){sq.classList.add('on');$('cn-quick').scrollLeft=0}}
  var pv=pg[i-1],nx=pg[i+1];
  $('pgr').innerHTML=(pv?'<a class="btn ghost" href="#'+pv[0]+'"><b>&larr;</b> '+esc(pv[1])+'</a>':'<span></span>')+(nx?'<a class="btn" href="#'+nx[0]+'">'+esc(nx[1])+' <b>&rarr;</b></a>':'<span></span>');
  if(lastPg!==h){lastPg=h;window.scrollTo(0,0);if(part)$(part).scrollIntoView({behavior:'instant',block:'start'})}
