@@ -549,7 +549,7 @@ const pages = {
     const top = h("div"), now = h("div"), list = h("div", { cls: "tips" }), quick = h("div", { cls: "tips" }), extra = h("div", { cls: "card" });
     const sees = () => (v.online ? `${v.online} on right now.` : "Nobody's on right now.");
     const num2 = (value, min, max, label) => h("input", { type: "number", value, min, max, inputMode: "numeric", "aria-label": label });
-    const said = (k) => { const s = k.set; return [s.score && `First to ${s.score}${k.open ? " seconds" : " kills"}`, s.guns && `${s.guns} guns`, s.best && `Best of ${s.best}`, s.laps > 1 && `${s.laps} laps`, s.ride && v.rides.find(([id]) => id === s.ride)?.[1], s.place, s.count && `${s.count} ${{ brawl: "locked crates", planes: "airdrops", nodes: "nodes", oil: "extra crates each" }[k.kind] ?? ""}`, !k.quick && s.prize > 0 && `${num(s.prize)} scrap prize`, s.hours ? `every ${s.hours}h with ${s.players} or more on${s.on ? "" : " (timer off)"}` : ""].filter(Boolean).join(", "); };
+    const said = (k) => { const s = k.set; return [s.score && `First to ${s.score}${k.open ? " seconds" : " kills"}`, s.guns && `${s.guns} guns`, s.best && `Best of ${s.best}`, s.place, s.count && `${s.count} ${{ brawl: "locked crates", planes: "airdrops", nodes: "nodes", oil: "extra crates each" }[k.kind] ?? ""}`, !k.quick && s.prize > 0 && `${num(s.prize)} scrap prize`, s.hours ? `every ${s.hours}h with ${s.players} or more on${s.on ? "" : " (timer off)"}` : ""].filter(Boolean).join(", "); };
     const row = (k) => h("div", { cls: "tip" },
       h("div", { cls: "tip-head" }, h("b", null, `${k.emoji} ${k.name}`), v.live?.kind === k.kind ? h("span", { cls: "tag on" }, "On now") : k.needs ? h("span", { cls: "tag off" }, "Needs setting up") : k.set.hours ? h("label", null, toggle(k.set.on, async (on) => { v = await call("arenaFlip", { kind: k.kind, on }); show(); toast(on ? `Starts by itself every ${k.set.hours}h` : "Timer off"); return {}; }, `${k.name} timer`)) : h("span", { cls: "tag on" }, "Ready")),
       h("p", { cls: "sub out" }, k.about), h("p", { cls: "sub out" }, k.needs || said(k)),
@@ -563,11 +563,10 @@ const pages = {
       const inputs = k.fields.map(([f, label, min, max, help]) => {
         let x;
         if (f === "load") { x = pick([...v.loads, ...v.kits.map(([id, name]) => [`kit:${id}`, `Your kit: ${name}`])], s.load); get.load = () => x.value; return field("What they fight with", x, "The bot makes the first ones itself. Or use one of your own kits"); }
-        if (f === "ride") { x = pick(v.rides, s.ride); get.ride = () => x.value; return field("What they race", x); }
         if (f === "place") { x = pick(v.places.map((p) => [p, p]), v.places.includes(s.place) ? s.place : v.places[0] ?? ""); get.place = () => x.value; return field("Where", x); }
         x = num2(s[f], min, max, label);
         get[f] = () => Number(x.value);
-        return field(f === "score" ? (k.open ? "Seconds to win" : "Kills to win") : f === "size" && k.kind === "race" ? "How close to a checkpoint counts, in metres" : f === "minutes" && k.kind === "ring" ? "Minutes before it shrinks" : label, x, help || undefined);
+        return field(f === "score" ? (k.open ? "Seconds to win" : "Kills to win") : label, x, help || undefined);
       });
       const spotBox = ([key, what, least, most]) => {
         const box = h("div", { cls: "ar-spots" }), typed = h("input", { placeholder: "Or type X, Y, Z", "aria-label": `Coordinates for ${what}`, autocomplete: "off" });
@@ -588,9 +587,9 @@ const pages = {
     const live = () => {
       const l = v.live;
       if (!l) return now.replaceChildren();
-      now.replaceChildren(h("div", { cls: "card hot" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, `${l.emoji} ${l.name}${l.phase === "join" ? ": signing up" : " is on"}`), h("p", { cls: "sub out" }, [l.where && `It's ${l.where}.`, l.teams && `Hazmats ${l.teams.haz} v ${l.teams.wood} Woodies.`, l.kind === "duel" && l.phase !== "join" ? "Goes on until there's a winner." : `${l.phase === "join" ? "Starts" : "Ends"} ${ago(l.ends).replace("just now", "any second")}.`].filter(Boolean).join(" "))),
+      now.replaceChildren(h("div", { cls: "card hot" }, h("div", { cls: "row" }, h("div", { cls: "grow" }, h("h2", null, `${l.emoji} ${l.name}${l.phase === "join" ? ": signing up" : " is on"}`), h("p", { cls: "sub out" }, [l.where && `It's ${l.where}.`, l.kind === "duel" && l.phase !== "join" ? "Goes on until there's a winner." : `${l.phase === "join" ? "Starts" : "Ends"} ${ago(l.ends).replace("just now", "any second")}.`].filter(Boolean).join(" "))),
         l.phase === "join" && btn("Start now", async () => { v = await call("arenaHurry"); show(); }), btn("Stop it", async () => { if (!await confirmBox({ title: `Stop ${l.name}?`, text: "Everyone's told it's over, people in it are sent home, and nobody gets a prize.", yes: "Stop it", bad: true })) return; v = await call("arenaStop"); show(); }, "bad")),
-        l.people.length ? h("div", { cls: "rows" }, l.people.map((p, i) => h("div", { cls: "row" }, h("span", { cls: "grow" }, `${l.phase === "join" ? "" : `${i + 1}. `}${p.name}${p.team ? ` (${p.team})` : ""}`), l.phase !== "join" && h("span", { cls: `tag${p.out ? " bad" : ""}` }, p.out ? "Out" : p.done || (l.kind === "ring" ? "Still in" : num(p.score)))))) : h("p", { cls: "sub out" }, l.phase === "join" ? "Nobody's signed up yet." : "Nobody's scored yet.")));
+        l.people.length ? h("div", { cls: "rows" }, l.people.map((p, i) => h("div", { cls: "row" }, h("span", { cls: "grow" }, `${l.phase === "join" ? "" : `${i + 1}. `}${p.name}`), l.phase !== "join" && h("span", { cls: `tag${p.out ? " bad" : ""}` }, p.out ? "Out" : num(p.score))))) : h("p", { cls: "sub out" }, l.phase === "join" ? "Nobody's signed up yet." : "Nobody's scored yet.")));
     };
     const show = () => {
       top.replaceChildren(h("h1", null, "Arena games"), h("p", { cls: "sub" }, v.connected ? `The bot does the sign up, kits, scores and prizes. One at a time. ${sees()}` : "The Rust server isn't connected right now."));
