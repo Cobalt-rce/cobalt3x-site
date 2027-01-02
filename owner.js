@@ -598,7 +598,8 @@ const pages = {
       list.replaceChildren(...v.list.filter((k) => !k.quick).map(row));
       quick.replaceChildren(...v.list.filter((k) => k.quick).map(row));
       const g = pick([["", `Let the bot pick (${v.gestureName})`], ...v.gestures], "");
-      extra.replaceChildren(h("h2", null, "How people join"), h("p", { cls: "sub out" }, `They do ${v.gestureName} in game while sign up's open, or press Join in the events channel. It only does something while sign up's open.`), h("div", { cls: "bar" }, g, btn("Save", async () => { v = await call("arenaGesture", { emote: g.value }); show(); toast(`It's ${v.gestureName} now`); })));
+      extra.replaceChildren(h("h2", null, "How people join"), h("p", { cls: "sub out" }, `They do ${v.gestureName} in game while sign up's open, or press Join in the events channel. It only does something while sign up's open.`), h("div", { cls: "bar" }, g, btn("Save", async () => { v = await call("arenaGesture", { emote: g.value }); show(); toast(`It's ${v.gestureName} now`); })),
+        h("h2", { cls: "say-h" }, "Event kits"), h("p", { cls: "sub out" }, "Makes every event kit on the server and checks nothing's missing. Nobody can claim them outside an event. Takes about a minute."), h("div", { cls: "bar" }, btn("Check them", async () => { toast("Checking. Give it a minute"); const r = await call("arenaCheck"); toast(r.bad.length ? `The server won't take: ${r.bad.join(", ")}` : `All ${r.kits} kits are fine`, r.bad.length > 0); })));
     };
     show();
     every(4000, async () => { if (!v.live && !document.hidden && Math.random() > 0.3) return; v = await call("arena"); if (!$("ask").open) show(); });
